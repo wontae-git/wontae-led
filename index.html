@@ -231,6 +231,35 @@
   .cash-part-label { font-size: 11px; font-weight: 600; opacity: 0.8; }
   .cash-part-val { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .cash-op { align-self: center; font-size: 15px; font-weight: 800; opacity: 0.55; }
+  .cash-badge {
+    display: inline-block; padding: 2px 8px; margin-right: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24); font-size: 10.5px; font-weight: 800; letter-spacing: -0.01em;
+    vertical-align: 1px;
+  }
+  .cash-fixed-note { margin-top: 10px; font-size: 11px; opacity: 0.8; line-height: 1.45; word-break: keep-all; }
+
+  /* ---------- Allowance account card ---------- */
+  .allow-card {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 12px 12px 13px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: var(--shadow); cursor: pointer; transition: background 0.15s ease;
+  }
+  .allow-card:active { background: var(--surface-2); }
+  .allow-ico {
+    width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px;
+    background: var(--green-bg); display: grid; place-items: center; font-size: 18px;
+  }
+  .allow-main { flex: 1; min-width: 0; }
+  .allow-label { font-size: 12px; font-weight: 800; color: var(--green); letter-spacing: -0.01em; }
+  .allow-acct { font-size: 11.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .allow-right { flex: 0 0 auto; text-align: right; }
+  .allow-amt { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+  .allow-date { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .allow-edit {
+    flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: var(--surface-2); color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+  }
+  .allow-edit svg { width: 14px; height: 14px; }
 
   /* ---------- Empty onboarding ---------- */
   .onboard { text-align: center; padding: 26px 18px; }
@@ -667,25 +696,38 @@
   .acc-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .acc-amt { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; }
   .big-input { height: 52px !important; font-size: 20px !important; font-weight: 800; text-align: right; }
-  #cashBalanceInput { margin-top: 0; }
+  #cashBalanceInput, #cashAllowInput { margin-top: 0; }
+  .acc-pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field select {
+    width: 100%; height: 48px; padding: 0 10px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-size: 12.5px; font-weight: 600; outline: none; min-width: 0;
+  }
+  .field select:focus { border-color: var(--blue); background: var(--surface); }
 
   .fixed-list { display: flex; flex-direction: column; gap: 8px; }
-  .fixed-row { display: flex; align-items: center; gap: 6px; }
+  .fixed-row { display: flex; align-items: center; gap: 5px; }
   .fixed-name {
-    flex: 1; min-width: 0; height: 44px; padding: 0 11px; border-radius: 11px;
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; outline: none;
+    flex: 1; min-width: 0; height: 44px; padding: 0 9px; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12.5px; outline: none;
   }
-  .fixed-name:focus, .fixed-amt-wrap:focus-within { border-color: var(--blue); }
-  .fixed-amt-wrap {
-    display: flex; align-items: center; gap: 3px; flex: 0 0 124px; width: 124px; height: 44px;
-    padding: 0 8px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-2);
+  .fixed-day-wrap, .fixed-amt-wrap {
+    display: flex; align-items: center; gap: 2px; height: 44px;
+    padding: 0 7px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-2);
     transition: border-color 0.15s ease;
   }
-  .fixed-amt { width: 100%; min-width: 0; border: none; background: transparent; outline: none; text-align: right; color: var(--text); font-size: 13px; font-weight: 700; }
-  .fixed-amt-wrap span { font-size: 11px; color: var(--muted); }
+  .fixed-day-wrap { flex: 0 0 46px; width: 46px; }
+  .fixed-amt-wrap { flex: 0 0 98px; width: 98px; }
+  .fixed-name:focus, .fixed-day-wrap:focus-within, .fixed-amt-wrap:focus-within { border-color: var(--blue); }
+  .fixed-day, .fixed-amt { width: 100%; min-width: 0; border: none; background: transparent; outline: none; text-align: right; color: var(--text); font-size: 12.5px; font-weight: 700; padding: 0; }
+  .fixed-day-wrap span, .fixed-amt-wrap span { font-size: 10.5px; color: var(--muted); flex: 0 0 auto; }
+  .fixed-row.past .fixed-name, .fixed-row.past .fixed-amt-wrap, .fixed-row.past .fixed-day-wrap { opacity: 0.45; }
   .fixed-del { flex: 0 0 31px; width: 31px; height: 31px; border-radius: 9px; border: none; background: var(--surface-2); color: var(--muted); font-size: 12px; cursor: pointer; }
   .fixed-del:active { background: var(--red-bg); color: var(--red); }
-  #cashAddFixed { width: 100%; flex: none; height: 44px; margin-top: 8px; font-size: 13px; }
+  .fixed-add-row { display: flex; gap: 8px; margin-top: 8px; }
+  .fixed-add-row .btn-ghost { height: 44px; font-size: 13px; }
+  #cashAddFixed { flex: 1; width: auto; margin-top: 0; }
+  #cashResetFixed { flex: 0 0 auto; padding: 0 14px; }
 
   /* ---------- Toast ---------- */
   .toast {
@@ -728,10 +770,10 @@
       <article class="cash-card" id="cashCard">
         <div class="cash-top">
           <div style="min-width:0;">
-            <div class="cash-label">지금 쓸 수 있는 돈</div>
+            <div class="cash-label"><span class="cash-badge">메인 통장</span> 지금 쓸 수 있는 돈</div>
             <div class="cash-date" id="cashDate"></div>
           </div>
-          <button type="button" class="cash-edit" id="cashEditBtn" aria-label="잔액과 고정비 수정">
+          <button type="button" class="cash-edit" id="cashEditBtn" aria-label="메인·용돈 통장 잔액과 고정지출 수정">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
         </div>
@@ -743,21 +785,37 @@
         </div>
         <div class="cash-breakdown">
           <button type="button" class="cash-part" id="cashPartBalance">
-            <span class="cash-part-label">주 통장 잔액</span>
+            <span class="cash-part-label">메인 통장 잔액</span>
             <span class="cash-part-val num" id="cashBalanceVal">—</span>
           </button>
           <div class="cash-op" aria-hidden="true">−</div>
           <button type="button" class="cash-part" id="cashPartFixed">
-            <span class="cash-part-label">다음 달 고정비</span>
+            <span class="cash-part-label">이번 달 남은 고정지출</span>
             <span class="cash-part-val num" id="cashFixedVal">—</span>
           </button>
         </div>
+        <div class="cash-fixed-note" id="cashFixedNote"></div>
+      </article>
+
+      <article class="allow-card" id="allowCard" aria-label="용돈 통장 잔액">
+        <div class="allow-ico" aria-hidden="true">🪙</div>
+        <div class="allow-main">
+          <div class="allow-label">용돈 통장</div>
+          <div class="allow-acct" id="allowAccountName"></div>
+        </div>
+        <div class="allow-right">
+          <div class="allow-amt num" id="allowBalance">—</div>
+          <div class="allow-date" id="allowDate"></div>
+        </div>
+        <button type="button" class="allow-edit" id="allowEditBtn" aria-label="용돈 통장 잔액 수정">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
       </article>
 
       <div class="card onboard hidden" id="homeEmpty">
         <div class="emoji">📊</div>
         <h3>아직 불러온 내역이 없어요</h3>
-        <p>뱅크샐러드에서 내보낸 파일을 불러오면 거래 내역과 주 통장 잔액이 자동으로 정리되고, 터치로 바로 필터하고 고칠 수 있어요.</p>
+        <p>뱅크샐러드에서 내보낸 파일을 불러오면 거래 내역과 메인·용돈 통장 잔액이 자동으로 정리되고, 터치로 바로 필터하고 고칠 수 있어요.</p>
         <button type="button" class="btn-primary" id="homeImportBtn">뱅크샐러드 파일 불러오기</button>
       </div>
 
@@ -902,7 +960,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">주 통장 잔액 · 다음 달 고정비</h2>
+          <h2 class="card-title">메인·용돈 통장 잔액 · 고정지출</h2>
           <button type="button" class="text-btn" id="cashEditBtn2">수정 ›</button>
         </div>
         <div class="manage-cash" id="manageCash"></div>
@@ -1050,24 +1108,42 @@
   </div>
   <div class="sheet-body">
     <div class="preview-box">
-      <div class="preview-label">지금 쓸 수 있는 돈</div>
+      <div class="preview-label">메인 통장 · 지금 쓸 수 있는 돈</div>
       <div class="preview-val num" id="cashPreviewVal">—</div>
       <div class="preview-sub" id="cashPreviewSub"></div>
+      <div class="preview-sub" id="cashPreviewAllow"></div>
     </div>
 
     <div id="cashAccWrap">
-      <div class="section-label">불러온 계좌 잔액 <span class="section-hint">탭하면 주 통장으로 선택</span></div>
-      <div class="acc-list" id="cashAccList"></div>
+      <div class="section-label">불러온 계좌에서 고르기 <span class="section-hint">뱅샐현황 계좌 자동 매칭</span></div>
+      <div class="acc-pick-grid">
+        <div class="field">
+          <label for="cashMainAccSel">메인 통장</label>
+          <select id="cashMainAccSel"></select>
+        </div>
+        <div class="field">
+          <label for="cashAllowAccSel">용돈 통장</label>
+          <select id="cashAllowAccSel"></select>
+        </div>
+      </div>
     </div>
 
-    <div class="section-label">주 통장 잔액 <span class="label-hint" id="cashBalanceDate"></span></div>
+    <div class="section-label">메인 통장 잔액 <span class="label-hint" id="cashBalanceDate"></span></div>
     <div class="field">
-      <input id="cashBalanceInput" class="num big-input" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="주 통장 잔액">
+      <input id="cashBalanceInput" class="num big-input" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="메인 통장 잔액">
     </div>
 
-    <div class="section-label">다음 달 고정비 <span class="section-hint">매달 나가는 돈</span></div>
+    <div class="section-label">용돈 통장 잔액 <span class="label-hint" id="cashAllowDate"></span></div>
+    <div class="field">
+      <input id="cashAllowInput" class="num big-input" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="용돈 통장 잔액">
+    </div>
+
+    <div class="section-label">고정지출 <span class="section-hint" id="cashFixedHint"></span></div>
     <div class="fixed-list" id="cashFixedList"></div>
-    <button type="button" class="btn-ghost" id="cashAddFixed">＋ 고정비 추가</button>
+    <div class="fixed-add-row">
+      <button type="button" class="btn-ghost" id="cashAddFixed">＋ 고정지출 추가</button>
+      <button type="button" class="btn-ghost" id="cashResetFixed">기본 목록</button>
+    </div>
 
     <div class="sheet-actions">
       <button type="button" class="btn-ghost" data-close-sheet>취소</button>
@@ -1171,27 +1247,69 @@
      State & storage
      ===================================================== */
   const CFG_KEY = 'ledger_cfg_v2';
+  const FIXED_VERSION = 2;
+  /* 매달 나가는 고정지출 기본 목록 (금액·결제일 기준, 실제 통장 잔액·거래내역은 들어 있지 않음) */
   const DEFAULT_FIXED = () => [
-    { id: 'f_rent', name: '월세·관리비', amount: 370000 },
-    { id: 'f_interest', name: '이자', amount: 50000 }
+    { id: 'f_rent', name: '월세', amount: 300000, day: 1 },
+    { id: 'f_maint', name: '관리비', amount: 70000, day: 1 },
+    { id: 'f_interest', name: '엄마 이자', amount: 50000, day: 1 },
+    { id: 'f_grok', name: '그록 사용료', amount: 48000, day: 1 },
+    { id: 'f_wow', name: '쿠팡 와우 멤버십', amount: 7890, day: 7 },
+    { id: 'f_loan', name: '소상공인 대출 상환', amount: 442881, day: 9 },
+    { id: 'f_ace', name: '에이스 보험', amount: 33110, day: 14 },
+    { id: 'f_hb', name: '하이젠버그 뉴스 구독', amount: 9900, day: 15 },
+    { id: 'f_samsung', name: '삼성 보험', amount: 203360, day: 15 },
+    { id: 'f_post', name: '우체국 실비보험', amount: 92510, day: 15 },
+    { id: 'f_fire', name: '삼성화재 운전자보험', amount: 23500, day: 15 },
+    { id: 'f_samsamo', name: '삼사모', amount: 100000, day: 15 },
+    { id: 'f_phoneins', name: '카카오페이 손보 폰 보험료', amount: 5100, day: 15 },
+    { id: 'f_dbcar', name: 'DB손해보험 (자동차)', amount: 110676, day: 18 },
+    { id: 'f_kt', name: 'KT 통신요금', amount: 28550, day: 19 },
+    { id: 'f_naver', name: '네이버플러스 멤버십', amount: 4900, day: 22 },
+    { id: 'f_pension', name: '국민연금', amount: 173330, day: 23 },
+    { id: 'f_db', name: 'DB손보 (계좌이체)', amount: 71700, day: 23 },
+    { id: 'f_phone', name: '휴대폰 할부', amount: 72641, day: 28 }
   ];
 
   let cfg = loadCfg();
   function loadCfg() {
     let c = {};
     try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) {}
-    return {
+    const normFixed = list => (Array.isArray(list) ? list : []).map((f, i) => {
+      const dayNum = Math.round(Number(f && f.day));
+      return {
+        id: String((f && f.id) || ('f_' + i)),
+        name: String((f && f.name) || ''),
+        amount: Math.max(0, Math.round(Number(f && f.amount) || 0)),
+        day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null
+      };
+    });
+    const isLegacyDefault = Array.isArray(c.fixedCosts) && c.fixedCosts.length === 2 &&
+      c.fixedCosts.some(f => f && f.id === 'f_rent') && c.fixedCosts.some(f => f && f.id === 'f_interest');
+    let fixedCosts, migrated = false;
+    if (c.fixedVersion !== FIXED_VERSION) {
+      fixedCosts = (!Array.isArray(c.fixedCosts) || isLegacyDefault) ? DEFAULT_FIXED() : normFixed(c.fixedCosts);
+      migrated = true;
+    } else {
+      fixedCosts = normFixed(c.fixedCosts);
+    }
+    const out = {
       mainAccIdx: (typeof c.mainAccIdx === 'number' && isFinite(c.mainAccIdx)) ? c.mainAccIdx : null,
       mainAccount: typeof c.mainAccount === 'string' ? c.mainAccount : '',
       mainBalance: (typeof c.mainBalance === 'number' && isFinite(c.mainBalance)) ? c.mainBalance : null,
       balanceDate: typeof c.balanceDate === 'string' ? c.balanceDate : null,
+      allowAccIdx: (typeof c.allowAccIdx === 'number' && isFinite(c.allowAccIdx)) ? c.allowAccIdx : null,
+      allowAccount: typeof c.allowAccount === 'string' ? c.allowAccount : '',
+      allowBalance: (typeof c.allowBalance === 'number' && isFinite(c.allowBalance)) ? c.allowBalance : null,
+      allowDate: typeof c.allowDate === 'string' ? c.allowDate : null,
       accounts: Array.isArray(c.accounts) ? c.accounts.map(a => ({ name: String(a.name || ''), amount: Math.round(Number(a.amount) || 0) })) : [],
-      fixedCosts: Array.isArray(c.fixedCosts)
-        ? c.fixedCosts.map((f, i) => ({ id: String(f.id || ('f_' + i)), name: String(f.name || ''), amount: Math.max(0, Math.round(Number(f.amount) || 0)) }))
-        : DEFAULT_FIXED(),
+      fixedCosts,
+      fixedVersion: FIXED_VERSION,
       autoDup: c.autoDup !== false,
       lastImport: c.lastImport && typeof c.lastImport === 'object' ? c.lastImport : null
     };
+    if (migrated) { try { localStorage.setItem(CFG_KEY, JSON.stringify(out)); } catch (e) {} }
+    return out;
   }
   function saveCfg() {
     try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
@@ -1583,6 +1701,28 @@
     return (ms && ms.length) ? ms[ms.length - 1] : null;
   }
 
+  /* 계좌 이름으로 메인 통장(직장인우대통장 등) / 용돈 통장(토스·용돈통장) 자동 매칭 */
+  function isMainBankName(name) {
+    const n = String(name || '');
+    return /직장인\s*우대/.test(n) || /직장인\s*통장/.test(n) || /직장인통장/.test(n);
+  }
+  function isAllowanceBankName(name) {
+    const n = String(name || '');
+    if (/용돈/.test(n)) return true;
+    if (!/토스/.test(n)) return false;
+    return !/개인사업자|사업자|나눠모으기|모으기/.test(n);
+  }
+  function pickAccountIdx(list, prevIdx, prevName, matcher, fallback) {
+    if (prevName) {
+      if (typeof prevIdx === 'number' && list[prevIdx] && list[prevIdx].name === prevName) return prevIdx;
+      const idxByName = list.findIndex(a => a.name === prevName);
+      if (idxByName >= 0) return idxByName;
+    }
+    let idx = list.findIndex(a => matcher(a.name));
+    if (idx < 0 && fallback) idx = list.findIndex(a => fallback(a.name));
+    return idx;
+  }
+
   /* =====================================================
      Import transactions (id scheme compatible with old app)
      ===================================================== */
@@ -1692,23 +1832,32 @@
 
       let balMsg = '';
       let hasBal = false;
+      let hasAllow = false;
       if (accountsFound.length) {
         const sorted = accountsFound
           .map(a => ({ name: a.name, amount: Math.round(a.amount) }))
           .sort((a, b) => (b.amount - a.amount) || a.name.localeCompare(b.name, 'ko'));
         cfg.accounts = sorted;
-        let idx = -1;
-        if (typeof cfg.mainAccIdx === 'number' && sorted[cfg.mainAccIdx] && sorted[cfg.mainAccIdx].name === cfg.mainAccount) idx = cfg.mainAccIdx;
-        if (idx < 0 && cfg.mainAccount) idx = sorted.findIndex(a => a.name === cfg.mainAccount);
-        if (idx < 0) idx = sorted.findIndex(a => a.name.includes('직장인우대통장'));
-        if (idx < 0) idx = sorted.findIndex(a => a.name.includes('보통예금') || a.name.includes('입출금통장'));
+        const bDate = fileDate || todayStr();
+        const idx = pickAccountIdx(sorted, cfg.mainAccIdx, cfg.mainAccount, isMainBankName, n => !isAllowanceBankName(n) && /보통예금|입출금통장/.test(n));
         if (idx >= 0) {
           cfg.mainAccIdx = idx;
           cfg.mainAccount = sorted[idx].name;
           cfg.mainBalance = sorted[idx].amount;
-          cfg.balanceDate = fileDate || todayStr();
+          cfg.balanceDate = bDate;
           hasBal = true;
-          balMsg = ` · 주 통장 잔액 ${fmt(cfg.mainBalance)}`;
+        }
+        let aidx = pickAccountIdx(sorted, cfg.allowAccIdx, cfg.allowAccount, isAllowanceBankName, null);
+        if (aidx === idx) aidx = -1;
+        if (aidx >= 0) {
+          cfg.allowAccIdx = aidx;
+          cfg.allowAccount = sorted[aidx].name;
+          cfg.allowBalance = sorted[aidx].amount;
+          cfg.allowDate = bDate;
+          hasAllow = true;
+        }
+        if (hasBal || hasAllow) {
+          balMsg = ` · 메인 통장 ${hasBal ? fmt(cfg.mainBalance) : '—'}${hasAllow ? ` · 용돈 통장 ${fmt(cfg.allowBalance)}` : ''}`;
         }
       }
 
@@ -1716,13 +1865,13 @@
         const [y, m] = latestYm.split('-').map(Number);
         if (y && m) { curYear = y; curMonth = m; }
       }
-      cfg.lastImport = { date: todayStr(), added, skipped, hasBal };
+      cfg.lastImport = { date: todayStr(), added, skipped, hasBal: hasBal || hasAllow };
       saveCfg();
       invalidate();
 
       const msg = `추가 ${added}건 · 중복 ${skipped}건 제외`;
       statusEl.textContent = `${fmtDateDot(todayStr())} 불러오기 완료 · ${msg}${balMsg}`;
-      showToast(`내역 ${added}건 추가${hasBal ? ' · 잔액 업데이트' : ''}`);
+      showToast(`내역 ${added}건 추가${(hasBal || hasAllow) ? ' · 잔액 업데이트' : ''}`);
       renderAll();
     } catch (err) {
       statusEl.textContent = prevStatus;
@@ -1751,11 +1900,28 @@
     $('#brandSub').textContent = getTx().length ? `뱅크샐러드 내역 기반 · 이번 달 ${cnt}건` : '뱅크샐러드 내역 기반';
   }
 
+  function fixedMonthlyTotal() {
+    return (cfg.fixedCosts || []).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+  }
+  /* 오늘 날짜 기준 이번 달 남은 고정지출: 결제일이 오늘이거나 아직 안 지난 항목(결제일 없는 항목 포함) */
+  function remainingFixed(asOf) {
+    const d = asOf || new Date();
+    const dim = daysInMonth(d.getFullYear(), d.getMonth() + 1);
+    const todayD = d.getDate();
+    let sum = 0, count = 0;
+    for (const f of (cfg.fixedCosts || [])) {
+      const raw = (f.day === null || f.day === undefined) ? null : Math.round(Number(f.day));
+      const day = raw ? Math.min(Math.max(1, raw), dim) : null;
+      if (day === null || day >= todayD) { sum += Number(f.amount) || 0; count++; }
+    }
+    return { sum, count, todayD };
+  }
   function cashNumbers() {
-    const fixedSum = cfg.fixedCosts.reduce((s, f) => s + (Number(f.amount) || 0), 0);
+    const fixedSum = fixedMonthlyTotal();
+    const rem = remainingFixed();
     const balance = cfg.mainBalance;
-    const avail = balance === null ? null : balance - fixedSum;
-    return { fixedSum, balance, avail };
+    const avail = balance === null ? null : balance - rem.sum;
+    return { fixedSum, fixedRemain: rem.sum, fixedRemainCount: rem.count, balance, avail, allowance: cfg.allowBalance };
   }
 
   function renderHome() {
@@ -1765,32 +1931,43 @@
     const month = all.filter(t => (t.date || '').startsWith(ym));
     const st = monthStats(month, dup);
 
-    /* Hero cash card */
-    const { fixedSum, balance, avail } = cashNumbers();
+    /* Hero cash card (메인 통장) */
+    const { fixedSum, fixedRemain, fixedRemainCount, balance, avail, allowance } = cashNumbers();
     const card = $('#cashCard');
     card.classList.toggle('no-balance', balance === null);
     card.classList.toggle('negative', avail !== null && avail < 0);
+    const nowD = new Date();
     $('#cashDate').textContent = balance === null
       ? '잔액을 불러오거나 오른쪽 연필로 입력해 주세요'
-      : `${cfg.balanceDate ? fmtDateDot(cfg.balanceDate) + ' 기준 · ' : ''}${cfg.mainAccount || '주 통장'}`;
+      : `${cfg.balanceDate ? fmtDateDot(cfg.balanceDate) + ' 기준 · ' : ''}${cfg.mainAccount || '메인 통장'}`;
     setAnimatedNumber($('#availCash'), 'avail', avail, fmt);
     $('#cashCaption').textContent = avail === null ? '' :
-      avail < 0 ? '주 통장 잔액으로 다음 달 고정비를 다 못 채워요' : '주 통장에서 다음 달 고정비를 빼고 남는 돈이에요';
+      avail < 0 ? '메인 통장 잔액으로 이번 달 남은 고정지출을 다 못 채워요' : '메인 통장 잔액에서 이번 달 남은 고정지출을 빼고 남은 돈이에요';
     $('#cashBalanceVal').textContent = balance === null ? '—' : fmt(balance);
-    $('#cashFixedVal').textContent = fmt(fixedSum);
+    $('#cashFixedVal').textContent = fmt(fixedRemain);
+    $('#cashFixedNote').textContent = cfg.fixedCosts.length
+      ? `월 고정지출 ${cfg.fixedCosts.length}건 ${fmt(fixedSum)} · 오늘(${nowD.getMonth() + 1}/${nowD.getDate()}) 기준 남은 ${fixedRemainCount}건 ${fmt(fixedRemain)}`
+      : '고정지출 항목이 없어요. 연필을 눌러 추가해 보세요.';
     let availPct = 0, fixedPct = 0;
     if (balance !== null && balance > 0) {
       if (avail >= 0) {
         availPct = Math.max(0, Math.min(100, (avail / balance) * 100));
-        fixedPct = Math.max(0, Math.min(100 - availPct, (fixedSum / balance) * 100));
+        fixedPct = Math.max(0, Math.min(100 - availPct, (fixedRemain / balance) * 100));
       } else {
         availPct = 0; fixedPct = 100;
       }
-    } else if (balance !== null && fixedSum > 0) {
+    } else if (balance !== null && fixedRemain > 0) {
       availPct = 0; fixedPct = 100;
     }
     $('#cashBarAvail').style.width = availPct + '%';
     $('#cashBarFixed').style.width = fixedPct + '%';
+
+    /* Allowance account card (용돈 통장) */
+    $('#allowBalance').textContent = allowance === null ? '—' : fmt(allowance);
+    $('#allowAccountName').textContent = cfg.allowAccount || '토스 용돈통장';
+    $('#allowDate').textContent = allowance === null
+      ? '탭해서 잔액 입력'
+      : (cfg.allowDate ? fmtDateDot(cfg.allowDate) + ' 기준' : '');
 
     /* Onboarding */
     $('#homeEmpty').classList.toggle('hidden', all.length > 0);
@@ -2141,22 +2318,26 @@
       ? `${fmtDateDot(li.date || todayStr())} 불러오기 완료 · 추가 ${li.added || 0}건${li.skipped ? ` · 중복 ${li.skipped}건 제외` : ''}${li.hasBal ? ' · 계좌 잔액 반영' : ' · 잔액 정보 없음(직접 입력 가능)'}`
       : '뱅크샐러드에서 내보낸 .xlsx 파일을 골라 주세요.';
 
-    const { fixedSum, balance, avail } = cashNumbers();
+    const { fixedSum, fixedRemain, fixedRemainCount, balance, avail, allowance } = cashNumbers();
     const fixedDesc = cfg.fixedCosts.length
-      ? cfg.fixedCosts.map(f => `${esc(f.name || '고정비')} ${fmtNum(f.amount)}원`).join(' · ')
-      : '등록된 고정비가 없어요';
+      ? `월 고정지출 ${cfg.fixedCosts.length}건 ${fmt(fixedSum)} · 오늘 기준 남은 ${fixedRemainCount}건 ${fmt(fixedRemain)}`
+      : '등록된 고정지출이 없어요';
     $('#manageCash').innerHTML = `
       <div class="mc-row">
-        <div><div class="mc-label">주 통장 잔액${cfg.mainAccount ? ` · ${esc(cfg.mainAccount)}` : ''}</div><div class="mc-sub">${cfg.balanceDate ? fmtDateDot(cfg.balanceDate) + ' 기준' : '아직 불러온 잔액이 없어요'}</div></div>
+        <div><div class="mc-label">메인 통장${cfg.mainAccount ? ` · ${esc(cfg.mainAccount)}` : ''}</div><div class="mc-sub">${cfg.balanceDate ? fmtDateDot(cfg.balanceDate) + ' 기준' : '아직 불러온 잔액이 없어요'}</div></div>
         <div class="mc-val num">${balance === null ? '—' : fmt(balance)}</div>
       </div>
       <div class="mc-row">
-        <div><div class="mc-label">다음 달 고정비</div><div class="mc-sub">${fixedDesc}</div></div>
-        <div class="mc-val num">−${fmt(fixedSum)}</div>
+        <div><div class="mc-label">이번 달 남은 고정지출</div><div class="mc-sub">${fixedDesc}</div></div>
+        <div class="mc-val num">−${fmt(fixedRemain)}</div>
       </div>
       <div class="mc-row total">
         <div class="mc-label">지금 쓸 수 있는 돈</div>
         <div class="mc-val num${avail !== null && avail < 0 ? ' neg' : ''}">${avail === null ? '—' : fmt(avail)}</div>
+      </div>
+      <div class="mc-row">
+        <div><div class="mc-label">용돈 통장${cfg.allowAccount ? ` · ${esc(cfg.allowAccount)}` : ''}</div><div class="mc-sub">${allowance === null ? '아직 불러온 잔액이 없어요' : (cfg.allowDate ? fmtDateDot(cfg.allowDate) + ' 기준' : '')}</div></div>
+        <div class="mc-val num">${allowance === null ? '—' : fmt(allowance)}</div>
       </div>`;
 
     $('#autoDupToggle').checked = cfg.autoDup;
@@ -2346,28 +2527,38 @@
       mainAccount: cfg.mainAccount,
       mainBalance: cfg.mainBalance,
       balanceDate: cfg.balanceDate,
+      allowAccIdx: cfg.allowAccIdx,
+      allowAccount: cfg.allowAccount,
+      allowBalance: cfg.allowBalance,
+      allowDate: cfg.allowDate,
       accounts: (cfg.accounts || []).slice(),
-      fixedCosts: cfg.fixedCosts.map(f => ({ id: f.id, name: f.name, amount: f.amount }))
+      fixedCosts: cfg.fixedCosts.map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day }))
     };
     renderCashSheet();
     openSheet('cash');
+  }
+  function accOptionsHtml(accounts, selectedIdx) {
+    return '<option value="-1">직접 입력</option>' + accounts.map((a, i) =>
+      `<option value="${i}"${i === selectedIdx ? ' selected' : ''}>${esc(a.name)} · ${fmtNum(a.amount)}원</option>`).join('');
   }
   function renderCashSheet() {
     const d = cashDraft;
     if (!d) return;
     $('#cashAccWrap').classList.toggle('hidden', !d.accounts.length);
     if (d.accounts.length) {
-      $('#cashAccList').innerHTML = d.accounts.map((a, i) => {
-        const active = (d.mainAccIdx === i) || (d.mainAccIdx === null && d.mainAccount && a.name === d.mainAccount);
-        return `<button type="button" class="acc-item${active ? ' active' : ''}" data-acc-idx="${i}">
-          <span class="acc-radio"></span>
-          <span class="acc-name">${esc(a.name)}</span>
-          <span class="acc-amt num">${fmt(a.amount)}</span>
-        </button>`;
-      }).join('');
+      let midx = -1;
+      if (typeof d.mainAccIdx === 'number' && d.accounts[d.mainAccIdx]) midx = d.mainAccIdx;
+      else if (d.mainAccount) midx = d.accounts.findIndex(a => a.name === d.mainAccount);
+      let aidx = -1;
+      if (typeof d.allowAccIdx === 'number' && d.accounts[d.allowAccIdx]) aidx = d.allowAccIdx;
+      else if (d.allowAccount) aidx = d.accounts.findIndex(a => a.name === d.allowAccount);
+      $('#cashMainAccSel').innerHTML = accOptionsHtml(d.accounts, midx);
+      $('#cashAllowAccSel').innerHTML = accOptionsHtml(d.accounts, aidx);
     }
     $('#cashBalanceInput').value = (d.mainBalance === null || d.mainBalance === undefined) ? '' : Number(d.mainBalance).toLocaleString('ko-KR');
     $('#cashBalanceDate').textContent = d.balanceDate ? `· ${fmtDateDot(d.balanceDate)} 기준` : '';
+    $('#cashAllowInput').value = (d.allowBalance === null || d.allowBalance === undefined) ? '' : Number(d.allowBalance).toLocaleString('ko-KR');
+    $('#cashAllowDate').textContent = d.allowDate ? `· ${fmtDateDot(d.allowDate)} 기준` : '';
     renderCashFixed();
     updateCashPreview();
   }
@@ -2376,40 +2567,83 @@
     if (!d) return;
     const el = $('#cashFixedList');
     if (!d.fixedCosts.length) {
-      el.innerHTML = '<div class="empty small">등록된 고정비가 없어요. 아래에서 추가해 보세요.</div>';
+      el.innerHTML = '<div class="empty small">등록된 고정지출이 없어요. 아래에서 추가해 보세요.</div>';
       return;
     }
-    el.innerHTML = d.fixedCosts.map(f => `
-      <div class="fixed-row" data-fid="${esc(f.id)}">
-        <input class="fixed-name" type="text" placeholder="항목 이름 (예: 월세)" value="${esc(f.name)}" aria-label="고정비 이름" autocomplete="off">
-        <div class="fixed-amt-wrap"><input class="fixed-amt num" type="text" inputmode="numeric" placeholder="0" value="${Number(f.amount || 0).toLocaleString('ko-KR')}" aria-label="고정비 금액" autocomplete="off"><span>원</span></div>
-        <button type="button" class="fixed-del" data-fixed-del="${esc(f.id)}" aria-label="고정비 삭제">✕</button>
-      </div>`).join('');
+    const now = new Date();
+    const todayD = now.getDate();
+    const dim = daysInMonth(now.getFullYear(), now.getMonth() + 1);
+    el.innerHTML = d.fixedCosts.map(f => {
+      const raw = (f.day === null || f.day === undefined || f.day === '') ? null : Math.round(Number(f.day));
+      const dayClamped = raw ? Math.min(Math.max(1, raw), dim) : null;
+      const past = dayClamped !== null && dayClamped < todayD;
+      return `
+      <div class="fixed-row${past ? ' past' : ''}" data-fid="${esc(f.id)}">
+        <div class="fixed-day-wrap"><input class="fixed-day num" type="text" inputmode="numeric" maxlength="2" placeholder="-" value="${raw || ''}" aria-label="결제일" autocomplete="off"><span>일</span></div>
+        <input class="fixed-name" type="text" placeholder="항목 이름 (예: 월세)" value="${esc(f.name)}" aria-label="고정지출 이름" autocomplete="off">
+        <div class="fixed-amt-wrap"><input class="fixed-amt num" type="text" inputmode="numeric" placeholder="0" value="${Number(f.amount || 0).toLocaleString('ko-KR')}" aria-label="고정지출 금액" autocomplete="off"><span>원</span></div>
+        <button type="button" class="fixed-del" data-fixed-del="${esc(f.id)}" aria-label="고정지출 삭제">✕</button>
+      </div>`;
+    }).join('');
   }
   function updateCashPreview() {
     const d = cashDraft;
     if (!d) return;
     const bal = d.mainBalance;
-    const fixedSum = d.fixedCosts.reduce((s, f) => s + (Number(f.amount) || 0), 0);
-    const avail = (bal === null || bal === undefined) ? null : bal - fixedSum;
+    const now = new Date();
+    const dim = daysInMonth(now.getFullYear(), now.getMonth() + 1);
+    const todayD = now.getDate();
+    let fixedSum = 0, remain = 0, remainN = 0;
+    for (const f of d.fixedCosts) {
+      const amt = Number(f.amount) || 0;
+      fixedSum += amt;
+      const raw = (f.day === null || f.day === undefined || f.day === '') ? null : Math.round(Number(f.day));
+      const day = raw ? Math.min(Math.max(1, raw), dim) : null;
+      if (day === null || day >= todayD) { remain += amt; remainN++; }
+    }
+    const avail = (bal === null || bal === undefined) ? null : bal - remain;
     const el = $('#cashPreviewVal');
     el.textContent = avail === null ? '—' : fmt(avail);
     el.classList.toggle('neg', avail !== null && avail < 0);
     $('#cashPreviewSub').textContent = avail === null
-      ? '주 통장 잔액을 입력해 주세요'
-      : `잔액 ${fmtNum(bal)}원 − 고정비 ${fmtNum(fixedSum)}원`;
+      ? '메인 통장 잔액을 입력해 주세요'
+      : `메인 ${fmtNum(bal)}원 − 이번 달 남은 고정지출 ${fmtNum(remain)}원 (${remainN}건)`;
+    $('#cashPreviewAllow').textContent = (d.allowBalance === null || d.allowBalance === undefined)
+      ? '용돈 통장 잔액 —'
+      : `용돈 통장 ${fmt(d.allowBalance)}`;
+    $('#cashFixedHint').textContent = `월 ${fmtNum(fixedSum)}원 · 오늘(${now.getMonth() + 1}/${todayD}) 기준 남은 ${fmtNum(remain)}원`;
   }
 
-  $('#cashAccList').addEventListener('click', e => {
-    const btn = e.target.closest('[data-acc-idx]');
-    if (!btn || !cashDraft) return;
-    const i = Number(btn.dataset.accIdx);
-    const a = cashDraft.accounts[i];
-    if (!a) return;
-    cashDraft.mainAccIdx = i;
-    cashDraft.mainAccount = a.name;
-    cashDraft.mainBalance = Math.round(a.amount);
-    cashDraft.balanceDate = cfg.balanceDate || todayStr();
+  $('#cashMainAccSel').addEventListener('change', e => {
+    if (!cashDraft) return;
+    const i = Number(e.target.value);
+    if (i >= 0 && cashDraft.accounts[i]) {
+      const a = cashDraft.accounts[i];
+      cashDraft.mainAccIdx = i;
+      cashDraft.mainAccount = a.name;
+      cashDraft.mainBalance = Math.round(a.amount);
+      cashDraft.balanceDate = cfg.balanceDate || todayStr();
+      if (cashDraft.allowAccIdx === i) { cashDraft.allowAccIdx = null; cashDraft.allowAccount = ''; }
+      renderCashSheet();
+    } else {
+      cashDraft.mainAccIdx = null;
+      cashDraft.mainAccount = '';
+    }
+  });
+  $('#cashAllowAccSel').addEventListener('change', e => {
+    if (!cashDraft) return;
+    const i = Number(e.target.value);
+    if (i >= 0 && cashDraft.accounts[i]) {
+      const a = cashDraft.accounts[i];
+      if (cashDraft.mainAccIdx === i) { cashDraft.mainAccIdx = null; cashDraft.mainAccount = ''; }
+      cashDraft.allowAccIdx = i;
+      cashDraft.allowAccount = a.name;
+      cashDraft.allowBalance = Math.round(a.amount);
+      cashDraft.allowDate = cfg.allowDate || cfg.balanceDate || todayStr();
+    } else {
+      cashDraft.allowAccIdx = null;
+      cashDraft.allowAccount = '';
+    }
     renderCashSheet();
   });
   $('#cashBalanceInput').addEventListener('input', e => {
@@ -2418,6 +2652,14 @@
     e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
     cashDraft.mainBalance = digits ? Number(digits) : null;
     if (digits) cashDraft.balanceDate = todayStr();
+    updateCashPreview();
+  });
+  $('#cashAllowInput').addEventListener('input', e => {
+    if (!cashDraft) return;
+    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 11);
+    e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    cashDraft.allowBalance = digits ? Number(digits) : null;
+    if (digits) cashDraft.allowDate = todayStr();
     updateCashPreview();
   });
   $('#cashFixedList').addEventListener('input', e => {
@@ -2432,6 +2674,11 @@
       const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 9);
       e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
       f.amount = digits ? Number(digits) : 0;
+    } else if (e.target.classList.contains('fixed-day')) {
+      const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 2);
+      e.target.value = digits;
+      const dv = digits ? Number(digits) : null;
+      f.day = (dv && dv >= 1 && dv <= 31) ? dv : null;
     }
     updateCashPreview();
   });
@@ -2444,11 +2691,18 @@
   });
   $('#cashAddFixed').addEventListener('click', () => {
     if (!cashDraft) return;
-    cashDraft.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: '', amount: 0 });
+    cashDraft.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: '', amount: 0, day: null });
     renderCashFixed();
     updateCashPreview();
     const rows = $$('#cashFixedList .fixed-name');
     if (rows.length) rows[rows.length - 1].focus();
+  });
+  $('#cashResetFixed').addEventListener('click', () => {
+    if (!cashDraft) return;
+    cashDraft.fixedCosts = DEFAULT_FIXED();
+    renderCashFixed();
+    updateCashPreview();
+    showToast('기본 고정지출 목록으로 되돌렸어요 · 저장을 눌러 반영하세요');
   });
   $('#cashSaveBtn').addEventListener('click', () => {
     if (!cashDraft) return;
@@ -2457,8 +2711,15 @@
     cfg.mainAccount = d.mainAccount || '';
     cfg.mainBalance = (d.mainBalance === null || d.mainBalance === undefined || isNaN(d.mainBalance)) ? null : Math.round(Number(d.mainBalance));
     cfg.balanceDate = cfg.mainBalance === null ? null : (d.balanceDate || todayStr());
+    cfg.allowAccIdx = (typeof d.allowAccIdx === 'number') ? d.allowAccIdx : null;
+    cfg.allowAccount = d.allowAccount || '';
+    cfg.allowBalance = (d.allowBalance === null || d.allowBalance === undefined || isNaN(d.allowBalance)) ? null : Math.round(Number(d.allowBalance));
+    cfg.allowDate = cfg.allowBalance === null ? null : (d.allowDate || todayStr());
     cfg.fixedCosts = d.fixedCosts
-      .map(f => ({ id: f.id, name: String(f.name || '').trim(), amount: Math.max(0, Math.round(Number(f.amount) || 0)) }))
+      .map(f => {
+        const dayNum = Math.round(Number(f.day));
+        return { id: f.id, name: String(f.name || '').trim(), amount: Math.max(0, Math.round(Number(f.amount) || 0)), day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null };
+      })
       .filter(f => f.name || f.amount);
     saveCfg();
     closeSheets();
@@ -2474,13 +2735,13 @@
     const dup = getDupInfo();
     const month = getTx().filter(t => (t.date || '').startsWith(ym));
     const st = monthStats(month, dup);
-    const { fixedSum, avail } = cashNumbers();
+    const { fixedRemain, avail, allowance } = cashNumbers();
     const top = st.catEntries.slice(0, 3).map(([n, v]) => `${n} ${fmt(v)}`).join(' · ');
     const [y, m] = ym.split('-');
     return [
       `[${y}년 ${Number(m)}월 원태 가계부]`,
       `수입 ${fmt(st.inc)} / 지출 ${fmt(st.exp)} / 순수지 ${st.net >= 0 ? '+' : ''}${fmt(st.net)}`,
-      `지금 쓸 수 있는 돈: ${avail === null ? '미설정' : fmt(avail)}${avail === null ? '' : ` (주 통장 ${fmt(cfg.mainBalance)} − 다음 달 고정비 ${fmt(fixedSum)})`}`,
+      `지금 쓸 수 있는 돈: ${avail === null ? '미설정' : fmt(avail)}${avail === null ? '' : ` (메인 통장 ${fmt(cfg.mainBalance)} − 이번 달 남은 고정지출 ${fmt(fixedRemain)})`}${allowance === null ? '' : ` · 용돈 통장 ${fmt(allowance)}`}`, 
       top ? `대분류 TOP3: ${top}` : '',
       `거래 ${st.incN + st.expN}건 기준 (합계 제외 내역 빼고)`
     ].filter(Boolean).join('\n');
@@ -2554,6 +2815,8 @@
     if (cfg.mainBalance === null && !e.target.closest('button')) openCashSheet();
   });
   $('#cashEditBtn').addEventListener('click', openCashSheet);
+  $('#allowEditBtn').addEventListener('click', openCashSheet);
+  $('#allowCard').addEventListener('click', e => { if (!e.target.closest('button')) openCashSheet(); });
   $('#cashEditBtn2').addEventListener('click', openCashSheet);
   $('#cashPartBalance').addEventListener('click', openCashSheet);
   $('#cashPartFixed').addEventListener('click', openCashSheet);
