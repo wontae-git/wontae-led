@@ -4517,6 +4517,9 @@ function asc(a, b) { return a - b; }
     return true;
   }
   $('#calSyncSaveBtn').addEventListener('click', () => calSaveUrlFromInput(false));
+  $('#calSyncUrlInput').addEventListener('input', () => {
+    if (calStatusKind === 'err') calSetStatus('', '');
+  });
   $('#calSyncTestBtn').addEventListener('click', async () => {
     if (!calSaveUrlFromInput(true)) return;
     if (!calUrl()) {
