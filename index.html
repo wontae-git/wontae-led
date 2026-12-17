@@ -800,7 +800,6 @@
   .carousel-track.dragging { transition: none; }
   .carousel-slide { width: 50%; flex: 0 0 50%; min-width: 0; }
   .carousel-slide > .month-card { height: 100%; display: flex; flex-direction: column; }
-  .carousel-slide .month-note { margin-top: auto; padding-top: 10px; }
   .carousel-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
   .car-arrow {
     width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%;
@@ -849,7 +848,8 @@
   .income-days-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-bottom: 4px; }
   .income-days-row .link-btn { height: 48px; white-space: nowrap; }
   .cal-wrap {
-    margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+    margin: 10px auto 0; max-width: 340px;
+    border: 1px solid var(--border); border-radius: 14px;
     padding: 10px 10px 8px; background: var(--surface-2);
   }
   .cal-head { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
@@ -4027,6 +4027,15 @@
       if (Date.now() - dragEndedAt < 320) { e.stopPropagation(); e.preventDefault(); }
     }, true);
     window.addEventListener('resize', () => goSlide(carIdx));
+    /* overflow:hidden 상자도 스크롤(포커스·scrollIntoView)로 밀릴 수 있어 되돌린다 */
+    const resetScroll = () => { if (vp.scrollLeft !== 0) vp.scrollLeft = 0; };
+    vp.addEventListener('scroll', resetScroll);
+    vp.addEventListener('focusin', e => {
+      const slide = e.target.closest && e.target.closest('.carousel-slide');
+      if (!slide) return;
+      const idx = Number(String(slide.id).replace('carSlide', ''));
+      if (idx !== carIdx && !isNaN(idx)) goSlide(idx);
+    });
     goSlide(0);
   })();
 
