@@ -3086,7 +3086,7 @@ function asc(a, b) { return a - b; }
     $('#monthExpected').textContent = `− ${fmt(mp.expected)}`;
     $('#monthExpectedSub').textContent = `남은 고정 ${mp.remainCnt}건 ${fmt(mp.remain)}${mp.extra ? ` + 추가 예상 ${fmt(mp.extra)}` : ''}`;
     $('#monthNote').textContent = (basis.source === 'actual' || basis.source === 'estimate')
-      ? `= 지난달(${prevMo}월) ${basis.source === 'estimate' ? '입금 예정분' : '입금'} − 이번 달 지출액 − 지출 예상액 · 급여는 일한 달의 다음 달 25일에 들어와서, ${prevMo}월에 입금된 돈(${workMo}월 근무분)으로 이번 달을 계산해요.`
+      ? `= 지난달(${prevMo}월) ${basis.source === 'estimate' ? '입금 예정분' : '입금'} − 이번 달 지출액 − 지출 예상액 · 급여는 일한 달의 다음 달 25일에 들어와서, ${prevMo}월에 ${basis.source === 'estimate' ? '입금되는' : '입금된'} 돈(${workMo}월 근무분)으로 이번 달을 계산해요.`
       : `= 이번 달 입금 − 이번 달 지출액 − 지출 예상액 · 지난달 입금 내역이 없어 이번 달 입금으로 계산했어요.`;
 
     /* Slide 1 참고: 이번 달(M)에 입금되는 돈 → 다음 달(M+1) 가용 금액의 기준 */
@@ -3096,7 +3096,7 @@ function asc(a, b) { return a - b; }
     $('#monthRefBox').classList.toggle('is-empty', !depHas);
     $('#monthRefTitle').innerHTML = `이번 달(${thisMo}월) 입금 <span class="ref-go" aria-hidden="true">›</span>`;
     $('#monthRefFlag').textContent = `다음 달 기준`;
-    $('#monthRefAmount').textContent = '+' + fmt(dep.actual);
+    $('#monthRefAmount').textContent = dep.actual > 0 ? '+' + fmt(dep.actual) : '아직 0원';
     $('#monthRefSub').textContent = depHas
       ? `${dep.actualN}건 · ${monthLabelKo(nextYm)} 가용 금액의 기준이 돼요`
         + (dep.expected > 0
