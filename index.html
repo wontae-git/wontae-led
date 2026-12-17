@@ -3125,7 +3125,11 @@ function asc(a, b) { return a - b; }
     $('#nextExpense').textContent = `− ${fmt(nextExpense)}`;
     $('#nextExpenseSub').textContent = `고정지출 ${nextPlan.allCnt}건 ${fmt(nextPlan.allTotal)}${nextExtraExp ? ` + 추가 예상 ${fmt(nextExtraExp)}` : ''}`;
     $('#nextCalcText').textContent = `${dep.amount > 0 ? `${fmt(dep.amount)} (${dep.source === 'actual' ? `${thisMo}월 실제 입금` : `${prevMo}월 출근 ${fmtDays(dep.inc.days)}일 × ${fmtNum(dep.inc.wage)}원${dep.inc.extra ? ` + ${fmtNum(dep.inc.extra)}원` : ''}`})` : '예상 수입 0원'} − 고정지출 ${fmt(nextPlan.allTotal)}${nextExtraExp ? ` + 추가 예상 ${fmt(nextExtraExp)}` : ''} = ${fmt(nextAvail)}`;
-    $('#nextMonthNote').textContent = `= ${thisMo}월 입금분 − 다음 달 지출 예상액 · ${thisMo}월 입금분은 ${prevMo}월 출근일 × 일당으로 예상해요. 이미 ${thisMo}월에 실제 입금이 더 들어오면 그 금액으로 바뀌어요. 연필을 누르면 일수·일당·추가 예상 지출을 바꿀 수 있어요.`;
+    $('#nextMonthNote').textContent = `= ${thisMo}월 입금분 − 다음 달 지출 예상액 · `
+      + (dep.source === 'actual'
+        ? `${thisMo}월 실제 입금으로 계산했어요.`
+        : `${thisMo}월 입금분은 ${prevMo}월 출근일 × 일당으로 예상했고, 이미 ${thisMo}월에 실제 입금이 더 들어오면 그 금액으로 바뀌어요.`)
+      + ' 연필을 누르면 일수·일당·추가 예상 지출을 바꿀 수 있어요.';
 
     /* Hero cash card (메인 통장) */
     const { fixedSum, fixedRemain, fixedRemainCount, balance, avail, allowance } = cashNumbers();
