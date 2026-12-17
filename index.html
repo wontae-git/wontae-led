@@ -788,6 +788,90 @@
   .mb-val { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; flex: 0 0 auto; }
   .month-note { margin-top: 10px; font-size: 11px; opacity: 0.82; line-height: 1.45; word-break: keep-all; }
 
+  /* ---------- Monthly carousel (이번 달 / 다음 달) ---------- */
+  .carousel { position: relative; }
+  .carousel-viewport { overflow: hidden; border-radius: 24px; touch-action: pan-y; cursor: grab; }
+  .carousel-viewport:active { cursor: grabbing; }
+  .carousel-track {
+    display: flex; width: 200%; align-items: stretch;
+    transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform; user-select: none;
+  }
+  .carousel-track.dragging { transition: none; }
+  .carousel-slide { width: 50%; flex: 0 0 50%; min-width: 0; }
+  .carousel-slide > .month-card { height: 100%; display: flex; flex-direction: column; }
+  .carousel-slide .month-note { margin-top: auto; padding-top: 10px; }
+  .carousel-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+  .car-arrow {
+    width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer;
+    display: grid; place-items: center; box-shadow: var(--shadow); padding: 0;
+  }
+  .car-arrow:active { background: var(--surface-2); }
+  .car-dots { display: flex; gap: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
+  .car-dot {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+    cursor: pointer; white-space: nowrap; letter-spacing: -0.01em;
+  }
+  .car-dot.active { background: var(--blue-bg); color: var(--blue-dark); }
+
+  .month-card.next {
+    background: linear-gradient(135deg, #4C7DF0 0%, #2456C7 100%);
+    box-shadow: 0 12px 28px rgba(36, 86, 199, 0.26);
+  }
+  .month-card.next.negative {
+    background: linear-gradient(135deg, #FF5B67 0%, #D93343 100%);
+    box-shadow: 0 12px 28px rgba(240, 68, 82, 0.26);
+  }
+
+  /* ---------- Reference block (예상 수입 적용 시) ---------- */
+  .ref-box {
+    margin-top: 12px; padding: 11px 12px; border-radius: 14px;
+    background: rgba(255, 255, 255, 0.14); border: 1px dashed rgba(255, 255, 255, 0.42);
+  }
+  .ref-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ref-title { font-size: 10.5px; font-weight: 800; opacity: 0.94; letter-spacing: -0.01em; }
+  .ref-set {
+    border: none; border-radius: 999px; background: rgba(255, 255, 255, 0.26); color: #fff;
+    font-size: 10.5px; font-weight: 800; padding: 4px 9px; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+  .ref-set:active { background: rgba(255, 255, 255, 0.4); }
+  .ref-amount { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; margin-top: 5px; word-break: break-all; }
+  .ref-sub { font-size: 10.5px; opacity: 0.84; margin-top: 3px; line-height: 1.45; word-break: keep-all; }
+  .ref-box.is-empty .ref-amount { display: none; }
+  .ref-box.is-empty .ref-sub { margin-top: 7px; }
+  .ref-box.is-empty .ref-set { background: #fff; color: #1B64DA; padding: 6px 12px; font-size: 11px; }
+
+  /* ---------- Income sheet: calendar ---------- */
+  .income-days-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-bottom: 4px; }
+  .income-days-row .link-btn { height: 48px; white-space: nowrap; }
+  .cal-wrap {
+    margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 10px 8px; background: var(--surface-2);
+  }
+  .cal-head { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .cal-label { font-size: 13px; font-weight: 800; letter-spacing: -0.01em; }
+  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+  .cal-dow span:first-child { color: var(--red); }
+  .cal-dow span:last-child { color: var(--blue-dark); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-cell {
+    aspect-ratio: 1 / 1; border: none; background: transparent; color: var(--text);
+    font-size: 12px; font-weight: 700; border-radius: 9px; cursor: pointer;
+    display: grid; place-items: center; padding: 0; transition: background 0.12s ease, color 0.12s ease;
+  }
+  .cal-cell:active { background: var(--surface-3); }
+  .cal-cell.empty { visibility: hidden; pointer-events: none; }
+  .cal-cell.sun { color: var(--red); }
+  .cal-cell.sat { color: var(--blue-dark); }
+  .cal-cell.sel { background: var(--blue); color: #fff; }
+  .cal-cell.today { box-shadow: inset 0 0 0 1.5px var(--blue); }
+  .cal-cell.sel.today { box-shadow: none; }
+  .cal-hint { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 7px; line-height: 1.4; }
+
   /* ---------- Card split (fixed vs one-time) ---------- */
   .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .split-item {
@@ -897,34 +981,88 @@
   <main>
     <!-- ============ HOME ============ -->
     <section id="view-home" class="view active" aria-label="홈">
-      <article class="month-card" id="monthCard" aria-label="이번 달 가용 금액">
-        <div class="month-top">
-          <div style="min-width:0;">
-            <div class="month-label"><span class="month-badge">월 수입 기준</span> 지금 가용한 금액</div>
-            <div class="month-date" id="monthDate"></div>
+      <div class="carousel" id="monthCarousel">
+        <div class="carousel-viewport" id="carViewport">
+          <div class="carousel-track" id="carTrack">
+            <div class="carousel-slide" id="carSlide0" role="group" aria-roledescription="슬라이드" aria-label="이번 달 가용 금액">
+              <article class="month-card" id="monthCard" aria-label="이번 달 가용 금액">
+                <div class="month-top">
+                  <div style="min-width:0;">
+                    <div class="month-label"><span class="month-badge">월 수입 기준</span> 지금 가용한 금액</div>
+                    <div class="month-date" id="monthDate"></div>
+                  </div>
+                  <button type="button" class="month-edit" id="monthEditBtn" aria-label="지출 예상액 조정">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                </div>
+                <div class="month-amount num" id="monthAvail">—</div>
+                <div class="month-caption" id="monthCaption"></div>
+                <div class="month-breakdown">
+                  <div class="mb-row">
+                    <div><div class="mb-label">이번 달 수입</div><div class="mb-sub" id="monthIncomeSub"></div></div>
+                    <div class="mb-val num" id="monthIncome">0원</div>
+                  </div>
+                  <div class="mb-row">
+                    <div><div class="mb-label">이번 달 지출액 (실제 지출)</div><div class="mb-sub" id="monthExpenseSub"></div></div>
+                    <div class="mb-val num" id="monthExpense">0원</div>
+                  </div>
+                  <div class="mb-row">
+                    <div><div class="mb-label">이번 달 지출 예상액</div><div class="mb-sub" id="monthExpectedSub"></div></div>
+                    <div class="mb-val num" id="monthExpected">0원</div>
+                  </div>
+                </div>
+                <div class="ref-box is-empty" id="monthRefBox">
+                  <div class="ref-top">
+                    <span class="ref-title">참고 · 전달 출근일 예상 수입 적용 시</span>
+                    <button type="button" class="ref-set" id="monthRefEditBtn">전달 출근일 입력하기</button>
+                  </div>
+                  <div class="ref-amount num" id="monthRefAvail">—</div>
+                  <div class="ref-sub" id="monthRefSub"></div>
+                </div>
+                <div class="month-note" id="monthNote"></div>
+              </article>
+            </div>
+            <div class="carousel-slide" id="carSlide1" role="group" aria-roledescription="슬라이드" aria-label="다음 달 가용 금액">
+              <article class="month-card next" id="nextMonthCard" aria-label="다음 달 가용 금액">
+                <div class="month-top">
+                  <div style="min-width:0;">
+                    <div class="month-label"><span class="month-badge">예상</span> 다음 달 가용 금액</div>
+                    <div class="month-date" id="nextMonthDate"></div>
+                  </div>
+                  <button type="button" class="month-edit" id="nextMonthEditBtn" aria-label="다음 달 예상 수입·지출 설정">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                </div>
+                <div class="month-amount num" id="nextMonthAvail">—</div>
+                <div class="month-caption" id="nextMonthCaption"></div>
+                <div class="month-breakdown">
+                  <div class="mb-row">
+                    <div><div class="mb-label">다음 달 예상 수입</div><div class="mb-sub" id="nextIncomeSub"></div></div>
+                    <div class="mb-val num" id="nextIncome">0원</div>
+                  </div>
+                  <div class="mb-row">
+                    <div><div class="mb-label">다음 달 지출 예상액</div><div class="mb-sub" id="nextExpenseSub"></div></div>
+                    <div class="mb-val num" id="nextExpense">0원</div>
+                  </div>
+                </div>
+                <div class="ref-box" id="nextCalcBox">
+                  <div class="ref-title">계산 근거</div>
+                  <div class="ref-sub" id="nextCalcText"></div>
+                </div>
+                <div class="month-note" id="nextMonthNote"></div>
+              </article>
+            </div>
           </div>
-          <button type="button" class="month-edit" id="monthEditBtn" aria-label="지출 예상액 조정">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          </button>
         </div>
-        <div class="month-amount num" id="monthAvail">—</div>
-        <div class="month-caption" id="monthCaption"></div>
-        <div class="month-breakdown">
-          <div class="mb-row">
-            <div><div class="mb-label">이번 달 수입</div><div class="mb-sub" id="monthIncomeSub"></div></div>
-            <div class="mb-val num" id="monthIncome">0원</div>
+        <div class="carousel-nav">
+          <button type="button" class="car-arrow" id="carPrev" aria-label="이전 카드">‹</button>
+          <div class="car-dots" role="tablist" aria-label="가용 금액 카드 선택">
+            <button type="button" class="car-dot active" data-slide="0" role="tab" aria-selected="true">이번 달</button>
+            <button type="button" class="car-dot" data-slide="1" role="tab" aria-selected="false">다음 달</button>
           </div>
-          <div class="mb-row">
-            <div><div class="mb-label">이번 달 지출액 (실제 지출)</div><div class="mb-sub" id="monthExpenseSub"></div></div>
-            <div class="mb-val num" id="monthExpense">0원</div>
-          </div>
-          <div class="mb-row">
-            <div><div class="mb-label">이번 달 지출 예상액</div><div class="mb-sub" id="monthExpectedSub"></div></div>
-            <div class="mb-val num" id="monthExpected">0원</div>
-          </div>
+          <button type="button" class="car-arrow" id="carNext" aria-label="다음 카드">›</button>
         </div>
-        <div class="month-note" id="monthNote"></div>
-      </article>
+      </div>
 
       <article class="cash-card" id="cashCard">
         <div class="cash-top">
@@ -1451,8 +1589,60 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- ============ INCOME SHEET (예상 수입) ============ -->
+<section class="sheet" id="incomeSheet" role="dialog" aria-modal="true" aria-labelledby="incomeSheetTitle">
+  <div class="sheet-head">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <h3 id="incomeSheetTitle">예상 수입 설정</h3>
+    <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="preview-box">
+      <div class="preview-label">예상 수입 총액</div>
+      <div class="preview-val num" id="incomePreviewVal">0원</div>
+      <div class="preview-sub" id="incomePreviewSub"></div>
+    </div>
+
+    <div class="section-label">일당 (하루 단가)</div>
+    <div class="field">
+      <input id="incomeWageInput" class="num big-input" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="일당">
+    </div>
+
+    <div class="section-label">출근일 <span class="section-hint" id="incomeMonthHint"></span></div>
+    <div class="income-days-row">
+      <div class="field">
+        <label for="incomeDaysInput">출근 일수</label>
+        <input id="incomeDaysInput" class="num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="출근 일수">
+      </div>
+      <button type="button" class="link-btn" id="incomeCalToggle">📅 달력에서 고르기</button>
+    </div>
+    <div class="cal-wrap hidden" id="incomeCalWrap">
+      <div class="cal-head"><span class="cal-label num" id="calLabel"></span></div>
+      <div class="cal-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="cal-grid" id="incomeCalGrid"></div>
+      <div class="cal-hint" id="calHint"></div>
+    </div>
+
+    <div class="section-label">추가 예상 수입 <span class="section-hint">선택 · 상여 등</span></div>
+    <div class="field">
+      <input id="incomeExtraInput" class="num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="추가 예상 수입">
+    </div>
+
+    <div class="section-label">추가 예상 지출 <span class="section-hint" id="incomeExpenseHint"></span></div>
+    <div class="field">
+      <input id="incomeExtraExpInput" class="num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="추가 예상 지출">
+    </div>
+
+    <p class="fx-hint" id="incomeSheetHint"></p>
+
+    <div class="sheet-actions">
+      <button type="button" class="btn-ghost" id="incomeClearBtn">비우기</button>
+      <button type="button" class="btn-primary" id="incomeSaveBtn">저장</button>
+    </div>
+  </div>
+</section>
+
 <script>
-(() => {
   'use strict';
 
   /* =====================================================
@@ -1614,6 +1804,8 @@
       fixedDone: (c.fixedDone && typeof c.fixedDone === 'object' && !Array.isArray(c.fixedDone)) ? c.fixedDone : {},
       extraExpect: (c.extraExpect && typeof c.extraExpect === 'object' && !Array.isArray(c.extraExpect)) ? c.extraExpect : {},
       autoDup: c.autoDup !== false,
+      dailyWage: Math.max(0, Math.round(Number(c.dailyWage) || 0)),
+      expectedIncome: (c.expectedIncome && typeof c.expectedIncome === 'object' && !Array.isArray(c.expectedIncome)) ? c.expectedIncome : {},
       lastImport: c.lastImport && typeof c.lastImport === 'object' ? c.lastImport : null
     };
     if (migrated) { try { localStorage.setItem(CFG_KEY, JSON.stringify(out)); } catch (e) {} }
@@ -2319,6 +2511,36 @@
     const v = cfg.extraExpect && cfg.extraExpect[ym || ymKey()];
     return Math.max(0, Math.round(Number(v) || 0));
   }
+  /* ---------- 예상 수입 (출근일 × 일당) ----------
+     저장 키(cfg.expectedIncome[YYYY-MM])는 '출근한 달'이다.
+     어떤 달의 예상 수입 = 그 전달(출근한 달)의 일수 × 일당 + 추가 예상 수입. */
+  function shiftYm(ym, delta) {
+    const [y, m] = String(ym || ymKey()).split('-').map(Number);
+    const d = new Date(y, (m || 1) - 1 + delta, 1);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+  }
+  function monthLabelKo(ym) {
+    const [y, m] = String(ym || '').split('-').map(Number);
+    return `${y}년 ${m}월`;
+  }
+  function dailyWage() {
+    return Math.max(0, Math.round(Number(cfg.dailyWage) || 0));
+  }
+  function expectedIncomeEntry(workYm) {
+    const raw = cfg.expectedIncome && cfg.expectedIncome[workYm];
+    if (!raw || typeof raw !== 'object') return { days: 0, dates: [], extra: 0 };
+    const dates = Array.isArray(raw.dates)
+      ? raw.dates.map(d => String(d)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(workYm))
+      : [];
+    let days = Math.max(0, Math.round(Number(raw.days) || 0));
+    if (!days && dates.length) days = dates.length;
+    return { days, dates, extra: Math.max(0, Math.round(Number(raw.extra) || 0)) };
+  }
+  function expectedIncomeFor(workYm) {
+    const e = expectedIncomeEntry(workYm);
+    const wage = dailyWage();
+    return { days: e.days, dates: e.dates, extra: e.extra, wage, base: e.days * wage, total: e.days * wage + e.extra };
+  }
   function monthlyPlan(ym, st) {
     const key = ym || ymKey();
     const plan = fixedPlan(key);
@@ -2386,6 +2608,42 @@
       : (ym < currentYmKey()
         ? '= 지난 달은 남은 고정지출 없이 실제 수입·지출로만 계산해요.'
         : '= 다음 달 예정 고정지출 전체가 지출 예상액으로 잡혀요.');
+
+    /* Slide 1 참고: 전달 출근일 예상 수입을 더한 가용 금액 */
+    const prevYm = shiftYm(ym, -1);
+    const refInc = expectedIncomeFor(prevYm);
+    const refHas = refInc.days > 0 || refInc.extra > 0;
+    const refAvail = mp.avail + refInc.total;
+    const refBox = $('#monthRefBox');
+    refBox.classList.toggle('is-empty', !refHas);
+    $('#monthRefAvail').textContent = fmt(refAvail);
+    $('#monthRefEditBtn').textContent = refHas ? '수정' : '전달 출근일 입력하기';
+    $('#monthRefSub').textContent = refHas
+      ? `전달(${Number(prevYm.slice(5, 7))}월) 출근 ${refInc.days}일 × ${fmtNum(refInc.wage)}원${refInc.extra ? ` + 추가 예상 ${fmtNum(refInc.extra)}원` : ''} = ${fmt(refInc.total)}을 더한 금액`
+      : `전달(${Number(prevYm.slice(5, 7))}월) 출근일을 넣으면 예상 수입까지 더한 금액을 볼 수 있어요`;
+
+    /* Slide 2: 다음 달 가용 금액 = 이번 달 출근일 예상 수입 − 다음 달 고정지출 전체(+추가 예상) */
+    const nextYm = shiftYm(ym, 1);
+    const nextPlan = fixedPlan(nextYm);
+    const nextExtraExp = extraExpected(nextYm);
+    const nextExpense = nextPlan.allTotal + nextExtraExp;
+    const nextInc = expectedIncomeFor(ym);
+    const nextAvail = nextInc.total - nextExpense;
+    const nCard = $('#nextMonthCard');
+    nCard.classList.toggle('negative', nextAvail < 0);
+    $('#nextMonthDate').textContent = `${monthLabelKo(nextYm)} · ${Number(ym.slice(5, 7))}월 출근일 기준`;
+    setAnimatedNumber($('#nextMonthAvail'), 'nextMonthAvail', nextAvail, fmt);
+    $('#nextMonthCaption').textContent = nextAvail < 0
+      ? '예상 수입보다 다음 달에 나갈 돈이 더 많아요'
+      : '이번 달 출근일과 고정지출로 본 다음 달 예상 금액이에요';
+    $('#nextIncome').textContent = fmt(nextInc.total);
+    $('#nextIncomeSub').textContent = nextInc.total > 0
+      ? `${Number(ym.slice(5, 7))}월 ${nextInc.days}일 × ${fmtNum(nextInc.wage)}원${nextInc.extra ? ` + 추가 ${fmtNum(nextInc.extra)}원` : ''}`
+      : `${Number(ym.slice(5, 7))}월 출근일을 입력하면 채워져요`;
+    $('#nextExpense').textContent = `− ${fmt(nextExpense)}`;
+    $('#nextExpenseSub').textContent = `고정지출 ${nextPlan.allCnt}건 ${fmt(nextPlan.allTotal)}${nextExtraExp ? ` + 추가 예상 ${fmt(nextExtraExp)}` : ''}`;
+    $('#nextCalcText').textContent = `${nextInc.total > 0 ? `${fmt(nextInc.total)} (출근 ${nextInc.days}일 × ${fmtNum(nextInc.wage)}원${nextInc.extra ? ` + ${fmtNum(nextInc.extra)}원` : ''})` : '예상 수입 0원'} − 고정지출 ${fmt(nextPlan.allTotal)}${nextExtraExp ? ` + 추가 예상 ${fmt(nextExtraExp)}` : ''} = ${fmt(nextAvail)}`;
+    $('#nextMonthNote').textContent = '= 다음 달 예상 수입 − 다음 달 지출 예상액 · 다음 달 예상 수입은 이번 달 출근일 × 일당으로 계산해요. 연필을 누르면 일수·일당·추가 예상 지출을 바꿀 수 있어요.';
 
     /* Hero cash card (메인 통장) */
     const { fixedSum, fixedRemain, fixedRemainCount, balance, avail, allowance } = cashNumbers();
@@ -3558,6 +3816,220 @@
   });
 
   /* =====================================================
+     Expected income sheet (출근일 × 일당)
+     ===================================================== */
+  let incomeCtx = null;
+  function openIncomeSheet(targetYm) {
+    const t = targetYm || ymKey();
+    const workYm = shiftYm(t, -1);
+    const entry = expectedIncomeEntry(workYm);
+    incomeCtx = {
+      targetYm: t,
+      workYm,
+      wage: dailyWage(),
+      days: entry.days,
+      dates: entry.dates.slice().sort(),
+      extra: entry.extra,
+      extraExp: extraExpected(t),
+      calendarOpen: entry.dates.length > 0
+    };
+    renderIncomeSheet();
+    openSheet('income');
+  }
+  function incomeTotal() {
+    const c = incomeCtx;
+    return c ? c.days * c.wage + c.extra : 0;
+  }
+  function renderIncomeSheet() {
+    const c = incomeCtx;
+    if (!c) return;
+    $('#incomeSheetTitle').textContent = `${monthLabelKo(c.targetYm)} 예상 수입`;
+    $('#incomeMonthHint').textContent = `${monthLabelKo(c.workYm)} 출근일 → ${monthLabelKo(c.targetYm)} 입금`;
+    $('#incomeWageInput').value = c.wage ? c.wage.toLocaleString('ko-KR') : '';
+    $('#incomeDaysInput').value = c.days ? String(c.days) : '';
+    $('#incomeExtraInput').value = c.extra ? c.extra.toLocaleString('ko-KR') : '';
+    $('#incomeExtraExpInput').value = c.extraExp ? c.extraExp.toLocaleString('ko-KR') : '';
+    $('#incomeExpenseHint').textContent = `${Number(c.targetYm.slice(5, 7))}월 지출 예상액에 더해져요`;
+    $('#incomeSheetHint').textContent = '일당은 한 번 저장하면 다음에도 그대로 써요. 출근 일수는 달력에서 출근한 날을 눌러도 되고 직접 입력해도 돼요.';
+    $('#incomeCalWrap').classList.toggle('hidden', !c.calendarOpen);
+    $('#incomeCalToggle').textContent = c.calendarOpen ? '📅 달력 접기' : '📅 달력에서 고르기';
+    renderIncomeCalendar();
+    updateIncomePreview();
+  }
+  function updateIncomePreview() {
+    const c = incomeCtx;
+    if (!c) return;
+    const total = incomeTotal();
+    $('#incomePreviewVal').textContent = fmt(total);
+    const extraTxt = c.extra ? ` + 추가 ${fmtNum(c.extra)}원` : '';
+    $('#incomePreviewSub').textContent = c.days
+      ? `${c.days}일 × ${fmtNum(c.wage)}원${extraTxt} = ${monthLabelKo(c.targetYm)} 예상 수입`
+      : (c.wage ? '출근 일수를 넣으면 바로 계산돼요' : '일당과 출근 일수를 넣어 주세요');
+    const hint = $('#calHint');
+    hint.textContent = (c.dates.length && c.days !== c.dates.length)
+      ? `달력 ${c.dates.length}일 선택 · 직접 입력한 ${c.days}일로 계산해요`
+      : (c.dates.length ? `출근한 날 ${c.dates.length}일 선택됨 · 다시 누르면 해제돼요` : '출근한 날을 톡톡 눌러 주세요');
+  }
+  function renderIncomeCalendar() {
+    const c = incomeCtx;
+    if (!c) return;
+    const [y, m] = c.workYm.split('-').map(Number);
+    const dim = daysInMonth(y, m);
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const todayYmd = todayStr();
+    $('#calLabel').textContent = `${y}년 ${m}월`;
+    let html = '';
+    for (let i = 0; i < firstDow; i++) html += '<button type="button" class="cal-cell empty" tabindex="-1" aria-hidden="true"></button>';
+    for (let d = 1; d <= dim; d++) {
+      const ymd = `${y}-${pad2(m)}-${pad2(d)}`;
+      const dow = (firstDow + d - 1) % 7;
+      const sel = c.dates.indexOf(ymd) !== -1;
+      const cls = ['cal-cell'];
+      if (dow === 0) cls.push('sun');
+      if (dow === 6) cls.push('sat');
+      if (sel) cls.push('sel');
+      if (ymd === todayYmd) cls.push('today');
+      html += `<button type="button" class="${cls.join(' ')}" data-income-day="${ymd}" aria-pressed="${sel ? 'true' : 'false'}" aria-label="${m}월 ${d}일">${d}</button>`;
+    }
+    $('#incomeCalGrid').innerHTML = html;
+  }
+  $('#incomeCalGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-income-day]');
+    if (!b || !incomeCtx) return;
+    const ymd = b.dataset.incomeDay;
+    const i = incomeCtx.dates.indexOf(ymd);
+    if (i === -1) incomeCtx.dates.push(ymd); else incomeCtx.dates.splice(i, 1);
+    incomeCtx.dates.sort();
+    incomeCtx.days = incomeCtx.dates.length;
+    renderIncomeCalendar();
+    $('#incomeDaysInput').value = incomeCtx.days ? String(incomeCtx.days) : '';
+    updateIncomePreview();
+  });
+  $('#incomeCalToggle').addEventListener('click', () => {
+    if (!incomeCtx) return;
+    incomeCtx.calendarOpen = !incomeCtx.calendarOpen;
+    renderIncomeSheet();
+  });
+  function bindIncomeAmount(sel, apply) {
+    $(sel).addEventListener('input', e => {
+      const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 10);
+      e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+      apply(digits ? Number(digits) : 0);
+    });
+  }
+  bindIncomeAmount('#incomeWageInput', v => { if (!incomeCtx) return; incomeCtx.wage = v; updateIncomePreview(); });
+  bindIncomeAmount('#incomeExtraInput', v => { if (!incomeCtx) return; incomeCtx.extra = v; updateIncomePreview(); });
+  bindIncomeAmount('#incomeExtraExpInput', v => { if (!incomeCtx) return; incomeCtx.extraExp = v; });
+  $('#incomeDaysInput').addEventListener('input', e => {
+    if (!incomeCtx) return;
+    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 2);
+    e.target.value = digits;
+    incomeCtx.days = digits ? Number(digits) : 0;
+    updateIncomePreview();
+  });
+  $('#incomeClearBtn').addEventListener('click', () => {
+    if (!incomeCtx) return;
+    incomeCtx.days = 0;
+    incomeCtx.dates = [];
+    incomeCtx.extra = 0;
+    incomeCtx.extraExp = 0;
+    renderIncomeSheet();
+  });
+  $('#incomeSaveBtn').addEventListener('click', () => {
+    const c = incomeCtx;
+    if (!c) return;
+    cfg.dailyWage = Math.max(0, Math.round(Number(c.wage) || 0));
+    if (!cfg.expectedIncome) cfg.expectedIncome = {};
+    if (c.days > 0 || c.dates.length > 0 || c.extra > 0) {
+      cfg.expectedIncome[c.workYm] = { days: c.days, dates: c.dates.slice(), extra: c.extra };
+    } else {
+      delete cfg.expectedIncome[c.workYm];
+    }
+    if (!cfg.extraExpect) cfg.extraExpect = {};
+    if (c.extraExp > 0) cfg.extraExpect[c.targetYm] = c.extraExp; else delete cfg.extraExpect[c.targetYm];
+    saveCfg();
+    closeSheets();
+    renderAll();
+    showToast(`${monthLabelKo(c.workYm)} 출근 ${c.days}일 기준 예상 수입을 저장했어요`);
+  });
+
+  /* =====================================================
+     Monthly card carousel
+     ===================================================== */
+  let carIdx = 0;
+  function carCount() { return $$('.carousel-slide').length || 1; }
+  function goSlide(i) {
+    const n = carCount();
+    carIdx = ((i % n) + n) % n;
+    const tr = $('#carTrack');
+    tr.classList.remove('dragging');
+    void tr.offsetWidth;
+    tr.style.transform = `translateX(${-carIdx * (100 / n)}%)`;
+    $$('.car-dot').forEach((d, idx) => {
+      const on = idx === carIdx;
+      d.classList.toggle('active', on);
+      d.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  $('#carPrev').addEventListener('click', () => goSlide(carIdx - 1));
+  $('#carNext').addEventListener('click', () => goSlide(carIdx + 1));
+  $$('.car-dot').forEach(d => d.addEventListener('click', () => goSlide(Number(d.dataset.slide) || 0)));
+  (function initCarousel() {
+    const vp = $('#carViewport');
+    const tr = $('#carTrack');
+    if (!vp || !tr) return;
+    let activeId = null, startX = 0, startY = 0, dx = 0, axis = null, dragging = false, dragEndedAt = 0;
+    const width = () => vp.clientWidth || 1;
+    vp.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activeId = e.pointerId;
+      startX = e.clientX; startY = e.clientY;
+      dx = 0; axis = null; dragging = false;
+    });
+    vp.addEventListener('pointermove', e => {
+      if (activeId === null || e.pointerId !== activeId) return;
+      const mx = e.clientX - startX, my = e.clientY - startY;
+      if (!axis) {
+        if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
+        axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+        if (axis === 'x') {
+          dragging = true;
+          tr.classList.add('dragging');
+          try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      }
+      if (axis !== 'x') return;
+      e.preventDefault();
+      dx = mx;
+      if ((carIdx === 0 && dx > 0) || (carIdx === carCount() - 1 && dx < 0)) dx *= 0.35;
+      tr.style.transform = `translateX(calc(${-carIdx * (100 / carCount())}% + ${dx}px))`;
+    });
+    function endDrag() {
+      if (activeId === null) return;
+      activeId = null;
+      tr.classList.remove('dragging');
+      if (!dragging) { goSlide(carIdx); return; }
+      const moved = dx;
+      const threshold = Math.min(70, width() * 0.16);
+      let next = carIdx;
+      if (moved <= -threshold) next = carIdx + 1;
+      else if (moved >= threshold) next = carIdx - 1;
+      dx = 0;
+      dragging = false;
+      dragEndedAt = Date.now();
+      goSlide(next);
+    }
+    vp.addEventListener('pointerup', endDrag);
+    vp.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointerup', endDrag);
+    vp.addEventListener('click', e => {
+      if (Date.now() - dragEndedAt < 320) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    window.addEventListener('resize', () => goSlide(carIdx));
+    goSlide(0);
+  })();
+
+  /* =====================================================
      Global event wiring
      ===================================================== */
   function shiftMonth(delta) {
@@ -3588,6 +4060,9 @@
   $('#cashPartBalance').addEventListener('click', openCashSheet);
   $('#cashPartFixed').addEventListener('click', openCashSheet);
   $('#monthEditBtn').addEventListener('click', openExpectSheet);
+  $('#monthRefEditBtn').addEventListener('click', e => { e.stopPropagation(); openIncomeSheet(ymKey()); });
+  $('#monthRefBox').addEventListener('click', () => openIncomeSheet(ymKey()));
+  $('#nextMonthEditBtn').addEventListener('click', () => openIncomeSheet(shiftYm(ymKey(), 1)));
 
   $('#homeImportBtn').addEventListener('click', () => $('#bsFile').click());
   $('#fabAdd').addEventListener('click', () => {
