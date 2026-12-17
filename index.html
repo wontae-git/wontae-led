@@ -744,6 +744,136 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
   }
+
+  /* ---------- Monthly available card (수입 기준) ---------- */
+  .month-card {
+    border-radius: 24px; padding: 18px 20px 16px; color: #fff;
+    background: linear-gradient(135deg, #10A37F 0%, #0B7A5F 100%);
+    box-shadow: 0 12px 28px rgba(11, 122, 95, 0.26);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .month-card.negative {
+    background: linear-gradient(135deg, #FF5B67 0%, #D93343 100%);
+    box-shadow: 0 12px 28px rgba(240, 68, 82, 0.26);
+  }
+  .month-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .month-label { font-size: 13px; font-weight: 700; opacity: 0.92; letter-spacing: -0.01em; }
+  .month-badge {
+    display: inline-block; padding: 2px 8px; margin-right: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24); font-size: 10.5px; font-weight: 800; letter-spacing: -0.01em;
+    vertical-align: 1px;
+  }
+  .month-date { font-size: 11.5px; opacity: 0.78; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .month-edit {
+    flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: rgba(255, 255, 255, 0.18); color: #fff;
+    display: grid; place-items: center; cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .month-edit:active { background: rgba(255, 255, 255, 0.3); transform: scale(0.94); }
+  .month-edit svg { width: 16px; height: 16px; }
+  .month-amount {
+    font-size: clamp(28px, 8vw, 38px); font-weight: 800; letter-spacing: -0.035em;
+    line-height: 1.15; margin-top: 8px; word-break: break-all;
+  }
+  .month-caption { font-size: 12px; opacity: 0.85; margin-top: 4px; min-height: 17px; }
+  .month-breakdown { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .mb-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.14);
+  }
+  .mb-row > div:first-child { min-width: 0; }
+  .mb-label { font-size: 11.5px; font-weight: 700; opacity: 0.9; }
+  .mb-sub { font-size: 10.5px; opacity: 0.75; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mb-val { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; flex: 0 0 auto; }
+  .month-note { margin-top: 10px; font-size: 11px; opacity: 0.82; line-height: 1.45; word-break: keep-all; }
+
+  /* ---------- Card split (fixed vs one-time) ---------- */
+  .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .split-item {
+    display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+    padding: 12px 12px; border-radius: 14px; border: 1.5px solid var(--border);
+    background: var(--surface-2); cursor: pointer; text-align: left; color: inherit;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+  .split-item:active { transform: scale(0.98); }
+  .split-item.active { border-color: var(--blue); background: var(--blue-bg); }
+  .split-label { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+  .split-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+  .split-amt { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .split-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .split-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); margin-top: 12px; }
+  .split-bar span { display: block; height: 100%; transition: width 0.5s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .split-bar .sb-fixed { background: #3182F6; }
+  .split-bar .sb-once { background: #B6C2D1; }
+  @media (prefers-color-scheme: dark) { .split-bar .sb-once { background: #4A5768; } }
+  .split-total {
+    margin-top: 9px; font-size: 11.5px; color: var(--muted); font-weight: 600;
+    display: flex; flex-wrap: wrap; gap: 4px 10px;
+  }
+  .split-total b { color: var(--text-2); }
+  .list-split { margin-bottom: 10px; }
+
+  /* ---------- Fixed expenses view ---------- */
+  .fx-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fx-tile { background: var(--surface-2); border-radius: 14px; padding: 11px 10px; min-width: 0; }
+  .fx-tile .ft-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .fx-tile .ft-val { font-size: 14px; font-weight: 800; letter-spacing: -0.03em; margin-top: 3px; word-break: break-all; line-height: 1.25; }
+  .fx-tile .ft-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+  .fx-tile.card .ft-val { color: var(--blue-dark); }
+  .fx-tile.cash .ft-val { color: var(--green); }
+  .fx-remain {
+    margin-top: 12px; padding: 12px 13px; border-radius: 14px; background: var(--amber-bg);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .fx-remain .fr-label { font-size: 12px; font-weight: 800; color: var(--amber); }
+  .fx-remain .fr-sub { font-size: 11px; color: var(--amber); opacity: 0.85; margin-top: 2px; font-weight: 600; }
+  .fx-remain .fr-val { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--amber); white-space: nowrap; }
+  .fx-hint { font-size: 11px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; word-break: keep-all; }
+  .fx-group-sum { font-size: 11.5px; color: var(--muted); font-weight: 600; margin: -6px 0 10px; }
+  .fx-list { display: flex; flex-direction: column; gap: 6px; }
+  .fx-row { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 14px; background: var(--surface-2); transition: opacity 0.2s ease; }
+  .fx-row.done { opacity: 0.58; }
+  .fx-check {
+    flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-strong);
+    background: var(--surface); color: transparent; display: grid; place-items: center; cursor: pointer; padding: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .fx-check svg { width: 14px; height: 14px; }
+  .fx-row.done .fx-check { background: var(--green); border-color: var(--green); color: #fff; }
+  .fx-info { flex: 1; min-width: 0; cursor: pointer; }
+  .fx-name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .fx-name { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fx-row.done .fx-name { text-decoration: line-through; }
+  .fx-status { flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 6px; }
+  .fx-status.due { background: var(--amber-bg); color: var(--amber); }
+  .fx-status.done { background: var(--green-bg); color: var(--green); }
+  .fx-meta { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fx-amt { flex: 0 0 auto; font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .fx-edit-btn { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 9px; border: none; background: var(--surface-3); color: var(--text-2); font-size: 12px; cursor: pointer; display: grid; place-items: center; }
+  .fx-edit-btn:active { background: var(--blue-bg); color: var(--blue-dark); }
+  .fx-empty { text-align: center; padding: 16px 8px; color: var(--muted); font-size: 12.5px; }
+
+  /* ---------- Tx sheet: fixed/one-time picker ---------- */
+  .fix-pick { margin-top: 14px; padding: 12px 14px 10px; border-radius: 14px; background: var(--surface-2); }
+  .fix-pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .fix-pick-note { font-size: 11px; color: var(--muted); font-weight: 600; text-align: right; }
+  .fix-pick-note.manual { color: var(--blue-dark); }
+  .seg-2 { grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
+  .seg-2 button { font-size: 13px; }
+  .fix-reset { margin-top: 8px; font-size: 11.5px; }
+  .tag-blue { background: var(--blue-bg); color: var(--blue-dark); }
+
+  /* ---------- Cash sheet fixed editor additions ---------- */
+  .fixed-card-edit { display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 13px; background: var(--surface-2); }
+  .fixed-subrow { display: flex; align-items: center; gap: 6px; }
+  .seg-mini { display: inline-flex; flex: 0 0 auto; background: var(--surface-3); border-radius: 9px; padding: 2px; gap: 2px; }
+  .seg-mini button { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 7px; cursor: pointer; }
+  .seg-mini button.active { background: var(--seg-active); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+  .fixed-method { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 11.5px; outline: none; }
+  .fixed-method:focus { border-color: var(--blue); }
+  .fixed-card-edit .fixed-row { gap: 4px; }
+  .fixed-card-edit .fixed-name, .fixed-card-edit .fixed-day-wrap, .fixed-card-edit .fixed-amt-wrap { background: var(--surface); }
 </style>
 </head>
 <body>
@@ -767,6 +897,35 @@
   <main>
     <!-- ============ HOME ============ -->
     <section id="view-home" class="view active" aria-label="홈">
+      <article class="month-card" id="monthCard" aria-label="이번 달 가용 금액">
+        <div class="month-top">
+          <div style="min-width:0;">
+            <div class="month-label"><span class="month-badge">월 수입 기준</span> 지금 가용한 금액</div>
+            <div class="month-date" id="monthDate"></div>
+          </div>
+          <button type="button" class="month-edit" id="monthEditBtn" aria-label="지출 예상액 조정">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+        <div class="month-amount num" id="monthAvail">—</div>
+        <div class="month-caption" id="monthCaption"></div>
+        <div class="month-breakdown">
+          <div class="mb-row">
+            <div><div class="mb-label">이번 달 수입</div><div class="mb-sub" id="monthIncomeSub"></div></div>
+            <div class="mb-val num" id="monthIncome">0원</div>
+          </div>
+          <div class="mb-row">
+            <div><div class="mb-label">이번 달 지출액 (실제 지출)</div><div class="mb-sub" id="monthExpenseSub"></div></div>
+            <div class="mb-val num" id="monthExpense">0원</div>
+          </div>
+          <div class="mb-row">
+            <div><div class="mb-label">이번 달 지출 예상액</div><div class="mb-sub" id="monthExpectedSub"></div></div>
+            <div class="mb-val num" id="monthExpected">0원</div>
+          </div>
+        </div>
+        <div class="month-note" id="monthNote"></div>
+      </article>
+
       <article class="cash-card" id="cashCard">
         <div class="cash-top">
           <div style="min-width:0;">
@@ -855,6 +1014,14 @@
 
       <div class="card">
         <div class="card-head">
+          <h2 class="card-title">이번 달 카드 지출</h2>
+          <span class="card-hint">고정 vs 일회성 · 탭해서 내역 보기</span>
+        </div>
+        <div id="homeCardSplit"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
           <h2 class="card-title">어디에 썼나</h2>
           <button type="button" class="text-btn" id="goAnalysisBtn">분석 전체 보기 ›</button>
         </div>
@@ -884,6 +1051,7 @@
           <button type="button" class="chip" data-type="수입">수입</button>
           <button type="button" class="chip" data-type="이체">이체</button>
         </div>
+        <div class="list-split" id="listSplitStrip"></div>
         <div class="filter-row">
           <select id="catFilter" aria-label="대분류 필터"><option value="all">전체 분류</option></select>
           <select id="methodFilter" aria-label="결제수단 필터"><option value="all">전체 결제수단</option></select>
@@ -896,6 +1064,14 @@
 
     <!-- ============ ANALYSIS ============ -->
     <section id="view-analysis" class="view" aria-label="분석">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">이번 달 카드 지출</h2>
+          <span class="card-hint">고정 vs 일회성 · 탭해서 내역 보기</span>
+        </div>
+        <div id="analysisCardSplit"></div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">대분류별 지출</h2>
@@ -935,6 +1111,45 @@
         <div class="filter-active" id="chartChips"></div>
         <div class="list-summary" id="analysisListSummary"></div>
         <div class="tx-list" id="analysisList"></div>
+      </div>
+    </section>
+
+    <!-- ============ FIXED EXPENSES ============ -->
+    <section id="view-fixed" class="view" aria-label="고정지출">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">이번 달 고정지출</h2>
+          <span class="pill pill-blue" id="fxMonthBadge">2026.12</span>
+        </div>
+        <div class="fx-tiles">
+          <div class="fx-tile card"><div class="ft-label">💳 카드 고정</div><div class="ft-val num" id="fxCardTotal">—</div><div class="ft-sub" id="fxCardSub"></div></div>
+          <div class="fx-tile cash"><div class="ft-label">🏦 현금 고정</div><div class="ft-val num" id="fxCashTotal">—</div><div class="ft-sub" id="fxCashSub"></div></div>
+          <div class="fx-tile all"><div class="ft-label">전체 고정</div><div class="ft-val num" id="fxAllTotal">—</div><div class="ft-sub" id="fxAllSub"></div></div>
+        </div>
+        <div class="fx-remain">
+          <div><div class="fr-label">이번 달 남은 예정액</div><div class="fr-sub" id="fxRemainSub"></div></div>
+          <div class="fr-val num" id="fxRemainTotal">—</div>
+        </div>
+        <p class="fx-hint" id="fxHint"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">💳 카드 고정지출</h2>
+          <button type="button" class="text-btn" data-add-fixed="card">＋ 추가</button>
+        </div>
+        <div class="fx-group-sum" id="fxCardSum"></div>
+        <div class="fx-list" id="fxCardList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">🏦 현금 고정지출</h2>
+          <button type="button" class="text-btn" data-add-fixed="cash">＋ 추가</button>
+        </div>
+        <div class="fx-group-sum" id="fxCashSum"></div>
+        <p class="card-desc" style="margin:-6px 0 10px;">계좌이체·자동이체로 통장에서 나가는 고정지출</p>
+        <div class="fx-list" id="fxCashList"></div>
       </div>
     </section>
 
@@ -1019,6 +1234,10 @@
     <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/><path d="M3 20h18"/></svg></span>
     <span>분석</span>
   </button>
+  <button type="button" class="nav-btn" data-view="fixed" role="tab" aria-selected="false">
+    <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
+    <span>고정지출</span>
+  </button>
   <button type="button" class="nav-btn" data-view="manage" role="tab" aria-selected="false">
     <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="17" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg></span>
     <span>가계부 관리</span>
@@ -1080,6 +1299,18 @@
     <datalist id="methodOptions"></datalist>
 
     <div class="dup-note hidden" id="txDupNote"></div>
+
+    <div class="fix-pick hidden" id="txFixRow">
+      <div class="fix-pick-head">
+        <div class="toggle-title">지출 성격</div>
+        <div class="fix-pick-note" id="txFixNote"></div>
+      </div>
+      <div class="seg seg-2" id="txFixSeg" role="group" aria-label="고정지출 또는 일회성 지출">
+        <button type="button" data-fix="fixed">고정지출</button>
+        <button type="button" data-fix="once">일회성 지출</button>
+      </div>
+      <button type="button" class="text-btn fix-reset hidden" id="txFixReset">자동 분류로 되돌리기</button>
+    </div>
 
     <label class="toggle-row hidden" id="txExcludeRow">
       <div>
@@ -1148,6 +1379,72 @@
     <div class="sheet-actions">
       <button type="button" class="btn-ghost" data-close-sheet>취소</button>
       <button type="button" class="btn-primary" id="cashSaveBtn">저장</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FIXED ITEM SHEET ============ -->
+<section class="sheet" id="fxSheet" role="dialog" aria-modal="true" aria-labelledby="fxSheetTitle">
+  <div class="sheet-head">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <h3 id="fxSheetTitle">고정지출 추가</h3>
+    <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <form class="sheet-body" id="fxForm" novalidate>
+    <div class="section-label">결제 구분</div>
+    <div class="seg seg-2" id="fxPaySeg" role="group" aria-label="결제 구분">
+      <button type="button" data-pay="card" class="active">💳 카드</button>
+      <button type="button" data-pay="cash">🏦 현금·계좌</button>
+    </div>
+    <div class="field full">
+      <label for="fxName">항목명</label>
+      <input id="fxName" placeholder="예: 월세, 쿠팡 와우 멤버십" autocomplete="off">
+    </div>
+    <div class="form-grid" style="margin-top:12px;">
+      <div class="field">
+        <label for="fxAmount">금액</label>
+        <input id="fxAmount" class="num" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="fxDay">결제일 (1~31)</label>
+        <input id="fxDay" class="num" type="text" inputmode="numeric" maxlength="2" placeholder="매월" autocomplete="off">
+      </div>
+      <div class="field full">
+        <label for="fxMethod">결제수단</label>
+        <input id="fxMethod" placeholder="예: 현대카드M / 직장인우대통장" autocomplete="off">
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" id="fxDeleteBtn" class="btn-danger hidden">삭제</button>
+      <button type="submit" class="btn-primary" id="fxSaveBtn">저장</button>
+    </div>
+  </form>
+</section>
+
+<!-- ============ EXPECT SHEET ============ -->
+<section class="sheet" id="expectSheet" role="dialog" aria-modal="true" aria-labelledby="expectSheetTitle">
+  <div class="sheet-head">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <h3 id="expectSheetTitle">이번 달 지출 예상액 조정</h3>
+    <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="preview-box">
+      <div class="preview-label">이번 달 지출 예상액</div>
+      <div class="preview-val num" id="expectPreviewVal">—</div>
+      <div class="preview-sub" id="expectPreviewSub"></div>
+    </div>
+    <div class="section-label">남은 고정지출 <span class="section-hint">자동 계산</span></div>
+    <div class="manage-cash" id="expectFixedList"></div>
+    <button type="button" class="link-btn" id="expectGoFixed" style="width:100%;margin-top:8px;">고정지출 목록에서 완료 체크하기</button>
+    <div class="section-label">추가 예상 지출</div>
+    <div class="field">
+      <input id="expectExtraInput" class="num big-input" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="추가 예상 지출">
+    </div>
+    <p class="fx-hint">결제일이 지났거나 완료 체크한 고정지출은 남은 예정액에서 빠져요. 이번 달에 추가로 나갈 돈(경조사·수리 등)을 직접 더해 둘 수 있어요.</p>
+    <div class="sheet-actions">
+      <button type="button" class="btn-ghost" id="expectResetBtn">0원으로</button>
+      <button type="button" class="btn-primary" id="expectSaveBtn">저장</button>
     </div>
   </div>
 </section>
@@ -1247,29 +1544,31 @@
      State & storage
      ===================================================== */
   const CFG_KEY = 'ledger_cfg_v2';
-  const FIXED_VERSION = 2;
+  const FIXED_VERSION = 3;
   /* 매달 나가는 고정지출 기본 목록 (금액·결제일 기준, 실제 통장 잔액·거래내역은 들어 있지 않음) */
   const DEFAULT_FIXED = () => [
-    { id: 'f_rent', name: '월세', amount: 300000, day: 1 },
-    { id: 'f_maint', name: '관리비', amount: 70000, day: 1 },
-    { id: 'f_interest', name: '엄마 이자', amount: 50000, day: 1 },
-    { id: 'f_grok', name: '그록 사용료', amount: 48000, day: 1 },
-    { id: 'f_wow', name: '쿠팡 와우 멤버십', amount: 7890, day: 7 },
-    { id: 'f_loan', name: '소상공인 대출 상환', amount: 442881, day: 9 },
-    { id: 'f_ace', name: '에이스 보험', amount: 33110, day: 14 },
-    { id: 'f_hb', name: '하이젠버그 뉴스 구독', amount: 9900, day: 15 },
-    { id: 'f_samsung', name: '삼성 보험', amount: 203360, day: 15 },
-    { id: 'f_post', name: '우체국 실비보험', amount: 92510, day: 15 },
-    { id: 'f_fire', name: '삼성화재 운전자보험', amount: 23500, day: 15 },
-    { id: 'f_samsamo', name: '삼사모', amount: 100000, day: 15 },
-    { id: 'f_phoneins', name: '카카오페이 손보 폰 보험료', amount: 5100, day: 15 },
-    { id: 'f_dbcar', name: 'DB손해보험 (자동차)', amount: 110676, day: 18 },
-    { id: 'f_kt', name: 'KT 통신요금', amount: 28550, day: 19 },
-    { id: 'f_naver', name: '네이버플러스 멤버십', amount: 4900, day: 22 },
-    { id: 'f_pension', name: '국민연금', amount: 173330, day: 23 },
-    { id: 'f_db', name: 'DB손보 (계좌이체)', amount: 71700, day: 23 },
-    { id: 'f_phone', name: '휴대폰 할부', amount: 72641, day: 28 }
+    { id: 'f_rent', name: '월세', amount: 300000, day: 1, payType: 'cash', method: '계좌이체' },
+    { id: 'f_maint', name: '관리비', amount: 70000, day: 1, payType: 'cash', method: '자동이체' },
+    { id: 'f_interest', name: '엄마 이자', amount: 50000, day: 1, payType: 'cash', method: '카뱅 계좌이체' },
+    { id: 'f_grok', name: '그록 사용료', amount: 48000, day: 1, payType: 'card', method: '현대카드M' },
+    { id: 'f_wow', name: '쿠팡 와우 멤버십', amount: 7890, day: 7, payType: 'card', method: '쿠팡 와우 카드' },
+    { id: 'f_loan', name: '소상공인 대출 상환', amount: 442881, day: 9, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_ace', name: '에이스 보험', amount: 33110, day: 14, payType: 'card', method: '스페셜 롯데카드' },
+    { id: 'f_hb', name: '하이젠버그 뉴스 구독', amount: 9900, day: 15, payType: 'card', method: '현대카드M' },
+    { id: 'f_samsung', name: '삼성 보험', amount: 203360, day: 15, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_post', name: '우체국 실비보험', amount: 92510, day: 15, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_fire', name: '삼성화재 운전자보험', amount: 23500, day: 15, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_samsamo', name: '삼사모', amount: 100000, day: 15, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_phoneins', name: '카카오페이 손보 폰 보험료', amount: 5100, day: 15, payType: 'card', method: '카카오페이' },
+    { id: 'f_dbcar', name: 'DB손해보험 (자동차)', amount: 110676, day: 18, payType: 'card', method: '스페셜 롯데카드' },
+    { id: 'f_kt', name: 'KT 통신요금', amount: 28550, day: 19, payType: 'cash', method: '자동이체' },
+    { id: 'f_naver', name: '네이버플러스 멤버십', amount: 4900, day: 22, payType: 'card', method: '네이버페이' },
+    { id: 'f_pension', name: '국민연금', amount: 173330, day: 23, payType: 'cash', method: '자동이체' },
+    { id: 'f_db', name: 'DB손보 (계좌이체)', amount: 71700, day: 23, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_phone', name: '휴대폰 할부', amount: 72641, day: 28, payType: 'card', method: '쿠팡 와우 카드' }
   ];
+  const DEFAULT_FIXED_BY_ID = {};
+  (function () { for (const f of DEFAULT_FIXED()) DEFAULT_FIXED_BY_ID[f.id] = f; })();
 
   let cfg = loadCfg();
   function loadCfg() {
@@ -1277,11 +1576,18 @@
     try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) {}
     const normFixed = list => (Array.isArray(list) ? list : []).map((f, i) => {
       const dayNum = Math.round(Number(f && f.day));
+      const id = String((f && f.id) || ('f_' + i));
+      const def = DEFAULT_FIXED_BY_ID[id] || {};
+      const method = String((f && f.method) || def.method || '');
+      let payType = (f && (f.payType === 'card' || f.payType === 'cash')) ? f.payType : '';
+      if (!payType) payType = def.payType || (method && isCardMethod(method) ? 'card' : 'cash');
       return {
-        id: String((f && f.id) || ('f_' + i)),
+        id,
         name: String((f && f.name) || ''),
         amount: Math.max(0, Math.round(Number(f && f.amount) || 0)),
-        day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null
+        day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null,
+        payType,
+        method
       };
     });
     const isLegacyDefault = Array.isArray(c.fixedCosts) && c.fixedCosts.length === 2 &&
@@ -1305,6 +1611,8 @@
       accounts: Array.isArray(c.accounts) ? c.accounts.map(a => ({ name: String(a.name || ''), amount: Math.round(Number(a.amount) || 0) })) : [],
       fixedCosts,
       fixedVersion: FIXED_VERSION,
+      fixedDone: (c.fixedDone && typeof c.fixedDone === 'object' && !Array.isArray(c.fixedDone)) ? c.fixedDone : {},
+      extraExpect: (c.extraExpect && typeof c.extraExpect === 'object' && !Array.isArray(c.extraExpect)) ? c.extraExpect : {},
       autoDup: c.autoDup !== false,
       lastImport: c.lastImport && typeof c.lastImport === 'object' ? c.lastImport : null
     };
@@ -1441,6 +1749,66 @@
   }
 
   /* =====================================================
+     Card / cash classification & fixed vs one-time expense detection
+     ===================================================== */
+  const CASH_METHOD_RE = /통장|예금|입출금|머니|현금/;
+  function isCardMethod(method) {
+    const m = String(method || '');
+    if (!m) return false;
+    if (CASH_METHOD_RE.test(m)) return false;
+    return /카드|페이|pay/i.test(m);
+  }
+  const FIXED_KEYWORD_BY_ID = {
+    f_grok: /grok|그록/i,
+    f_wow: /와우\s*멤버십|와우멤버십|쿠팡\(와우/i,
+    f_ace: /에이스/,
+    f_hb: /이니시스|하이젠버그/i,
+    f_naver: /네이버\s*(플러스)?\s*멤버십|네이버멤버십/i,
+    f_phone: /휴대폰|KB\s*Pay/i,
+    f_phoneins: /카카오페이\s*손(해)?보험/i,
+    f_dbcar: /DB\s*손해보험/i,
+    f_db: /DB\s*손보/,
+    f_fire: /삼성화/,
+    f_samsung: /^삼성\s*\d{4,}$|삼성\s*보험/,
+    f_post: /^\d{3}우\d{2}$|우체국\s*실비/,
+    f_kt: /\bKT\b|통신요금/i
+  };
+  function autoFixClass(t) {
+    if (!t || t.type !== '지출') return { kind: 'once', reason: '' };
+    const content = String(t.content || '');
+    const sub = String(t.sub || '');
+    const cat = String(t.cat || '');
+    const hay = `${content} ${sub} ${cat}`;
+    for (const f of (cfg.fixedCosts || [])) {
+      const kw = FIXED_KEYWORD_BY_ID[f.id];
+      if (kw && kw.test(content)) return { kind: 'fixed', reason: `고정지출 목록 · ${f.name || '항목'}` };
+    }
+    if (sub === '서비스구독' || /구독|멤버십|정기결제|정기구독|정기청구|자동결제/.test(hay)) return { kind: 'fixed', reason: '구독·정기결제 패턴' };
+    if (sub === '보험' || /보험/.test(content)) return { kind: 'fixed', reason: '보험 납부 패턴' };
+    if (sub === '휴대폰' || /할부/.test(hay)) return { kind: 'fixed', reason: '휴대폰·할부 패턴' };
+    if (sub === '통신' || /통신요금|\bKT\b|SKT|LGU|유플러스/.test(content)) return { kind: 'fixed', reason: '통신요금 패턴' };
+    if (/연금/.test(hay)) return { kind: 'fixed', reason: '연금 패턴' };
+    return { kind: 'once', reason: '일회성 지출' };
+  }
+  function txFixIsManual(t) { return !!(t && (t.fixedFlag === 'fixed' || t.fixedFlag === 'once')); }
+  function txFixKind(t) {
+    if (txFixIsManual(t)) return t.fixedFlag;
+    return autoFixClass(t).kind;
+  }
+  function cardSplitStats(month, dup) {
+    let fixedSum = 0, fixedCnt = 0, onceSum = 0, onceCnt = 0, cashSum = 0, cashCnt = 0;
+    for (const t of month) {
+      if (t.type !== '지출' || isExcluded(t, dup)) continue;
+      const a = Math.abs(Number(t.amount) || 0);
+      if (isCardMethod(t.method)) {
+        if (txFixKind(t) === 'fixed') { fixedSum += a; fixedCnt++; }
+        else { onceSum += a; onceCnt++; }
+      } else { cashSum += a; cashCnt++; }
+    }
+    return { fixedSum, fixedCnt, onceSum, onceCnt, cashSum, cashCnt, total: fixedSum + onceSum, totalCnt: fixedCnt + onceCnt };
+  }
+
+  /* =====================================================
      Number animation
      ===================================================== */
   const prevNums = new Map();
@@ -1487,7 +1855,7 @@
      Views / filter state
      ===================================================== */
   let currentView = 'home';
-  let listFilter = { q: '', type: 'all', cat: 'all', method: 'all', dupOnly: false };
+  let listFilter = { q: '', type: 'all', cat: 'all', method: 'all', dupOnly: false, fix: 'all' };
   let chartFilter = { cat: null, method: null, date: null };
 
   function setView(v) {
@@ -1503,10 +1871,11 @@
     if (v === 'home') renderHome();
     else if (v === 'list') renderList();
     else if (v === 'analysis') renderAnalysis(true);
+    else if (v === 'fixed') renderFixedView();
     else if (v === 'manage') renderManage();
   }
   function goList(patch) {
-    listFilter = { q: '', type: 'all', cat: 'all', method: 'all', dupOnly: false, ...patch };
+    listFilter = { q: '', type: 'all', cat: 'all', method: 'all', dupOnly: false, fix: 'all', ...patch };
     setView('list');
   }
 
@@ -1903,25 +2272,87 @@
   function fixedMonthlyTotal() {
     return (cfg.fixedCosts || []).reduce((s, f) => s + (Number(f.amount) || 0), 0);
   }
-  /* 오늘 날짜 기준 이번 달 남은 고정지출: 결제일이 오늘이거나 아직 안 지난 항목(결제일 없는 항목 포함) */
-  function remainingFixed(asOf) {
-    const d = asOf || new Date();
-    const dim = daysInMonth(d.getFullYear(), d.getMonth() + 1);
-    const todayD = d.getDate();
-    let sum = 0, count = 0;
-    for (const f of (cfg.fixedCosts || [])) {
-      const raw = (f.day === null || f.day === undefined) ? null : Math.round(Number(f.day));
-      const day = raw ? Math.min(Math.max(1, raw), dim) : null;
-      if (day === null || day >= todayD) { sum += Number(f.amount) || 0; count++; }
-    }
-    return { sum, count, todayD };
+  function currentYmKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
   }
+  /* ym(YYYY-MM) 기준 고정지출 실행 상태
+     우선순위: 사용자가 누른 완료/예정 토글 → 날짜 기준(지난 달=완료, 이번 달=결제일 지남, 다음 달=예정) */
+  function fixedDoneState(f, ym) {
+    const map = (cfg.fixedDone && cfg.fixedDone[ym]) || {};
+    if (Object.prototype.hasOwnProperty.call(map, f.id)) return !!map[f.id];
+    const nowYm = currentYmKey();
+    if (ym < nowYm) return true;
+    if (ym > nowYm) return false;
+    const [y, m] = String(ym).split('-').map(Number);
+    const dim = daysInMonth(y || now0.getFullYear(), m || (now0.getMonth() + 1));
+    const raw = (f.day === null || f.day === undefined || f.day === '') ? null : Math.round(Number(f.day));
+    const day = raw ? Math.min(Math.max(1, raw), dim) : null;
+    return day !== null && day < new Date().getDate();
+  }
+  function setFixedDone(ym, fid, val) {
+    if (!cfg.fixedDone) cfg.fixedDone = {};
+    if (!cfg.fixedDone[ym]) cfg.fixedDone[ym] = {};
+    cfg.fixedDone[ym][fid] = !!val;
+    saveCfg();
+  }
+  function fixedPlan(ym) {
+    const key = ym || ymKey();
+    let cardTotal = 0, cashTotal = 0, cardRemain = 0, cashRemain = 0;
+    let cardCnt = 0, cashCnt = 0, cardRemainCnt = 0, cashRemainCnt = 0, doneCnt = 0;
+    for (const f of (cfg.fixedCosts || [])) {
+      const amt = Number(f.amount) || 0;
+      const isCard = f.payType !== 'cash';
+      if (isCard) { cardTotal += amt; cardCnt++; } else { cashTotal += amt; cashCnt++; }
+      if (fixedDoneState(f, key)) doneCnt++;
+      else if (isCard) { cardRemain += amt; cardRemainCnt++; }
+      else { cashRemain += amt; cashRemainCnt++; }
+    }
+    return {
+      ym: key, cardTotal, cashTotal, allTotal: cardTotal + cashTotal,
+      cardCnt, cashCnt, allCnt: cardCnt + cashCnt, doneCnt,
+      cardRemain, cashRemain, remain: cardRemain + cashRemain,
+      cardRemainCnt, cashRemainCnt, remainCnt: cardRemainCnt + cashRemainCnt
+    };
+  }
+  function extraExpected(ym) {
+    const v = cfg.extraExpect && cfg.extraExpect[ym || ymKey()];
+    return Math.max(0, Math.round(Number(v) || 0));
+  }
+  function monthlyPlan(ym, st) {
+    const key = ym || ymKey();
+    const plan = fixedPlan(key);
+    const extra = extraExpected(key);
+    const expected = plan.remain + extra;
+    return Object.assign({}, plan, { extra, expected, income: st.inc, expense: st.exp, avail: st.inc - st.exp - expected });
+  }
+  /* 메인 통장 잔액 기준 가용 현금: 이번 달 남은 고정지출(완료 체크 반영)을 뺀다 */
   function cashNumbers() {
-    const fixedSum = fixedMonthlyTotal();
-    const rem = remainingFixed();
+    const plan = fixedPlan(currentYmKey());
     const balance = cfg.mainBalance;
-    const avail = balance === null ? null : balance - rem.sum;
-    return { fixedSum, fixedRemain: rem.sum, fixedRemainCount: rem.count, balance, avail, allowance: cfg.allowBalance };
+    const avail = balance === null ? null : balance - plan.remain;
+    return { fixedSum: plan.allTotal, fixedRemain: plan.remain, fixedRemainCount: plan.remainCnt, balance, avail, allowance: cfg.allowBalance, plan };
+  }
+
+  function cardSplitHtml(s, active) {
+    const total = s.fixedSum + s.onceSum;
+    const fixPct = total > 0 ? Math.round((s.fixedSum / total) * 100) : 0;
+    const fixW = total > 0 ? (s.fixedSum / total * 100) : 0;
+    const onceW = total > 0 ? (s.onceSum / total * 100) : 0;
+    return `<div class="split-row">
+      <button type="button" class="split-item split-fixed${active === 'card-fixed' ? ' active' : ''}" data-go-card-fix="card-fixed">
+        <span class="split-label"><i class="split-dot" style="background:#3182F6"></i>고정지출</span>
+        <span class="split-amt num">${fmt(s.fixedSum)}</span>
+        <span class="split-sub">${s.fixedCnt}건 · ${total ? fixPct : 0}%</span>
+      </button>
+      <button type="button" class="split-item split-once${active === 'card-once' ? ' active' : ''}" data-go-card-fix="card-once">
+        <span class="split-label"><i class="split-dot" style="background:#B6C2D1"></i>일회성 지출</span>
+        <span class="split-amt num">${fmt(s.onceSum)}</span>
+        <span class="split-sub">${s.onceCnt}건 · ${total ? 100 - fixPct : 0}%</span>
+      </button>
+    </div>
+    <div class="split-bar"><span class="sb-fixed" style="width:${fixW}%"></span><span class="sb-once" style="width:${onceW}%"></span></div>
+    <div class="split-total"><span>카드 합계 <b>${fmt(s.total)}</b> (${s.totalCnt}건)</span><span>현금·계좌 지출 <b>${fmt(s.cashSum)}</b> (${s.cashCnt}건)</span></div>`;
   }
 
   function renderHome() {
@@ -1930,13 +2361,37 @@
     const all = getTx();
     const month = all.filter(t => (t.date || '').startsWith(ym));
     const st = monthStats(month, dup);
+    const nowD = new Date();
+
+    /* Monthly available card: 이번 달 수입 − 지출액 − 지출 예상액 = 현재 가용 금액 */
+    const mp = monthlyPlan(ym, st);
+    const mCardEl = $('#monthCard');
+    mCardEl.classList.toggle('negative', mp.avail < 0);
+    const isNowMonth = ym === currentYmKey();
+    $('#monthDate').textContent = isNowMonth
+      ? `${curYear}년 ${curMonth}월 기준 · 오늘 ${nowD.getMonth() + 1}월 ${nowD.getDate()}일`
+      : `${curYear}년 ${curMonth}월 내역 기준`;
+    setAnimatedNumber($('#monthAvail'), 'monthAvail', mp.avail, fmt);
+    $('#monthCaption').textContent = mp.avail < 0
+      ? '이번 달 수입보다 지출과 앞으로 나갈 돈이 더 많아요'
+      : '이번 달 수입에서 지출한 돈과 앞으로 나갈 돈을 빼고 남은 금액이에요';
+    $('#monthIncome').textContent = fmt(st.inc);
+    $('#monthIncomeSub').textContent = `${st.incN}건`;
+    $('#monthExpense').textContent = `− ${fmt(st.exp)}`;
+    $('#monthExpenseSub').textContent = `${st.expN}건 · 합계 제외 내역 빼고`;
+    $('#monthExpected').textContent = `− ${fmt(mp.expected)}`;
+    $('#monthExpectedSub').textContent = `남은 고정 ${mp.remainCnt}건 ${fmt(mp.remain)}${mp.extra ? ` + 추가 예상 ${fmt(mp.extra)}` : ''}`;
+    $('#monthNote').textContent = isNowMonth
+      ? `= 이번 달 수입 − 지출액 − 지출 예상액 · 결제일이 지났거나 완료 체크한 고정지출은 이미 지출액에 잡힌 것으로 보고 예상액에서 뺐어요.`
+      : (ym < currentYmKey()
+        ? '= 지난 달은 남은 고정지출 없이 실제 수입·지출로만 계산해요.'
+        : '= 다음 달 예정 고정지출 전체가 지출 예상액으로 잡혀요.');
 
     /* Hero cash card (메인 통장) */
     const { fixedSum, fixedRemain, fixedRemainCount, balance, avail, allowance } = cashNumbers();
     const card = $('#cashCard');
     card.classList.toggle('no-balance', balance === null);
     card.classList.toggle('negative', avail !== null && avail < 0);
-    const nowD = new Date();
     $('#cashDate').textContent = balance === null
       ? '잔액을 불러오거나 오른쪽 연필로 입력해 주세요'
       : `${cfg.balanceDate ? fmtDateDot(cfg.balanceDate) + ' 기준 · ' : ''}${cfg.mainAccount || '메인 통장'}`;
@@ -1961,6 +2416,9 @@
     }
     $('#cashBarAvail').style.width = availPct + '%';
     $('#cashBarFixed').style.width = fixedPct + '%';
+
+    /* Card split (고정 vs 일회성) */
+    $('#homeCardSplit').innerHTML = cardSplitHtml(cardSplitStats(month, dup), null);
 
     /* Allowance account card (용돈 통장) */
     $('#allowBalance').textContent = allowance === null ? '—' : fmt(allowance);
@@ -2040,6 +2498,14 @@
     const catBread = (t.cat || '기타') + (t.sub ? '/' + t.sub : '');
     const metaText = [showDate ? fmtDateShort(t.date) : '', tm, catBread, t.method || ''].filter(Boolean).join(' · ');
     let tags = '';
+    if (t.type === '지출') {
+      const fk = txFixKind(t);
+      if (isCardMethod(t.method)) {
+        tags += fk === 'fixed' ? '<span class="tag tag-blue">💳 고정</span>' : '<span class="tag tag-gray">💳 일회성</span>';
+      } else if (fk === 'fixed') {
+        tags += '<span class="tag tag-blue">🏦 고정</span>';
+      }
+    }
     if (isDup) tags += '<span class="tag tag-amber">⛽ 중복 의심</span>';
     if (eff) tags += '<span class="tag tag-gray">합계 제외</span>';
     return `<div class="tx-row${eff ? ' is-excluded' : ''}" role="button" tabindex="0" data-id="${esc(t.id)}">
@@ -2105,6 +2571,9 @@
     /* Type chips */
     $$('#typeChips .chip').forEach(b => b.classList.toggle('active', b.dataset.type === listFilter.type));
 
+    /* Card split strip (고정 vs 일회성) */
+    $('#listSplitStrip').innerHTML = cardSplitHtml(cardSplitStats(month, dup), listFilter.fix);
+
     /* Search box sync */
     const si = $('#searchInput');
     if (document.activeElement !== si && si.value !== listFilter.q) si.value = listFilter.q;
@@ -2112,6 +2581,7 @@
 
     /* Active filter chips */
     let act = '';
+    if (listFilter.fix !== 'all') act += `<button type="button" class="fchip" data-list-remove="fix">💳 ${listFilter.fix === 'card-fixed' ? '카드 고정지출만' : '카드 일회성만'} <span>✕</span></button>`;
     if (listFilter.dupOnly) act += '<button type="button" class="fchip" data-list-remove="dupOnly">⛽ 중복 의심만 <span>✕</span></button>';
     $('#listActiveFilters').innerHTML = act;
 
@@ -2121,6 +2591,8 @@
       if (listFilter.type !== 'all' && t.type !== listFilter.type) return false;
       if (listFilter.cat !== 'all' && (t.cat || '기타') !== listFilter.cat) return false;
       if (listFilter.method !== 'all' && (t.method || '미지정') !== listFilter.method) return false;
+      if (listFilter.fix === 'card-fixed' && !(t.type === '지출' && isCardMethod(t.method) && txFixKind(t) === 'fixed')) return false;
+      if (listFilter.fix === 'card-once' && !(t.type === '지출' && isCardMethod(t.method) && txFixKind(t) === 'once')) return false;
       if (listFilter.dupOnly && !dup.dupIds.has(t.id)) return false;
       if (q) {
         const hay = `${t.content || ''} ${t.memo || ''} ${t.cat || ''} ${t.sub || ''} ${t.method || ''} ${t.amount || ''}`.toLowerCase();
@@ -2153,6 +2625,8 @@
     const month = getTx().filter(t => (t.date || '').startsWith(ym));
     const st = monthStats(month, dup);
     const total = st.exp;
+
+    $('#analysisCardSplit').innerHTML = cardSplitHtml(cardSplitStats(month, dup), null);
 
     /* Drop stale selections */
     const catNames = st.catEntries.map(e => e[0]);
@@ -2302,9 +2776,10 @@
     const ym = ymKey();
     const dup = getDupInfo();
     const list = getTx().filter(t => (t.date || '').startsWith(ym));
-    const rows = [['날짜', '시간', '타입', '대분류', '소분류', '내용', '금액', '결제수단', '메모', '제외']];
+    const rows = [['날짜', '시간', '타입', '대분류', '소분류', '내용', '금액', '결제수단', '메모', '고정구분', '제외']];
     for (const t of list) {
-      rows.push([t.date || '', fmtTime(t.time), t.type || '', t.cat || '', t.sub || '', t.content || '', t.amount || 0, t.method || '', t.memo || '', isExcluded(t, dup) ? '예' : '']);
+      const fixTxt = t.type === '지출' ? (txFixKind(t) === 'fixed' ? '고정' : '일회성') : '';
+      rows.push([t.date || '', fmtTime(t.time), t.type || '', t.cat || '', t.sub || '', t.content || '', t.amount || 0, t.method || '', t.memo || '', fixTxt, isExcluded(t, dup) ? '예' : '']);
     }
     const csv = rows.map(r => r.map(v => `"${String(v === null || v === undefined ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = $('#csvExport');
@@ -2319,8 +2794,9 @@
       : '뱅크샐러드에서 내보낸 .xlsx 파일을 골라 주세요.';
 
     const { fixedSum, fixedRemain, fixedRemainCount, balance, avail, allowance } = cashNumbers();
+    const planNow = fixedPlan(currentYmKey());
     const fixedDesc = cfg.fixedCosts.length
-      ? `월 고정지출 ${cfg.fixedCosts.length}건 ${fmt(fixedSum)} · 오늘 기준 남은 ${fixedRemainCount}건 ${fmt(fixedRemain)}`
+      ? `월 고정지출 ${cfg.fixedCosts.length}건 ${fmt(fixedSum)} (카드 ${fmt(planNow.cardTotal)} · 현금 ${fmt(planNow.cashTotal)}) · 남은 ${fixedRemainCount}건 ${fmt(fixedRemain)}`
       : '등록된 고정지출이 없어요';
     $('#manageCash').innerHTML = `
       <div class="mc-row">
@@ -2351,11 +2827,65 @@
     buildCsv();
   }
 
+  /* =====================================================
+     Rendering: fixed expenses view (카드 고정 / 현금 고정)
+     ===================================================== */
+  function fxRowHtml(f, ym) {
+    const done = fixedDoneState(f, ym);
+    const isCard = f.payType !== 'cash';
+    const dayTxt = (f.day === null || f.day === undefined) ? '매월' : `매월 ${f.day}일`;
+    const method = f.method || (isCard ? '카드' : '계좌');
+    return `<div class="fx-row${done ? ' done' : ''}" data-fx-row="${esc(f.id)}">
+      <button type="button" class="fx-check" data-fx-toggle="${esc(f.id)}" role="checkbox" aria-checked="${done ? 'true' : 'false'}" aria-label="${esc(f.name)} 이번 달 실행 완료">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17l9-10"/></svg>
+      </button>
+      <div class="fx-info" data-fx-edit="${esc(f.id)}" role="button" tabindex="0">
+        <div class="fx-name-line"><span class="fx-name">${esc(f.name || '이름 없는 항목')}</span><span class="fx-status ${done ? 'done' : 'due'}">${done ? '완료' : '예정'}</span></div>
+        <div class="fx-meta">${dayTxt} · ${esc(method)} · ${isCard ? '카드' : '현금·계좌'}</div>
+      </div>
+      <div class="fx-amt num">${fmt(f.amount)}</div>
+      <button type="button" class="fx-edit-btn" data-fx-edit="${esc(f.id)}" aria-label="${esc(f.name)} 수정">✎</button>
+    </div>`;
+  }
+  function renderFixedGroup(listSel, sumSel, items, ym, plan, kind) {
+    const el = $(listSel);
+    const sorted = items.slice().sort((a, b) => {
+      const da = (a.day === null || a.day === undefined) ? 99 : Number(a.day) || 99;
+      const db = (b.day === null || b.day === undefined) ? 99 : Number(b.day) || 99;
+      return da - db;
+    });
+    el.innerHTML = sorted.length ? sorted.map(f => fxRowHtml(f, ym)).join('')
+      : `<div class="fx-empty">${kind === 'card' ? '등록된 카드 고정지출이 없어요. ＋ 추가로 등록해 보세요.' : '등록된 현금 고정지출이 없어요. ＋ 추가로 등록해 보세요.'}</div>`;
+    const total = kind === 'card' ? plan.cardTotal : plan.cashTotal;
+    const remain = kind === 'card' ? plan.cardRemain : plan.cashRemain;
+    const remainCnt = kind === 'card' ? plan.cardRemainCnt : plan.cashRemainCnt;
+    $(sumSel).textContent = items.length ? `${items.length}건 · 합계 ${fmt(total)} · 남은 ${remainCnt}건 ${fmt(remain)}` : '';
+  }
+  function renderFixedView() {
+    const ym = ymKey();
+    const plan = fixedPlan(ym);
+    const extra = extraExpected(ym);
+    $('#fxMonthBadge').textContent = `${curYear}.${pad2(curMonth)}`;
+    $('#fxCardTotal').textContent = fmt(plan.cardTotal);
+    $('#fxCashTotal').textContent = fmt(plan.cashTotal);
+    $('#fxAllTotal').textContent = fmt(plan.allTotal);
+    $('#fxCardSub').textContent = `${plan.cardCnt}건 · 남은 ${plan.cardRemainCnt}건`;
+    $('#fxCashSub').textContent = `${plan.cashCnt}건 · 남은 ${plan.cashRemainCnt}건`;
+    $('#fxAllSub').textContent = `${plan.allCnt}건 · 완료 ${plan.doneCnt}건`;
+    $('#fxRemainTotal').textContent = fmt(plan.remain);
+    $('#fxRemainSub').textContent = `카드 ${fmt(plan.cardRemain)} · 현금 ${fmt(plan.cashRemain)}`;
+    $('#fxHint').textContent = `결제일이 지났거나 '완료' 체크한 항목은 남은 예정액에서 빠져요. 남은 예정액 ${fmt(plan.remain)}${extra ? ` + 추가 예상 지출 ${fmt(extra)}` : ''} = 지출 예상액 ${fmt(plan.remain + extra)}이 홈의 현재 가용 금액에 반영돼요.`;
+    const all = cfg.fixedCosts || [];
+    renderFixedGroup('#fxCardList', '#fxCardSum', all.filter(f => f.payType !== 'cash'), ym, plan, 'card');
+    renderFixedGroup('#fxCashList', '#fxCashSum', all.filter(f => f.payType === 'cash'), ym, plan, 'cash');
+  }
+
   function renderAll() {
     renderHeader();
     renderHome();
     renderList();
     renderAnalysis(true);
+    renderFixedView();
     renderManage();
     populateDatalists();
   }
@@ -2384,12 +2914,31 @@
   let editingId = null;
   let txSheetMode = 'add';
   let sheetType = '지출';
+  let sheetFix = 'auto';   // 'auto' | 'fixed' | 'once'
+  let sheetFixAuto = 'once';
   let delArmed = false;
   let delTimer = null;
 
   function setTxSheetType(type) {
     sheetType = type;
     $$('#txTypeSeg button').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+    updateTxFixUI();
+  }
+  function updateTxFixUI() {
+    const show = sheetType === '지출';
+    $('#txFixRow').classList.toggle('hidden', !show);
+    if (!show) return;
+    const cur = sheetFix === 'auto' ? sheetFixAuto : sheetFix;
+    $$('#txFixSeg button').forEach(b => b.classList.toggle('active', b.dataset.fix === cur));
+    const note = $('#txFixNote');
+    if (sheetFix === 'auto') {
+      note.textContent = `자동 분류: ${cur === 'fixed' ? '고정지출' : '일회성 지출'}`;
+      note.classList.remove('manual');
+    } else {
+      note.textContent = '직접 설정함';
+      note.classList.add('manual');
+    }
+    $('#txFixReset').classList.toggle('hidden', sheetFix === 'auto');
   }
   function updateDeleteBtn() {
     const b = $('#txDeleteBtn');
@@ -2422,6 +2971,9 @@
       $('#txMemo').value = t.memo || '';
       $('#txDeleteBtn').classList.remove('hidden');
       $('#txExcludeRow').classList.remove('hidden');
+      sheetFix = txFixIsManual(t) ? t.fixedFlag : 'auto';
+      sheetFixAuto = autoFixClass(t).kind;
+      updateTxFixUI();
       const eff = isExcluded(t, dup);
       $('#txExcluded').checked = eff;
       $('#txExcludeDesc').textContent = dup.autoIds.has(t.id)
@@ -2442,6 +2994,9 @@
       $('#txExcludeRow').classList.add('hidden');
       $('#txDupNote').classList.add('hidden');
       $('#txExcluded').checked = false;
+      sheetFix = 'auto';
+      sheetFixAuto = 'once';
+      updateTxFixUI();
     }
     openSheet('tx');
     if (mode === 'add') setTimeout(() => { try { $('#txAmt').focus(); } catch (e) {} }, 260);
@@ -2455,6 +3010,29 @@
   $('#txTypeSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-type]');
     if (b) setTxSheetType(b.dataset.type);
+  });
+
+  $('#txFixSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-fix]');
+    if (!b) return;
+    sheetFix = b.dataset.fix;
+    updateTxFixUI();
+  });
+  $('#txFixReset').addEventListener('click', () => {
+    sheetFix = 'auto';
+    theAutoRefresh();
+  });
+  function theAutoRefresh() {
+    if (txSheetMode === 'add') {
+      sheetFixAuto = autoFixClass({ type: '지출', content: $('#txContent').value, cat: $('#txCat').value, sub: $('#txSub').value, method: $('#txMethod').value }).kind;
+    }
+    updateTxFixUI();
+  }
+  $('#txForm').addEventListener('input', e => {
+    if (txSheetMode === 'add' && sheetFix === 'auto' && sheetType === '지출' &&
+      [e.target.id].some(id => ['txContent', 'txCat', 'txSub', 'txMethod'].includes(id))) {
+      theAutoRefresh();
+    }
   });
 
   $('#txForm').addEventListener('submit', e => {
@@ -2489,6 +3067,8 @@
       const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
       item = { id, date, time, type, cat, sub, content, amount: amt, method, memo };
     }
+    if (type === '지출' && sheetFix !== 'auto') item.fixedFlag = sheetFix;
+    else delete item.fixedFlag;
     localStorage.setItem(item.id, JSON.stringify(item));
     invalidate();
     const mm = String(item.date).match(/^(\d{4})-(\d{2})/);
@@ -2532,7 +3112,7 @@
       allowBalance: cfg.allowBalance,
       allowDate: cfg.allowDate,
       accounts: (cfg.accounts || []).slice(),
-      fixedCosts: cfg.fixedCosts.map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day }))
+      fixedCosts: cfg.fixedCosts.map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day, payType: f.payType, method: f.method || '' }))
     };
     renderCashSheet();
     openSheet('cash');
@@ -2577,30 +3157,50 @@
       const raw = (f.day === null || f.day === undefined || f.day === '') ? null : Math.round(Number(f.day));
       const dayClamped = raw ? Math.min(Math.max(1, raw), dim) : null;
       const past = dayClamped !== null && dayClamped < todayD;
+      const isCash = f.payType === 'cash';
       return `
-      <div class="fixed-row${past ? ' past' : ''}" data-fid="${esc(f.id)}">
-        <div class="fixed-day-wrap"><input class="fixed-day num" type="text" inputmode="numeric" maxlength="2" placeholder="-" value="${raw || ''}" aria-label="결제일" autocomplete="off"><span>일</span></div>
-        <input class="fixed-name" type="text" placeholder="항목 이름 (예: 월세)" value="${esc(f.name)}" aria-label="고정지출 이름" autocomplete="off">
-        <div class="fixed-amt-wrap"><input class="fixed-amt num" type="text" inputmode="numeric" placeholder="0" value="${Number(f.amount || 0).toLocaleString('ko-KR')}" aria-label="고정지출 금액" autocomplete="off"><span>원</span></div>
-        <button type="button" class="fixed-del" data-fixed-del="${esc(f.id)}" aria-label="고정지출 삭제">✕</button>
+      <div class="fixed-card-edit" data-fid="${esc(f.id)}">
+        <div class="fixed-row${past ? ' past' : ''}" data-fid="${esc(f.id)}">
+          <div class="fixed-day-wrap"><input class="fixed-day num" type="text" inputmode="numeric" maxlength="2" placeholder="-" value="${raw || ''}" aria-label="결제일" autocomplete="off"><span>일</span></div>
+          <input class="fixed-name" type="text" placeholder="항목 이름 (예: 월세)" value="${esc(f.name)}" aria-label="고정지출 이름" autocomplete="off">
+          <div class="fixed-amt-wrap"><input class="fixed-amt num" type="text" inputmode="numeric" placeholder="0" value="${Number(f.amount || 0).toLocaleString('ko-KR')}" aria-label="고정지출 금액" autocomplete="off"><span>원</span></div>
+          <button type="button" class="fixed-del" data-fixed-del="${esc(f.id)}" aria-label="고정지출 삭제">✕</button>
+        </div>
+        <div class="fixed-subrow">
+          <div class="seg-mini" role="group" aria-label="결제 구분">
+            <button type="button" data-fixed-pay="card" data-fid="${esc(f.id)}" class="${isCash ? '' : 'active'}">카드</button>
+            <button type="button" data-fixed-pay="cash" data-fid="${esc(f.id)}" class="${isCash ? 'active' : ''}">현금·계좌</button>
+          </div>
+          <input class="fixed-method" type="text" placeholder="결제수단 이름 (예: 현대카드M)" value="${esc(f.method || '')}" aria-label="결제수단 이름" autocomplete="off">
+        </div>
       </div>`;
     }).join('');
+  }
+  function draftFixedPlan(d) {
+    const now = new Date();
+    const dim = daysInMonth(now.getFullYear(), now.getMonth() + 1);
+    const todayD = now.getDate();
+    const ym = currentYmKey();
+    const doneMap = (cfg.fixedDone && cfg.fixedDone[ym]) || {};
+    let fixedSum = 0, remain = 0, remainN = 0, cardTotal = 0, cashTotal = 0;
+    for (const f of d.fixedCosts) {
+      const amt = Number(f.amount) || 0;
+      fixedSum += amt;
+      if (f.payType === 'cash') cashTotal += amt; else cardTotal += amt;
+      const raw = (f.day === null || f.day === undefined || f.day === '') ? null : Math.round(Number(f.day));
+      const day = raw ? Math.min(Math.max(1, raw), dim) : null;
+      let done;
+      if (Object.prototype.hasOwnProperty.call(doneMap, f.id)) done = !!doneMap[f.id];
+      else done = day !== null && day < todayD;
+      if (!done) { remain += amt; remainN++; }
+    }
+    return { fixedSum, remain, remainN, cardTotal, cashTotal, todayD, now };
   }
   function updateCashPreview() {
     const d = cashDraft;
     if (!d) return;
     const bal = d.mainBalance;
-    const now = new Date();
-    const dim = daysInMonth(now.getFullYear(), now.getMonth() + 1);
-    const todayD = now.getDate();
-    let fixedSum = 0, remain = 0, remainN = 0;
-    for (const f of d.fixedCosts) {
-      const amt = Number(f.amount) || 0;
-      fixedSum += amt;
-      const raw = (f.day === null || f.day === undefined || f.day === '') ? null : Math.round(Number(f.day));
-      const day = raw ? Math.min(Math.max(1, raw), dim) : null;
-      if (day === null || day >= todayD) { remain += amt; remainN++; }
-    }
+    const { fixedSum, remain, remainN, todayD, now } = draftFixedPlan(d);
     const avail = (bal === null || bal === undefined) ? null : bal - remain;
     const el = $('#cashPreviewVal');
     el.textContent = avail === null ? '—' : fmt(avail);
@@ -2664,7 +3264,7 @@
   });
   $('#cashFixedList').addEventListener('input', e => {
     if (!cashDraft) return;
-    const row = e.target.closest('.fixed-row');
+    const row = e.target.closest('[data-fid]');
     if (!row) return;
     const f = cashDraft.fixedCosts.find(x => x.id === row.dataset.fid);
     if (!f) return;
@@ -2679,19 +3279,32 @@
       e.target.value = digits;
       const dv = digits ? Number(digits) : null;
       f.day = (dv && dv >= 1 && dv <= 31) ? dv : null;
+    } else if (e.target.classList.contains('fixed-method')) {
+      f.method = e.target.value;
     }
     updateCashPreview();
   });
   $('#cashFixedList').addEventListener('click', e => {
+    if (!cashDraft) return;
+    const pb = e.target.closest('[data-fixed-pay]');
+    if (pb) {
+      const f = cashDraft.fixedCosts.find(x => x.id === pb.dataset.fid);
+      if (f) {
+        f.payType = pb.dataset.fixedPay === 'cash' ? 'cash' : 'card';
+        renderCashFixed();
+        updateCashPreview();
+      }
+      return;
+    }
     const b = e.target.closest('[data-fixed-del]');
-    if (!b || !cashDraft) return;
+    if (!b) return;
     cashDraft.fixedCosts = cashDraft.fixedCosts.filter(f => f.id !== b.dataset.fixedDel);
     renderCashFixed();
     updateCashPreview();
   });
   $('#cashAddFixed').addEventListener('click', () => {
     if (!cashDraft) return;
-    cashDraft.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: '', amount: 0, day: null });
+    cashDraft.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: '', amount: 0, day: null, payType: 'card', method: '' });
     renderCashFixed();
     updateCashPreview();
     const rows = $$('#cashFixedList .fixed-name');
@@ -2699,7 +3312,7 @@
   });
   $('#cashResetFixed').addEventListener('click', () => {
     if (!cashDraft) return;
-    cashDraft.fixedCosts = DEFAULT_FIXED();
+    cashDraft.fixedCosts = DEFAULT_FIXED().map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day, payType: f.payType, method: f.method }));
     renderCashFixed();
     updateCashPreview();
     showToast('기본 고정지출 목록으로 되돌렸어요 · 저장을 눌러 반영하세요');
@@ -2718,7 +3331,14 @@
     cfg.fixedCosts = d.fixedCosts
       .map(f => {
         const dayNum = Math.round(Number(f.day));
-        return { id: f.id, name: String(f.name || '').trim(), amount: Math.max(0, Math.round(Number(f.amount) || 0)), day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null };
+        return {
+          id: f.id,
+          name: String(f.name || '').trim(),
+          amount: Math.max(0, Math.round(Number(f.amount) || 0)),
+          day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null,
+          payType: f.payType === 'cash' ? 'cash' : 'card',
+          method: String(f.method || '').trim()
+        };
       })
       .filter(f => f.name || f.amount);
     saveCfg();
@@ -2736,11 +3356,15 @@
     const month = getTx().filter(t => (t.date || '').startsWith(ym));
     const st = monthStats(month, dup);
     const { fixedRemain, avail, allowance } = cashNumbers();
+    const mp = monthlyPlan(ym, st);
+    const split = cardSplitStats(month, dup);
     const top = st.catEntries.slice(0, 3).map(([n, v]) => `${n} ${fmt(v)}`).join(' · ');
     const [y, m] = ym.split('-');
     return [
       `[${y}년 ${Number(m)}월 원태 가계부]`,
       `수입 ${fmt(st.inc)} / 지출 ${fmt(st.exp)} / 순수지 ${st.net >= 0 ? '+' : ''}${fmt(st.net)}`,
+      `이번 달 가용 금액: ${fmt(mp.avail)} (수입 ${fmt(mp.income)} − 지출 ${fmt(mp.expense)} − 지출 예상 ${fmt(mp.expected)})`,
+      `카드 지출: 고정 ${fmt(split.fixedSum)} / 일회성 ${fmt(split.onceSum)}`,
       `지금 쓸 수 있는 돈: ${avail === null ? '미설정' : fmt(avail)}${avail === null ? '' : ` (메인 통장 ${fmt(cfg.mainBalance)} − 이번 달 남은 고정지출 ${fmt(fixedRemain)})`}${allowance === null ? '' : ` · 용돈 통장 ${fmt(allowance)}`}`, 
       top ? `대분류 TOP3: ${top}` : '',
       `거래 ${st.incN + st.expN}건 기준 (합계 제외 내역 빼고)`
@@ -2792,6 +3416,148 @@
   });
 
   /* =====================================================
+     Fixed item sheet (추가·수정·삭제)
+     ===================================================== */
+  let fxEditId = null;
+  let fxPay = 'card';
+  let fxDelArmed = false;
+  let fxDelTimer = null;
+
+  function updateFxDelBtn() {
+    const b = $('#fxDeleteBtn');
+    b.textContent = fxDelArmed ? '한 번 더 누르면 삭제' : '삭제';
+    b.classList.toggle('armed', fxDelArmed);
+  }
+  function openFxSheet(mode, id, defaultPay) {
+    fxEditId = null;
+    fxDelArmed = false;
+    clearTimeout(fxDelTimer);
+    updateFxDelBtn();
+    $('#fxForm').reset();
+    if (mode === 'edit') {
+      const f = (cfg.fixedCosts || []).find(x => x.id === id);
+      if (!f) { showToast('고정지출 항목을 찾지 못했어요'); return; }
+      fxEditId = id;
+      $('#fxSheetTitle').textContent = '고정지출 수정';
+      fxPay = f.payType === 'cash' ? 'cash' : 'card';
+      $('#fxName').value = f.name || '';
+      $('#fxAmount').value = f.amount ? Number(f.amount).toLocaleString('ko-KR') : '';
+      $('#fxDay').value = f.day ? String(f.day) : '';
+      $('#fxMethod').value = f.method || '';
+      $('#fxDeleteBtn').classList.remove('hidden');
+    } else {
+      $('#fxSheetTitle').textContent = '고정지출 추가';
+      fxPay = defaultPay === 'cash' ? 'cash' : 'card';
+      $('#fxDeleteBtn').classList.add('hidden');
+    }
+    $$('#fxPaySeg button').forEach(b => b.classList.toggle('active', b.dataset.pay === fxPay));
+    openSheet('fx');
+    if (mode === 'add') setTimeout(() => { try { $('#fxName').focus(); } catch (e) {} }, 260);
+  }
+  $('#fxPaySeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-pay]');
+    if (!b) return;
+    fxPay = b.dataset.pay;
+    $$('#fxPaySeg button').forEach(x => x.classList.toggle('active', x === b));
+  });
+  $('#fxAmount').addEventListener('input', e => {
+    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 9);
+    e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+  });
+  $('#fxDay').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/[^\d]/g, '').slice(0, 2);
+  });
+  $('#fxForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#fxName').value.trim();
+    const amount = Number(String($('#fxAmount').value).replace(/[^\d]/g, '')) || 0;
+    const dayRaw = Number($('#fxDay').value);
+    const day = (dayRaw >= 1 && dayRaw <= 31) ? dayRaw : null;
+    const method = $('#fxMethod').value.trim();
+    if (!name) { showToast('항목명을 입력해 주세요'); $('#fxName').focus(); return; }
+    if (!amount) { showToast('금액을 입력해 주세요'); $('#fxAmount').focus(); return; }
+    if (!cfg.fixedCosts) cfg.fixedCosts = [];
+    if (fxEditId) {
+      const f = cfg.fixedCosts.find(x => x.id === fxEditId);
+      if (!f) { showToast('고정지출 항목을 찾지 못했어요'); return; }
+      f.name = name; f.amount = amount; f.day = day; f.payType = fxPay; f.method = method;
+      showToast('고정지출을 수정했어요');
+    } else {
+      cfg.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, amount, day, payType: fxPay, method });
+      showToast('고정지출을 추가했어요');
+    }
+    saveCfg();
+    closeSheets();
+    renderAll();
+  });
+  $('#fxDeleteBtn').addEventListener('click', () => {
+    if (!fxEditId) return;
+    if (!fxDelArmed) {
+      fxDelArmed = true;
+      updateFxDelBtn();
+      clearTimeout(fxDelTimer);
+      fxDelTimer = setTimeout(() => { fxDelArmed = false; updateFxDelBtn(); }, 3500);
+      return;
+    }
+    const id = fxEditId;
+    cfg.fixedCosts = (cfg.fixedCosts || []).filter(f => f.id !== id);
+    if (cfg.fixedDone) {
+      for (const k of Object.keys(cfg.fixedDone)) {
+        if (cfg.fixedDone[k]) delete cfg.fixedDone[k][id];
+      }
+    }
+    saveCfg();
+    closeSheets();
+    renderAll();
+    showToast('고정지출을 삭제했어요');
+  });
+
+  /* =====================================================
+     Expected expense sheet (추가 예상 지출)
+     ===================================================== */
+  let expectDraft = 0;
+  function openExpectSheet() {
+    expectDraft = extraExpected(ymKey());
+    renderExpectSheet();
+    openSheet('expect');
+  }
+  function renderExpectSheet() {
+    const plan = fixedPlan(ymKey());
+    $('#expectPreviewVal').textContent = fmt(plan.remain + expectDraft);
+    $('#expectPreviewSub').textContent = `남은 고정지출 ${fmt(plan.remain)}${expectDraft ? ` + 추가 예상 지출 ${fmt(expectDraft)}` : ''}`;
+    $('#expectFixedList').innerHTML = `
+      <div class="mc-row"><div><div class="mc-label">💳 카드 고정 남은 예정</div><div class="mc-sub">${plan.cardRemainCnt}건</div></div><div class="mc-val num">${fmt(plan.cardRemain)}</div></div>
+      <div class="mc-row"><div><div class="mc-label">🏦 현금 고정 남은 예정</div><div class="mc-sub">${plan.cashRemainCnt}건</div></div><div class="mc-val num">${fmt(plan.cashRemain)}</div></div>
+      <div class="mc-row total"><div class="mc-label">남은 고정지출 합계</div><div class="mc-val num">${fmt(plan.remain)}</div></div>`;
+    $('#expectExtraInput').value = expectDraft ? Number(expectDraft).toLocaleString('ko-KR') : '';
+  }
+  $('#expectExtraInput').addEventListener('input', e => {
+    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 10);
+    e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    expectDraft = digits ? Number(digits) : 0;
+    const plan = fixedPlan(ymKey());
+    $('#expectPreviewVal').textContent = fmt(plan.remain + expectDraft);
+    $('#expectPreviewSub').textContent = `남은 고정지출 ${fmt(plan.remain)}${expectDraft ? ` + 추가 예상 지출 ${fmt(expectDraft)}` : ''}`;
+  });
+  $('#expectResetBtn').addEventListener('click', () => {
+    expectDraft = 0;
+    renderExpectSheet();
+  });
+  $('#expectSaveBtn').addEventListener('click', () => {
+    const ym = ymKey();
+    if (!cfg.extraExpect) cfg.extraExpect = {};
+    if (expectDraft > 0) cfg.extraExpect[ym] = expectDraft; else delete cfg.extraExpect[ym];
+    saveCfg();
+    closeSheets();
+    renderAll();
+    showToast(expectDraft > 0 ? '추가 예상 지출을 저장했어요' : '추가 예상 지출을 비웠어요');
+  });
+  $('#expectGoFixed').addEventListener('click', () => {
+    closeSheets();
+    setView('fixed');
+  });
+
+  /* =====================================================
      Global event wiring
      ===================================================== */
   function shiftMonth(delta) {
@@ -2801,6 +3567,7 @@
     chartFilter = { cat: null, method: null, date: null };
     if (listFilter.cat !== 'all') listFilter.cat = 'all';
     if (listFilter.method !== 'all') listFilter.method = 'all';
+    if (listFilter.fix !== 'all') listFilter.fix = 'all';
     renderAll();
   }
   $('#prevMonth').addEventListener('click', () => shiftMonth(-1));
@@ -2820,6 +3587,7 @@
   $('#cashEditBtn2').addEventListener('click', openCashSheet);
   $('#cashPartBalance').addEventListener('click', openCashSheet);
   $('#cashPartFixed').addEventListener('click', openCashSheet);
+  $('#monthEditBtn').addEventListener('click', openExpectSheet);
 
   $('#homeImportBtn').addEventListener('click', () => $('#bsFile').click());
   $('#fabAdd').addEventListener('click', () => {
@@ -2840,6 +3608,7 @@
     const b = e.target.closest('.chip[data-type]');
     if (!b) return;
     listFilter.type = b.dataset.type;
+    if (listFilter.fix !== 'all' && listFilter.type !== '지출' && listFilter.type !== 'all') listFilter.fix = 'all';
     renderList();
   });
   $('#searchInput').addEventListener('input', e => {
@@ -2858,6 +3627,7 @@
     const b = e.target.closest('[data-list-remove]');
     if (!b) return;
     if (b.dataset.listRemove === 'dupOnly') listFilter.dupOnly = false;
+    if (b.dataset.listRemove === 'fix') listFilter.fix = 'all';
     renderList();
   });
 
@@ -2882,6 +3652,39 @@
     if (!t || !t.closest) return;
 
     if (t.closest('[data-close-sheet]')) { closeSheets(); return; }
+
+    /* Card split (고정 vs 일회성) buttons */
+    const gcf = t.closest('[data-go-card-fix]');
+    if (gcf) {
+      const val = gcf.dataset.goCardFix;
+      if (currentView === 'list') {
+        listFilter.fix = listFilter.fix === val ? 'all' : val;
+        if (listFilter.fix !== 'all') listFilter.type = '지출';
+        renderList();
+      } else {
+        goList({ type: '지출', fix: val });
+      }
+      return;
+    }
+
+    /* Fixed expense list interactions */
+    const fxt = t.closest('[data-fx-toggle]');
+    if (fxt) {
+      const fid = fxt.dataset.fxToggle;
+      const f = (cfg.fixedCosts || []).find(x => x.id === fid);
+      if (f) {
+        const ym = ymKey();
+        const cur = fixedDoneState(f, ym);
+        setFixedDone(ym, fid, !cur);
+        renderAll();
+        showToast(!cur ? `${f.name || '고정지출'} 완료로 표시했어요` : `${f.name || '고정지출'} 예정으로 되돌렸어요`);
+      }
+      return;
+    }
+    const fxe = t.closest('[data-fx-edit]');
+    if (fxe) { openFxSheet('edit', fxe.dataset.fxEdit); return; }
+    const fxa = t.closest('[data-add-fixed]');
+    if (fxa) { openFxSheet('add', null, fxa.dataset.addFixed); return; }
 
     /* Chart interactions */
     const rm = t.closest('[data-chart-remove]');
@@ -2938,9 +3741,14 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target;
-    if (!t || !t.classList || !t.classList.contains('tx-row')) return;
-    e.preventDefault();
-    openTxSheet('edit', t.dataset.id);
+    if (!t || !t.classList) return;
+    if (t.classList.contains('tx-row')) {
+      e.preventDefault();
+      openTxSheet('edit', t.dataset.id);
+    } else if (t.classList.contains('fx-info')) {
+      e.preventDefault();
+      openFxSheet('edit', t.dataset.fxEdit);
+    }
   });
 
   /* =====================================================
