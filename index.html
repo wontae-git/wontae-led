@@ -2967,16 +2967,20 @@ function asc(a, b) { return a - b; }
   }
   function basisIncome(ym) {
     const prevYm = shiftYm(ym, -1);
-    const prev = monthIncomeStats(prevYm);
+    const dep = depositIncome(prevYm);   /* 전달(ym-1)에 입금된(또는 입금될) 돈 */
     const cur = monthIncomeStats(ym);
-    const usePrev = prev.inc > 0;
-    return {
-      prevYm, prevInc: prev.inc, prevN: prev.incN,
-      curInc: cur.inc, curN: cur.incN,
-      source: usePrev ? 'prev' : (cur.inc > 0 ? 'cur' : 'none'),
-      amount: usePrev ? prev.inc : cur.inc,
-      n: usePrev ? prev.incN : cur.incN
-    };
+    if (dep.amount > 0) {
+      return {
+        prevYm,
+        actual: dep.actual, actualN: dep.actualN,
+        expected: dep.expected, inc: dep.inc,
+        source: dep.source === 'expected' ? 'estimate' : 'actual',
+        amount: dep.amount,
+        n: dep.actualN
+      };
+    }
+    /* 데이터 첫 달: 전달 입금 내역도 예상 수입도 없으면 이번 달 입금으로 대체 */
+    return { prevYm, actual: 0, actualN: 0, expected: 0, inc: null, source: cur.inc > 0 ? 'cur' : 'none', amount: cur.inc, n: cur.incN };
   }
   /* ym 달에 입금되는 돈 = 전달(ym-1) 근무분 예상 수입, 이미 그보다 많이 입금됐으면 실제 입금 */
   function depositIncome(ym) {
@@ -3070,19 +3074,19 @@ function asc(a, b) { return a - b; }
     $('#monthCaption').textContent = mp.avail < 0
       ? '지난달에 입금된 돈보다 이번 달에 나갈 돈이 더 많아요'
       : '지난달에 입금된 돈에서 이번 달 쓴 돈과 앞으로 나갈 돈을 빼고 남은 금액이에요';
-    $('#monthIncomeLabel').textContent = basis.source === 'prev' ? `지난달(${prevMo}월) 수입` : `이번 달(${thisMo}월) 수입`;
+    $('#monthIncomeLabel').textContent = basis.source === 'cur' ? `이번 달(${thisMo}월) 수입` : `지난달(${prevMo}월) 수입`;
     $('#monthIncome').textContent = fmt(basis.amount);
-    $('#monthIncomeSub').textContent = basis.source === 'prev'
-      ? `${prevMo}월 입금 ${basis.n}건 · 이번 달 가용 금액 기준`
-      : (basis.source === 'cur'
-        ? `${basis.n}건 · 지난달 입금 내역이 없어 이번 달 입금으로 계산`
-        : '입금 내역이 없어 0원');
+    $('#monthIncomeSub').textContent = basis.source === 'actual'
+      ? `${prevMo}월 입금 ${basis.actualN}건 · 이번 달 가용 금액 기준`
+      : (basis.source === 'estimate'
+        ? `${prevMo}월 입금 예정 · ${workMo}월 출근 ${fmtDays(basis.inc.days)}일 × ${fmtNum(basis.inc.wage)}원`
+        : (basis.source === 'cur' ? `${basis.n}건 · 지난달 입금 내역이 없어 이번 달 입금으로 계산` : '입금 내역이 없어 0원'));
     $('#monthExpense').textContent = `− ${fmt(st.exp)}`;
     $('#monthExpenseSub').textContent = `${st.expN}건 · 합계 제외 내역 빼고`;
     $('#monthExpected').textContent = `− ${fmt(mp.expected)}`;
     $('#monthExpectedSub').textContent = `남은 고정 ${mp.remainCnt}건 ${fmt(mp.remain)}${mp.extra ? ` + 추가 예상 ${fmt(mp.extra)}` : ''}`;
-    $('#monthNote').textContent = basis.source === 'prev'
-      ? `= 지난달(${prevMo}월) 입금 − 이번 달 지출액 − 지출 예상액 · 급여는 일한 달의 다음 달 25일에 들어와서, ${prevMo}월에 입금된 돈(${workMo}월 근무분)으로 이번 달을 계산해요.`
+    $('#monthNote').textContent = (basis.source === 'actual' || basis.source === 'estimate')
+      ? `= 지난달(${prevMo}월) ${basis.source === 'estimate' ? '입금 예정분' : '입금'} − 이번 달 지출액 − 지출 예상액 · 급여는 일한 달의 다음 달 25일에 들어와서, ${prevMo}월에 입금된 돈(${workMo}월 근무분)으로 이번 달을 계산해요.`
       : `= 이번 달 입금 − 이번 달 지출액 − 지출 예상액 · 지난달 입금 내역이 없어 이번 달 입금으로 계산했어요.`;
 
     /* Slide 1 참고: 이번 달(M)에 입금되는 돈 → 다음 달(M+1) 가용 금액의 기준 */
@@ -3936,7 +3940,7 @@ function asc(a, b) { return a - b; }
       const b = mp.basis;
       const thisMo = Number(ym.slice(5, 7));
       const prevMo = Number(b.prevYm.slice(5, 7));
-      const incLabel = b.source === 'prev' ? `지난달(${prevMo}월) 실제 입금` : `이번 달(${thisMo}월) 실제 입금`;
+      const incLabel = `지난달(${prevMo}월) ${b.source === 'estimate' ? '입금 예정' : '입금'}`;
       let html = dtHero('지금 가용한 금액', fmt(mp.avail),
         incLabel + ' − 이번 달 실제 지출 − 앞으로 나갈 돈', mp.avail < 0 ? 'neg' : '');
       html += dtSec('계산', dtCalc([
@@ -3948,7 +3952,7 @@ function asc(a, b) { return a - b; }
         { k: '지금 가용한 금액', v: fmt(mp.avail), cls: 'total' + (mp.avail < 0 ? ' neg' : '') }
       ]));
       html += dtSec('구성', dtRows([
-        dtRow({ name: incLabel, sub: b.n + '건 · 이번 달 가용 금액 기준', val: fmt(b.amount), act: dtAct(() => dBasisIncome(ym, true)) }),
+        dtRow({ name: incLabel, sub: b.source === 'estimate' ? b.inc.days + '일 출근 기준 · 이번 달 가용 금액' : b.n + '건 · 이번 달 가용 금액 기준', val: fmt(b.amount), act: dtAct(() => dBasisIncome(ym, true)) }),
         dtRow({ name: '이번 달 실제 지출', sub: st.expN + '건', val: '− ' + fmt(st.exp), act: dtAct(() => dHomeExpense(ym, true)) }),
         dtRow({ name: '이번 달 지출 예상액', sub: '남은 고정 ' + mp.remainCnt + '건' + (mp.extra ? ' + 추가 예상' : ''), val: '− ' + fmt(mp.expected), act: dtAct(() => dHomeExpected(ym, true)) })
       ]));
@@ -3964,18 +3968,36 @@ function asc(a, b) { return a - b; }
   /* v8 · 홈 카드의 “지난달 수입” 행 — 이번 달 가용 금액의 기준이 된 지난달 입금 내역 */
   function dBasisIncome(ym, keep) {
     const b = basisIncome(ym);
-    const srcYm = b.source === 'prev' ? b.prevYm : ym;
+    const srcYm = b.source === 'cur' ? ym : b.prevYm;
+    const srcMo = Number(srcYm.slice(5, 7));
     const thisMo = Number(ym.slice(5, 7));
-    openDetail(monthLabelKo(srcYm) + ' 입금 · ' + thisMo + '월 가용 금액 기준', () => {
+    const workYm = shiftYm(srcYm, -1);
+    const workMo = Number(workYm.slice(5, 7));
+    const est = b.source === 'estimate';
+    openDetail(monthLabelKo(srcYm) + (est ? ' 입금 예정 · ' : ' 실제 입금 · ') + thisMo + '월 가용 금액 기준', () => {
       const dup = getDupInfo();
       const list = dtTxIn(srcYm).filter(t => t.type === '수입');
       const live = dtLive(list, dup);
       const total = dtSum(live);
       const exN = list.length - live.length;
       const cats = dtCatList(list);
-      let html = dtHero(monthLabelKo(srcYm) + ' 실제 입금', fmt(total),
-        live.length + '건 · ' + thisMo + '월 가용 금액의 기준 수입' + (exN ? ' · 합계 제외 ' + exN + '건은 뺐어요' : ''), 'green');
-      if (b.source !== 'prev') {
+      const entry = expectedIncomeEntry(workYm);
+      let html = dtHero(monthLabelKo(srcYm) + (est ? ' 입금 예정' : ' 실제 입금'), fmt(b.amount),
+        est ? `${workMo}월 출근 ${fmtDays(b.inc.days)}일 × ${fmtNum(b.inc.wage)}원 · ${thisMo}월 가용 금액 기준`
+          : `${live.length}건 · ${thisMo}월 가용 금액의 기준 수입` + (exN ? ' · 합계 제외 ' + exN + '건은 뺐어요' : ''), 'green');
+      if (est) {
+        html += dtSec('계산', dtCalc([
+          { k: workMo + '월 근무분 예상 수입', v: fmt(b.expected) },
+          { k: workMo + '월 출근 ' + fmtDays(b.inc.days) + '일 × ' + fmtNum(b.inc.wage) + '원', v: '', cls: 'sub' },
+          { k: srcMo + '월 실제 입금 (지금까지)', v: fmt(b.actual), cls: 'sub' },
+          { k: monthLabelKo(srcYm) + ' 입금 예정분 (둘 중 큰 금액)', v: fmt(b.amount), cls: 'total' }
+        ]));
+        html += dtSec(monthLabelKo(workYm) + ' 출근 기록', dtRow({
+          name: '출근 ' + fmtDays(b.inc.days) + '일',
+          sub: '반차 ' + entry.halfs.length + '일(0.5일) · 휴무 ' + entry.offs.length + '일' + (entry.manual ? ' · 직접 수정' : '') + ' · ' + srcMo + '월 25일 입금 예정',
+          val: fmt(b.expected), act: dtAct(() => openIncomeSheet(srcYm))
+        }) + ((entry.dates.length || entry.halfs.length) ? dtDayChips(entry.dates, entry.halfs, []) : ''));
+      } else if (b.source === 'cur') {
         html += dtNote('지난달 입금 내역이 없어 이번 달 입금으로 대신 계산했어요. 지난달 파일을 불러오면 그 달 입금으로 바뀌어요.');
       }
       if (cats.length) {
@@ -3983,7 +4005,7 @@ function asc(a, b) { return a - b; }
           name: c, sub: o.n + '건 · ' + (total ? Math.round(o.sum / total * 100) : 0) + '%', val: fmt(o.sum)
         }))), cats.length + '분류');
       }
-      html += dtSec('입금 내역', dtTxBlock(list, dup, '이 달 수입 내역이 없어요.'), list.length + '건');
+      html += dtSec(monthLabelKo(srcYm) + ' 입금 내역', dtTxBlock(list, dup, '이 달 수입 내역이 없어요.'), list.length + '건');
       html += dtNote(`급여는 일한 달의 다음 달 25일에 들어와요. 그래서 ${thisMo}월 가용 금액은 ${monthLabelKo(shiftYm(ym, -1))}에 입금된 돈으로 계산하고, ${monthLabelKo(ym)}에 입금되는 돈은 ${monthLabelKo(shiftYm(ym, 1))} 가용 금액의 기준이 돼요.`);
       html += dtActions([
         { label: thisMo + '월 입금 보기', cls: 'btn-primary', act: dtAct(() => dRef(ym, true)) },
