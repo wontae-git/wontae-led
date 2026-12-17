@@ -793,13 +793,13 @@
   .carousel-viewport { overflow: hidden; border-radius: 24px; touch-action: pan-y; cursor: grab; }
   .carousel-viewport:active { cursor: grabbing; }
   .carousel-track {
-    display: flex; width: 200%; align-items: stretch;
+    display: flex; width: 200%; align-items: flex-start;
     transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
     will-change: transform; user-select: none;
   }
   .carousel-track.dragging { transition: none; }
   .carousel-slide { width: 50%; flex: 0 0 50%; min-width: 0; }
-  .carousel-slide > .month-card { height: 100%; display: flex; flex-direction: column; }
+  .carousel-slide > .month-card { width: 100%; }
   .carousel-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
   .car-arrow {
     width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%;
