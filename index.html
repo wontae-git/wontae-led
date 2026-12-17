@@ -4010,9 +4010,10 @@ function asc(a, b) { return a - b; }
       let html = dtHero(monthLabelKo(ym) + ' 실제 입금', fmt(total),
         live.length + '건' + (exN ? ' · 합계 제외 ' + exN + '건은 뺐어요' : '') + ' · ' + monthLabelKo(nextYm) + ' 가용 금액의 기준', 'green');
       html += dtSec('계산', dtCalc([
-        { k: thisMo + '월 실제 입금 (' + dep.actualN + '건)', v: fmt(dep.actual) },
-        { k: prevMo + '월 근무분 예상 수입 (' + fmtDays(dep.inc.days) + '일 × ' + fmtNum(dep.inc.wage) + '원)', v: fmt(dep.expected), cls: 'sub' },
-        { k: monthLabelKo(nextYm) + ' 기준 수입', v: fmt(dep.amount), cls: 'total' }
+        { k: prevMo + '월 근무분 예상 수입', v: fmt(dep.expected) },
+        { k: prevMo + '월 출근 ' + fmtDays(dep.inc.days) + '일 × ' + fmtNum(dep.inc.wage) + '원' + (dep.inc.extra ? ' + 추가 ' + fmt(dep.inc.extra) : ''), v: '', cls: 'sub' },
+        { k: thisMo + '월 실제 입금 (이미 들어온 돈)', v: fmt(dep.actual), cls: 'sub' },
+        { k: monthLabelKo(nextYm) + ' 기준 수입 (둘 중 큰 금액)', v: fmt(dep.amount), cls: 'total' }
       ]));
       html += dtSec(monthLabelKo(prevYm) + ' 출근 기록', dtRow({
         name: prevMo + '월 근무분 · 출근 ' + fmtDays(dep.inc.days) + '일',
@@ -4046,10 +4047,10 @@ function asc(a, b) { return a - b; }
           ? thisMo + '월 실제 입금 ' + dep.actualN + '건'
           : prevMo + '월 출근 ' + fmtDays(inc.days) + '일 × ' + fmtNum(inc.wage) + '원'), 'green');
       html += dtSec('계산', dtCalc([
-        { k: prevMo + '월 근무분 · 출근 ' + fmtDays(inc.days) + '일 × 일당 ' + fmtNum(inc.wage) + '원', v: fmt(inc.base) },
-        { k: '추가 예상 수입', v: '+ ' + fmt(inc.extra) },
+        { k: prevMo + '월 근무분 예상 수입', v: fmt(dep.expected) },
+        { k: prevMo + '월 출근 ' + fmtDays(inc.days) + '일 × 일당 ' + fmtNum(inc.wage) + '원' + (inc.extra ? ' + 추가 ' + fmt(inc.extra) : ''), v: '', cls: 'sub' },
         { k: thisMo + '월 실제 입금 (지금까지)', v: fmt(dep.actual), cls: 'sub' },
-        { k: monthLabelKo(nextYm) + ' 기준 수입', v: fmt(dep.amount), cls: 'total' }
+        { k: monthLabelKo(nextYm) + ' 기준 수입 (둘 중 큰 금액)', v: fmt(dep.amount), cls: 'total' }
       ]));
       html += dtSec(monthLabelKo(prevYm) + ' 출근 기록', dtRow({
         name: '출근 ' + fmtDays(inc.days) + '일',
