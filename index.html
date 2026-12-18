@@ -1541,7 +1541,7 @@
         <div class="rule-row" data-dt-rule="cheongsso" role="button" tabindex="0">
           <div>
             <div class="rule-title">청소싹싹 240만 원 제외 순수입</div>
-            <div class="rule-desc">청소싹싹 입금은 2,400,000원을 뺀 나머지만 사업수입으로 잡아요. 파일을 불러올 때 자동 적용돼요.</div>
+            <div class="rule-desc">청소싹싹 사업 입금은 사이클마다 2,400,000원을 뺀 나머지만 수입으로 잡아요. 청소싹싹 통장 간 이체와 240만 원 ATM 출금은 수입·지출에서 빼요. 파일을 불러올 때와 앱을 열 때마다 자동 적용돼요.</div>
           </div>
           <span class="pill pill-green">적용 중</span>
         </div>
@@ -1666,6 +1666,7 @@
     <datalist id="methodOptions"></datalist>
 
     <div class="dup-note hidden" id="txDupNote"></div>
+    <div class="dup-note hidden" id="txRuleNote"></div>
 
     <div class="fix-pick hidden" id="txFixRow">
       <div class="fix-pick-head">
@@ -2715,15 +2716,9 @@ function asc(a, b) { return a - b; }
       const method = iMethod >= 0 ? String(row[iMethod] === undefined || row[iMethod] === null ? '' : row[iMethod]).trim() : '';
       const memo = iMemo >= 0 ? String(row[iMemo] === undefined || row[iMemo] === null ? '' : row[iMemo]).trim() : '';
 
-      let finalType = type, finalCat = cat, finalSub = sub;
-      let finalAmt = numAmt;
-      if (content.includes('청소싹싹') && (type === '이체' || type === '수입')) {
-        finalType = '수입';
-        finalCat = '사업수입';
-        finalSub = '청소싹싹';
-        if (finalAmt >= 2400000) finalAmt -= 2400000;
-        if (finalAmt <= 0) continue;
-      }
+      /* 뱅크샐러드 원본 그대로 저장하고, 청소싹싹 240만 원 제외 규칙은 저장 뒤 applyCheongssoRule()이 모든 내역에 한 번에 적용한다 */
+      const finalType = type, finalCat = cat, finalSub = sub;
+      const finalAmt = numAmt;
 
       const sig = `${date}|${rawTime}|${type}|${numAmt}|${content}|${method}`;
       const id = `tx_bs_${hashStr(sig)}`;
@@ -2755,6 +2750,119 @@ function asc(a, b) { return a - b; }
     return { added, skipped, latestYm };
   }
 
+  /* =====================================================
+     v9 · 청소싹싹 순수입 규칙 (불러오기·앱 시작 때 모든 내역에 자동 적용)
+     - 청소싹싹 사업 입금(사업자 통장으로 들어온 ‘사업수입’)은 가까운 입금끼리 한 사이클로 묶어
+       합계에서 2,400,000원 단위를 “없는 돈”으로 빼고 나머지만 수입으로 잡는다.
+     - ‘청소싹싹’ 이름이 붙은 통장 간 이체는 그 나머지가 옮겨지는 것이라 수입이 아니라 이체로 둔다.
+     - 사업자 통장에서 빠져나간 ATM 출금(240만 원 빼기)도 없는 돈이라 지출로 잡지 않는다.
+     - 파일을 새로 불러올 때와 앱을 열 때마다 localStorage의 기존 내역에도 다시 적용된다.
+     - 실제 금액·거래명은 코드에 넣지 않고 패턴으로만 알아본다.
+     ===================================================== */
+  const CS_UNIT = 2400000;
+  const CS_CYCLE_GAP_DAYS = 10;
+
+  function csRawAmount(t) {
+    const s = Number(t && t.signed);
+    if (isFinite(s) && s !== 0) return Math.abs(s);
+    return Math.abs(Number(t && t.amount) || 0);
+  }
+  function csIsTransfer(t) {
+    return /청소싹싹/.test(String(t && t.content || ''));
+  }
+  function csIsSource(t) {
+    if (!t || csIsTransfer(t)) return false;
+    if (String(t.cat || '') !== '사업수입') return false;
+    if (!/사업자/.test(String(t.method || ''))) return false;
+    return t.type === '수입';
+  }
+  function csIsAtmOut(t) {
+    if (!t || t.type !== '지출') return false;
+    if (!/사업자/.test(String(t.method || ''))) return false;
+    return /ATM/i.test(String(t.content || ''));
+  }
+  function csDayNum(ymd) {
+    const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000;
+  }
+  function csByTime(a, b) {
+    return String(a.date || '').localeCompare(String(b.date || '')) || String(a.time || '').localeCompare(String(b.time || ''));
+  }
+  /* 청소싹싹 사업 입금을 사이클로 묶고, 사이클마다 240만 원 단위를 뺀 나머지를 입금별로 비례 배분한다 */
+  function csCycleList(rows) {
+    const src = (rows || []).filter(csIsSource).slice().sort(csByTime);
+    const cycles = [];
+    for (const t of src) {
+      const d = csDayNum(t.date);
+      const last = cycles[cycles.length - 1];
+      if (last && d !== null && last.lastDay !== null && (d - last.lastDay) <= CS_CYCLE_GAP_DAYS) {
+        last.items.push(t);
+        last.lastDay = d;
+      } else {
+        cycles.push({ items: [t], firstDay: d, lastDay: d });
+      }
+    }
+    for (const cy of cycles) {
+      cy.gross = cy.items.reduce((s, t) => s + csRawAmount(t), 0);
+      cy.cut = cy.gross >= CS_UNIT ? Math.floor(cy.gross / CS_UNIT) * CS_UNIT : 0;
+      cy.net = cy.gross - cy.cut;
+      const shares = cy.items.map(t => cy.gross ? Math.floor(csRawAmount(t) * cy.net / cy.gross) : 0);
+      let left = cy.net - shares.reduce((s, v) => s + v, 0);
+      const order = cy.items.map((t, i) => ({ i, frac: cy.gross ? (csRawAmount(t) * cy.net / cy.gross) - shares[i] : 0 }))
+        .sort((a, b) => b.frac - a.frac || b.i - a.i);
+      for (let j = 0; j < order.length && left > 0; j++) { shares[order[j].i] += 1; left--; }
+      cy.shares = shares;
+    }
+    return cycles;
+  }
+  function applyCheongssoRule() {
+    const rows = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('tx_') || k.startsWith('tx_del_')) continue;
+      try {
+        const t = JSON.parse(localStorage.getItem(k));
+        if (t && t.id) rows.push(t);
+      } catch (e) {}
+    }
+    if (!rows.length) return 0;
+
+    const target = new Map();
+    for (const cy of csCycleList(rows)) {
+      cy.items.forEach((t, i) => target.set(t.id, { amount: cy.shares[i] }));
+    }
+
+    let changed = 0;
+    for (const t of rows) {
+      let next = null;
+      const tg = target.get(t.id);
+      if (tg) {
+        /* 청소싹싹 사업 입금: 원 입금(signed)은 그대로 두고, 수입 반영 금액(amount)만 240만 원 뺀 몫으로 바꾼다 */
+        next = Object.assign({}, t, { type: '수입', cat: '사업수입', sub: '청소싹싹', amount: tg.amount, csRule: 'v9' });
+        if (next.signed === undefined) next.signed = csRawAmount(t);
+      } else if (csIsTransfer(t)) {
+        /* ‘청소싹싹’ 이름의 내계좌이체: 예전에 수입으로 잡혀 저장된 행도 이체로 되돌린다 */
+        const raw = csRawAmount(t);
+        next = Object.assign({}, t, { type: '이체', cat: '내계좌이체', sub: '청소싹싹', amount: raw });
+        if (next.signed === undefined) next.signed = raw;
+        delete next.csRule;
+      } else if (csIsAtmOut(t) && !t.csKeep) {
+        /* 240만 원은 없는 돈이라 그 ATM 출금도 지출 합계에서 뺀다 (사용자가 직접 체크를 풀면 csKeep) */
+        next = Object.assign({}, t, { csAuto: true, csRule: 'v9', excluded: true });
+      }
+      if (!next) continue;
+      let same = Object.keys(next).length === Object.keys(t).length;
+      if (same) {
+        for (const k of Object.keys(next)) {
+          if (JSON.stringify(next[k]) !== JSON.stringify(t[k])) { same = false; break; }
+        }
+      }
+      if (!same) { localStorage.setItem(t.id, JSON.stringify(next)); changed++; }
+    }
+    return changed;
+  }
+
   $('#bsFile').addEventListener('change', async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -2776,6 +2884,7 @@ function asc(a, b) { return a - b; }
       const accountsFound = parsed.balanceRows && parsed.balanceRows.length ? extractAccounts(parsed.balanceRows) : [];
       const fileDate = parseDateFromFileName(file.name);
       const { added, skipped, latestYm } = importTxRows(parsed.txRows);
+      applyCheongssoRule();
 
       let balMsg = '';
       let hasBal = false;
@@ -3251,6 +3360,12 @@ function asc(a, b) { return a - b; }
       }
     }
     if (isDup) tags += '<span class="tag tag-amber">⛽ 중복 의심</span>';
+    if (t.csRule === 'v9' && csIsSource(t)) {
+      const rawAmt = csRawAmount(t);
+      if (rawAmt !== Math.abs(Number(t.amount) || 0)) tags += '<span class="tag tag-gray">청소싹싹 240만 원 제외 반영</span>';
+    } else if (t.csAuto) {
+      tags += '<span class="tag tag-gray">청소싹싹 240만 출금</span>';
+    }
     if (eff) tags += '<span class="tag tag-gray">합계 제외</span>';
     return `<div class="tx-row${eff ? ' is-excluded' : ''}" role="button" tabindex="0" data-id="${esc(t.id)}">
       <div class="tx-main">
@@ -3849,7 +3964,7 @@ function asc(a, b) { return a - b; }
         }))), cats.length + '분류');
       }
       html += dtSec('수입 내역', dtTxBlock(list, dup, '이 달 수입 내역이 없어요.'), list.length + '건');
-      html += dtNote('합계 제외로 표시한 내역은 위 금액에서 빠져요. 청소싹싹 입금은 2,400,000원을 뺀 나머지만 사업수입으로 잡혀 있어요. 이번 달 가용 금액은 지난달 입금분으로 계산하고, 이 달 입금분은 다음 달 가용 금액의 기준이 돼요.');
+      html += dtNote('합계 제외로 표시한 내역은 위 금액에서 빠져요. 청소싹싹 사업 입금은 사이클마다 2,400,000원을 뺀 나머지만 수입으로 잡혀 있어요. 이번 달 가용 금액은 지난달 입금분으로 계산하고, 이 달 입금분은 다음 달 가용 금액의 기준이 돼요.');
       html += dtActions([{ label: '내역 탭에서 수입만 보기', cls: 'btn-primary', act: dtAct(() => detailGo('list', { type: '수입' })) }, { label: '이번 달 가용 금액 계산', act: dtAct(() => dHomeAvail(ymKey(), true)) }]);
       return html;
     }, keep);
@@ -4504,40 +4619,69 @@ function asc(a, b) { return a - b; }
     const m = ym || ymKey();
     openDetail('청소싹싹 240만 원 제외', () => {
       const all = getTx();
-      const hits = all.filter(t => /청소싹싹/.test(String(t.content || '')) || String(t.sub || '') === '청소싹싹');
-      const monthHits = hits.filter(t => (t.date || '').startsWith(m));
-      const rows = hits.slice(0, 60).map(t => {
-        const orig = Math.abs(Number(t.signed !== undefined ? t.signed : t.amount) || 0);
+      const cycles = csCycleList(all);
+      const monthCycles = cycles.filter(cy => cy.items.some(t => (t.date || '').startsWith(m)));
+      const src = cycles.reduce((a, cy) => a.concat(cy.items), []);
+      const moves = all.filter(csIsTransfer).sort(csByTime).reverse();
+      const atms = all.filter(csIsAtmOut).sort(csByTime).reverse();
+      const grossSum = cycles.reduce((s, cy) => s + cy.gross, 0);
+      const cutSum = cycles.reduce((s, cy) => s + cy.cut, 0);
+      const netSum = cycles.reduce((s, cy) => s + cy.net, 0);
+
+      let html = dtHero('청소싹싹 수입 반영액', fmt(netSum),
+        '원 입금 ' + fmt(grossSum) + ' − 제외 ' + fmt(cutSum) + ' · ' + cycles.length + '사이클', 'green');
+      if (cycles.length) {
+        html += dtSec('규칙', dtCalc([
+          { k: '청소싹싹 사업 입금 합계(원)', v: fmt(grossSum) },
+          { k: '2,400,000원 × ' + Math.round(cutSum / CS_UNIT) + ' 제외', v: '− ' + fmt(cutSum) },
+          { k: '수입으로 잡힌 금액', v: fmt(netSum), cls: 'total' }
+        ]));
+        html += dtSec('사이클별', dtRows(cycles.slice().reverse().map(cy => {
+          const first = cy.items[0], last = cy.items[cy.items.length - 1];
+          const range = first === last ? fmtDateShort(first.date) : fmtDateShort(first.date) + '~' + fmtDateShort(last.date);
+          return dtRow({
+            name: monthLabelKo((first.date || '').slice(0, 7)) + ' · ' + range + ' 입금',
+            sub: '원 입금 ' + fmt(cy.gross) + ' − 제외 ' + fmt(cy.cut) + ' · ' + cy.items.length + '건',
+            val: fmt(cy.net), valCls: cy.net > 0 ? 'pos' : ''
+          });
+        })), cycles.length + '사이클');
+      }
+      if (monthCycles.length) {
+        const mg = monthCycles.reduce((s, cy) => s + cy.gross, 0);
+        const mc = monthCycles.reduce((s, cy) => s + cy.cut, 0);
+        const mn = monthCycles.reduce((s, cy) => s + cy.net, 0);
+        html += dtSec(monthLabelKo(m) + ' 청소싹싹', dtCalc([
+          { k: '원 입금', v: fmt(mg) },
+          { k: '제외', v: '− ' + fmt(mc) },
+          { k: '이번 달 수입 반영', v: fmt(mn), cls: 'total' }
+        ]));
+      }
+      const srcRows = src.slice().sort(csByTime).reverse().slice(0, 80).map(t => {
+        const orig = csRawAmount(t);
         const net = Math.abs(Number(t.amount) || 0);
         const cut = Math.max(0, orig - net);
         return dtRow({
           name: fmtDateShort(t.date) + ' · ' + (t.content || '청소싹싹'),
-          sub: orig !== net ? '원 입금 ' + fmt(orig) + ' − 제외 ' + fmt(cut) : '제외 없음(240만 원 미만)',
+          sub: cut ? '원 입금 ' + fmt(orig) + ' − 제외 ' + fmt(cut) : '제외 없음(240만 원 미만)',
           val: fmt(net), valCls: 'pos'
         });
       });
-      const origSum = hits.reduce((s, t) => s + Math.abs(Number(t.signed !== undefined ? t.signed : t.amount) || 0), 0);
-      const netSum = hits.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
-      const cutSum = Math.max(0, origSum - netSum);
-      let html = dtHero('청소싹싹 수입 반영액', fmt(netSum),
-        '입금 ' + fmt(origSum) + ' − 제외 ' + fmt(cutSum) + ' · 이번 달 ' + monthHits.length + '건', 'green');
-      html += dtSec('규칙', dtCalc([
-        { k: '청소싹싹 입금(원)', v: fmt(origSum) },
-        { k: '2,400,000원 제외', v: '− ' + fmt(cutSum) },
-        { k: '수입으로 잡힌 금액', v: fmt(netSum), cls: 'total' }
-      ]));
-      if (monthHits.length) {
-        const mo = monthHits.reduce((s, t) => s + Math.abs(Number(t.signed !== undefined ? t.signed : t.amount) || 0), 0);
-        const mn = monthHits.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
-        html += dtSec(monthLabelKo(m) + ' 청소싹싹', dtCalc([
-          { k: '원 입금', v: fmt(mo) },
-          { k: '제외', v: '− ' + fmt(mo - mn) },
-          { k: '이번 달 수입 반영', v: fmt(mn), cls: 'total' }
-        ]));
+      html += dtSec('청소싹싹 사업 입금 (수입 반영)', srcRows.length ? dtRows(srcRows) : dtEmpty('청소싹싹 사업 입금 내역이 없어요.'), src.length + '건');
+      if (moves.length) {
+        html += dtSec('통장 간 이체 (수입 아님)', dtRows(moves.slice(0, 80).map(t => dtRow({
+          name: fmtDateShort(t.date) + ' · ' + (t.content || '청소싹싹'),
+          sub: '나머지 금액을 사업자 통장에서 메인 통장으로 옮기는 이체 · 수입으로 잡지 않음',
+          val: fmt(csRawAmount(t))
+        }))), moves.length + '건');
       }
-      html += dtSec('청소싹싹 입금 내역', rows.length ? dtRows(rows) : dtEmpty('청소싹싹 입금 내역이 없어요.'), hits.length + '건');
-      html += dtNote('청소싹싹 돈은 2,400,000원을 “없는 돈”으로 보고, 그걸 뺀 나머지만 사업수입으로 잡아요. 파일을 불러올 때 자동 적용되고, 이미 불러온 내역도 그때 계산된 값으로 저장돼 있어요.'
-        + (cutSum === 0 ? ' 2,400,000원 이상 입금에서만 240만 원을 빼기 때문에, 이 기기에 있는 내역에서는 뺀 금액이 0원이에요.' : ''));
+      if (atms.length) {
+        html += dtSec('240만 원 출금 (지출 아님)', dtRows(atms.slice(0, 80).map(t => dtRow({
+          name: fmtDateShort(t.date) + ' · ' + (t.content || 'ATM출금'),
+          sub: '없는 돈 빼기 · 합계 제외',
+          val: fmt(Math.abs(Number(t.amount) || 0))
+        }))), atms.length + '건');
+      }
+      html += dtNote('청소싹싹 사업 입금은 사이클(가까운 날짜의 입금 묶음)마다 2,400,000원을 “없는 돈”으로 보고, 그걸 뺀 나머지만 사업수입으로 잡아요. ‘청소싹싹’ 이름의 통장 간 이체는 그 나머지를 옮기는 것이라 수입이 아니고, 사업자 통장의 ATM 출금(240만 원)도 없는 돈이라 지출로 잡지 않아요. 새 파일을 불러올 때와 앱을 열 때마다 이미 저장된 내역에도 자동으로 다시 적용돼요.');
       return html;
     });
   }
@@ -4728,6 +4872,16 @@ function asc(a, b) { return a - b; }
       } else {
         dn.classList.add('hidden');
       }
+      const rn = $('#txRuleNote');
+      if (t.csRule === 'v9' && csIsSource(t) && csRawAmount(t) !== Math.abs(Number(t.amount) || 0)) {
+        rn.classList.remove('hidden');
+        rn.textContent = '청소싹싹 240만 원 제외 규칙이 반영된 입금이에요. 원 입금 ' + fmt(csRawAmount(t)) + ' 중 ' + fmt(csRawAmount(t) - Math.abs(Number(t.amount) || 0)) + '을 뺀 나머지만 수입으로 잡았어요.';
+      } else if (t.csAuto) {
+        rn.classList.remove('hidden');
+        rn.textContent = '청소싹싹 240만 원은 없는 돈이라 이 ATM 출금은 지출 합계에서 빠져 있어요. 합계에 넣으려면 아래 “합계에서 제외”를 끄고 저장하세요.';
+      } else {
+        rn.classList.add('hidden');
+      }
     } else {
       $('#txSheetTitle').textContent = '내역 추가';
       setTxSheetType('지출');
@@ -4736,6 +4890,7 @@ function asc(a, b) { return a - b; }
       $('#txExcludeRow').classList.add('hidden');
       $('#txDupNote').classList.add('hidden');
       $('#txExcluded').checked = false;
+      $('#txRuleNote').classList.add('hidden');
       sheetFix = 'auto';
       sheetFixAuto = 'once';
       updateTxFixUI();
@@ -4798,10 +4953,12 @@ function asc(a, b) { return a - b; }
       if ($('#txExcluded').checked) {
         item.excluded = true;
         item.dupKeep = false;
+        if (item.csAuto) delete item.csKeep;
       } else {
         delete item.excluded;
         if (dup.autoIds.has(item.id)) item.dupKeep = true;
         else delete item.dupKeep;
+        if (item.csAuto) item.csKeep = true;
       }
     } else {
       const id = `tx_m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -6184,6 +6341,9 @@ function asc(a, b) { return a - b; }
     baseTx = window.BANKSALAD_BASE_TX;
     baseIds = new Set(baseTx.map(x => x.id));
   }
+
+  /* 이미 저장돼 있는 내역에도 청소싹싹 규칙을 다시 적용한다 (새 파일을 올리지 않아도 반영) */
+  applyCheongssoRule();
 
   renderAll();
 
