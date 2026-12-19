@@ -819,7 +819,7 @@
 
   /* ---------- Monthly carousel (이번 달 / 다음 달) ---------- */
   .carousel { position: relative; }
-  .carousel-viewport { overflow: hidden; border-radius: 24px; touch-action: pan-y; cursor: grab; }
+  .carousel-viewport { overflow: hidden; border-radius: 24px; touch-action: pan-y; cursor: grab; transition: height 0.36s cubic-bezier(0.22, 0.61, 0.36, 1); }
   .carousel-viewport:active { cursor: grabbing; }
   .carousel-track {
     display: flex; width: 200%; align-items: flex-start;
@@ -3655,6 +3655,10 @@ function asc(a, b) { return a - b; }
     $('#homeRecent').innerHTML = recent.length
       ? recent.map(t => txRowHtml(t, dup, false)).join('')
       : '<div class="empty">이번 달 내역이 없어요.<br>뱅크샐러드 파일을 불러오거나 ＋ 내역 추가로 시작해 보세요.</div>';
+
+    /* v12 · 내용이 바뀌면 카드 높이가 달라지므로 캐러셀 높이를 다시 맞춘다 */
+    if (typeof monthCarousel !== 'undefined' && monthCarousel) monthCarousel.refresh();
+    if (typeof cashCarousel !== 'undefined' && cashCarousel) cashCarousel.refresh();
   }
 
   /* =====================================================
@@ -6745,6 +6749,13 @@ function asc(a, b) { return a - b; }
     slides.forEach(s => { s.style.flex = `0 0 ${100 / n}%`; s.style.width = `${100 / n}%`; s.style.maxWidth = `${100 / n}%`; });
     tr.style.width = `${n * 100}%`;
     let idx = 0;
+    /* v12 · 캐러셀 상자 높이를 지금 보이는 카드 높이에 맞춘다 (짧은 카드 아래 빈 공간 방지) */
+    function applyHeight() {
+      const cur = slides[idx];
+      const card = cur && cur.firstElementChild ? cur.firstElementChild : cur;
+      const h = card ? Math.round(card.getBoundingClientRect().height) : 0;
+      if (h > 0) vp.style.height = h + 'px';
+    }
     function go(i) {
       idx = ((i % n) + n) % n;
       tr.classList.remove('dragging');
@@ -6755,6 +6766,7 @@ function asc(a, b) { return a - b; }
         d.classList.toggle('active', on);
         d.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+      applyHeight();
     }
     if (prevBtn) prevBtn.addEventListener('click', () => go(idx - 1));
     if (nextBtn) nextBtn.addEventListener('click', () => go(idx + 1));
@@ -6817,9 +6829,9 @@ function asc(a, b) { return a - b; }
       if (si !== -1 && si !== idx) go(si);
     });
     go(initial || 0);
-    return { go, current: () => idx };
+    return { go, current: () => idx, refresh: applyHeight };
   }
-  createCarousel('#monthCarousel', 0);
+  const monthCarousel = createCarousel('#monthCarousel', 0);
   /* v12 · 메인 통장 카드는 가운데 ‘이번 달’에서 시작한다 */
   const cashCarousel = createCarousel('#cashCarousel', 1);
 
