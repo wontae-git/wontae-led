@@ -998,6 +998,34 @@
   .fx-edit-btn:active { background: var(--blue-bg); color: var(--blue-dark); }
   .fx-empty { text-align: center; padding: 16px 8px; color: var(--muted); font-size: 12.5px; }
 
+  /* ---------- v13 · 고정지출 만기 게이지 (endDate가 있는 모든 항목에 공통 적용) ---------- */
+  .fx-term { margin-top: 6px; }
+  .fx-term-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .fx-term-badge { flex: 0 0 auto; font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 999px; background: var(--blue-bg); color: var(--blue-dark); white-space: nowrap; }
+  .fx-term-txt { font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fx-term-bar { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 5px; }
+  .fx-term-bar > i { display: block; height: 100%; border-radius: 999px; background: var(--blue); transition: width 0.45s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .fx-term.soon .fx-term-badge { background: var(--amber-bg); color: var(--amber); }
+  .fx-term.soon .fx-term-bar > i { background: #F59E0B; }
+  .fx-term.urgent .fx-term-badge { background: var(--red-bg); color: var(--red); }
+  .fx-term.urgent .fx-term-bar > i { background: var(--red); }
+  .fx-term.expired .fx-term-badge { background: var(--green-bg); color: var(--green); }
+  .fx-term.expired .fx-term-bar > i { background: var(--green); }
+  .fx-td { padding: 11px 12px; border-radius: 14px; background: var(--surface-2); }
+  .fx-td-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .fx-td-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--blue-bg); color: var(--blue-dark); }
+  .fx-td-pct { font-size: 14px; font-weight: 800; }
+  .fx-td .fx-term-bar.big { height: 8px; margin-top: 8px; }
+  .fx-td-scale { display: flex; justify-content: space-between; gap: 6px; margin-top: 5px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .fx-td-sub { margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-2); line-height: 1.45; word-break: keep-all; }
+  .fx-td.soon .fx-td-badge { background: var(--amber-bg); color: var(--amber); }
+  .fx-td.soon .fx-term-bar > i { background: #F59E0B; }
+  .fx-td.urgent .fx-td-badge { background: var(--red-bg); color: var(--red); }
+  .fx-td.urgent .fx-term-bar > i { background: var(--red); }
+  .fx-td.expired .fx-td-badge { background: var(--green-bg); color: var(--green); }
+  .fx-td.expired .fx-term-bar > i { background: var(--green); }
+  .fx-term-kv { margin-top: 10px; }
+
   /* ---------- Tx sheet: fixed/one-time picker ---------- */
   .fix-pick { margin-top: 14px; padding: 12px 14px 10px; border-radius: 14px; background: var(--surface-2); }
   .fix-pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -1905,6 +1933,23 @@
         <input id="fxMethod" placeholder="예: 현대카드M / 직장인우대통장" autocomplete="off">
       </div>
     </div>
+    <div class="section-label" style="margin-top:18px;">만기 설정 <span class="section-hint">선택 · 비워 두면 게이지를 숨겨요</span></div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="fxStartDate">시작일</label>
+        <input id="fxStartDate" type="date">
+      </div>
+      <div class="field">
+        <label for="fxEndDate">최종 납입일</label>
+        <input id="fxEndDate" type="date">
+      </div>
+      <div class="field full">
+        <label for="fxTotalCount">총 회차 <span class="label-hint">선택 · 월 1회 기준</span></label>
+        <input id="fxTotalCount" class="num" type="text" inputmode="numeric" maxlength="3" placeholder="예: 24 (비우면 기간 기준)" autocomplete="off">
+      </div>
+    </div>
+    <p class="fx-hint" style="margin-top:8px;">최종 납입일을 넣으면 카드와 상세에 남은 기한 게이지(D-day·남은 개월/회차)가 표시돼요. 시작일을 넣으면 경과 비율, 총 회차를 넣으면 회차 기준으로 진행률을 계산해요.</p>
+    <button type="button" class="link-btn hidden" id="fxTermClear" style="margin-top:8px;">만기 설정 비우기</button>
     <div class="sheet-actions">
       <button type="button" id="fxDeleteBtn" class="btn-danger hidden">삭제</button>
       <button type="submit" class="btn-primary" id="fxSaveBtn">저장</button>
@@ -2229,6 +2274,137 @@ function asc(a, b) { return a - b; }
   }
   function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
 
+  /* =====================================================
+     v13 · 고정지출 만기 게이지 — 범용 계산
+     고정지출 항목에 endDate(최종 납입일)가 있기만 하면 누구나·어떤 항목이든
+     같은 방식으로 게이지가 계산되고 표시된다.
+       · totalCount(총 회차)가 있으면: 최종 납입일에서 (총 회차-1)개월 거슬러 첫 회차를 잡아
+         오늘까지 지난 회차 / 총 회차로 진행률과 남은 회차를 계산
+       · totalCount가 없고 startDate가 있으면: 시작일~최종 납입일 경과 비율
+       · startDate도 없으면: 최종 납입일 전 12개월을 한 주기로 본 남은 기간 기준
+     ===================================================== */
+  function validYmd(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
+    if (!m) return '';
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+    return `${m[1]}-${m[2]}-${m[3]}`;
+  }
+  function ymdToUtc(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function addMonthsClamped(ymd, delta) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return '';
+    const total = (+m[1]) * 12 + (+m[2] - 1) + delta;
+    const ny = Math.floor(total / 12), nm = total % 12 + 1;
+    return `${ny}-${pad2(nm)}-${pad2(Math.min(+m[3], daysInMonth(ny, nm)))}`;
+  }
+  function monthsFloorBetween(fromYmd, toYmd) {
+    const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fromYmd || ''));
+    const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(toYmd || ''));
+    if (!a || !b) return 0;
+    let m = (+b[1] - +a[1]) * 12 + (+b[2] - +a[2]);
+    if (+b[3] < +a[3]) m -= 1;
+    return m;
+  }
+  function fxTermInfo(f, todayArg) {
+    const end = validYmd(f && f.endDate);
+    if (!end) return null;
+    const start = validYmd(f && f.startDate);
+    const today = validYmd(todayArg) || validYmd(todayStr()) || todayStr();
+    const endMs = ymdToUtc(end), todayMs = ymdToUtc(today);
+    const daysLeft = Math.round((endMs - todayMs) / 86400000);
+    const expired = daysLeft < 0;
+    const soon = !expired && daysLeft <= 30;
+    const urgent = !expired && daysLeft <= 7;
+    const tcRaw = (f && f.totalCount !== null && f.totalCount !== undefined && f.totalCount !== '') ? Math.round(Number(f.totalCount)) : NaN;
+    const totalCount = Number.isFinite(tcRaw) && tcRaw >= 1 && tcRaw <= 999 ? tcRaw : null;
+    let basis = '', pct = 0, paidCount = null, remainCount = null;
+    if (totalCount) {
+      let paid = 0;
+      for (let i = 0; i < totalCount; i++) {
+        if (addMonthsClamped(end, -i) <= today) paid++;
+      }
+      paidCount = expired ? totalCount : Math.min(totalCount, paid);
+      remainCount = Math.max(0, totalCount - paidCount);
+      pct = Math.round((paidCount / totalCount) * 1000) / 10;
+      basis = 'count';
+    } else if (start) {
+      const startMs = ymdToUtc(start), span = Math.max(1, endMs - startMs);
+      const elapsed = Math.max(0, Math.min(span, todayMs - startMs));
+      pct = expired ? 100 : Math.round((elapsed / span) * 100);
+      basis = 'date';
+    } else {
+      const windowMs = 365 * 86400000;
+      const elapsed = Math.max(0, Math.min(windowMs, todayMs - (endMs - windowMs)));
+      pct = expired ? 100 : Math.round((elapsed / windowMs) * 100);
+      basis = 'days12';
+    }
+    const remainMonths = expired ? 0 : Math.max(0, monthsFloorBetween(today, end));
+    return {
+      start, end, today, daysLeft, expired, soon, urgent, basis, pct,
+      totalCount, paidCount, remainCount, remainMonths,
+      pctText: basis === 'count' ? (Math.round(pct * 10) / 10).toFixed(1) + '%' : pct + '%'
+    };
+  }
+  function fxTermRemainText(t) {
+    if (t.expired) return '만기 완료';
+    if (t.basis === 'count') return t.remainCount > 0 ? `남은 ${t.remainCount}회` : '회차 진행 완료';
+    if (t.remainMonths >= 1) return `남은 ${t.remainMonths}개월`;
+    return t.daysLeft === 0 ? '오늘 만기' : '이달 내 만기';
+  }
+  function fxTermBadgeText(t) {
+    if (t.expired) return '만기 완료';
+    if (t.daysLeft === 0) return 'D-Day';
+    return (t.soon ? '만기 임박 ' : 'D-') + (t.soon ? 'D-' : '') + t.daysLeft + '일';
+  }
+  function fxTermClass(t) {
+    return t.expired ? 'expired' : (t.urgent ? 'urgent' : (t.soon ? 'soon' : ''));
+  }
+  function fxTermCardHtml(f, today) {
+    const t = fxTermInfo(f, today);
+    if (!t) return '';
+    const cls = fxTermClass(t);
+    const sub = t.expired ? ('최종 납입일 ' + t.end) : (fxTermRemainText(t) + ' · 최종 ' + t.end);
+    return '<div class="fx-term' + (cls ? ' ' + cls : '') + '">'
+      + '<div class="fx-term-line"><span class="fx-term-badge">' + esc(fxTermBadgeText(t)) + '</span>'
+      + '<span class="fx-term-txt">' + esc(sub) + '</span></div>'
+      + '<div class="fx-term-bar"><i style="width:' + t.pct + '%"></i></div>'
+      + '</div>';
+  }
+  function fxTermDetailHtml(f, today) {
+    const t = fxTermInfo(f, today);
+    if (!t) return '';
+    const cls = fxTermClass(t);
+    let remainLine;
+    if (t.expired) remainLine = `만기 완료 · ${Math.abs(t.daysLeft)}일 지남`;
+    else if (t.daysLeft === 0) remainLine = 'D-Day · 오늘이 최종 납입일';
+    else remainLine = `D-${t.daysLeft}일 · ${fxTermRemainText(t)}`;
+    let basisLine;
+    if (t.basis === 'count') basisLine = `${t.paidCount}/${t.totalCount}회 진행 (${t.pctText}) · 회차 기준`;
+    else if (t.basis === 'date') basisLine = `${t.pct}% · 시작일~최종 납입일 경과 비율`;
+    else basisLine = `${t.pct}% · 최종 납입일 전 12개월 기준`;
+    const gauge = '<div class="fx-td' + (cls ? ' ' + cls : '') + '">'
+      + '<div class="fx-td-head"><span class="fx-td-badge">' + esc(fxTermBadgeText(t)) + '</span>'
+      + '<span class="fx-td-pct num">' + esc(t.pctText) + '</span></div>'
+      + '<div class="fx-term-bar big"><i style="width:' + t.pct + '%"></i></div>'
+      + '<div class="fx-td-scale"><span>' + esc(t.start || '시작일 미입력') + '</span><span>오늘 ' + esc(t.today) + '</span><span>' + esc(t.end) + '</span></div>'
+      + '<div class="fx-td-sub">' + esc(fxTermRemainText(t) + ' · ' + basisLine) + '</div>'
+      + '</div>';
+    const kv = [
+      ['시작일', t.start ? t.start : '미입력'],
+      ['최종 납입일', t.end],
+      ['남은 기한', remainLine]
+    ];
+    if (t.totalCount) kv.push(['총 회차', t.totalCount + '회']);
+    kv.push(['진행률', basisLine]);
+    return dtSec('만기 진행', gauge + '<div class="fx-term-kv">' + dtKv(kv) + '</div>');
+  }
+
   let toastTimer = null;
   function showToast(msg) {
     const t = $('#toast');
@@ -2242,15 +2418,17 @@ function asc(a, b) { return a - b; }
      State & storage
      ===================================================== */
   const CFG_KEY = 'ledger_cfg_v2';
-  const FIXED_VERSION = 3;
-  /* 매달 나가는 고정지출 기본 목록 (금액·결제일 기준, 실제 통장 잔액·거래내역은 들어 있지 않음) */
+  const FIXED_VERSION = 4;
+  /* 매달 나가는 고정지출 기본 목록 (금액·결제일 기준, 실제 통장 잔액·거래내역은 들어 있지 않음)
+     만기 정보는 모두 선택값이다 — startDate(시작일), endDate(최종 납입일), totalCount(총 회차, 월 1회 기준).
+     endDate가 있는 항목은 이름과 관계없이 누구나 카드·상세에서 만기 게이지를 보고 직접 고치거나 지울 수 있다. */
   const DEFAULT_FIXED = () => [
-    { id: 'f_rent', name: '월세', amount: 300000, day: 1, payType: 'cash', method: '계좌이체' },
-    { id: 'f_maint', name: '관리비', amount: 70000, day: 1, payType: 'cash', method: '자동이체' },
-    { id: 'f_interest', name: '엄마 이자', amount: 50000, day: 1, payType: 'cash', method: '카뱅 계좌이체' },
+    { id: 'f_rent', name: '월세', amount: 300000, day: 1, payType: 'cash', method: '계좌이체', startDate: '2026-12-01' },
+    { id: 'f_maint', name: '관리비', amount: 70000, day: 1, payType: 'cash', method: '자동이체', startDate: '2026-12-01' },
+    { id: 'f_interest', name: '엄마 이자', amount: 50000, day: 1, payType: 'cash', method: '카뱅 계좌이체', startDate: '2026-12-01' },
     { id: 'f_grok', name: '그록 사용료', amount: 48000, day: 1, payType: 'card', method: '현대카드M' },
     { id: 'f_wow', name: '쿠팡 와우 멤버십', amount: 7890, day: 7, payType: 'card', method: '쿠팡 와우 카드' },
-    { id: 'f_loan', name: '소상공인 대출 상환', amount: 442881, day: 9, payType: 'cash', method: '직장인우대통장' },
+    { id: 'f_loan', name: '소상공인 대출 상환', amount: 442881, day: 9, payType: 'cash', method: '직장인우대통장', startDate: '2023-02-09', endDate: '2028-02-08', totalCount: 48 },
     { id: 'f_ace', name: '에이스 보험', amount: 33110, day: 14, payType: 'card', method: '스페셜 롯데카드' },
     { id: 'f_hb', name: '하이젠버그 뉴스 구독', amount: 9900, day: 15, payType: 'card', method: '현대카드M' },
     { id: 'f_samsung', name: '삼성 보험', amount: 203360, day: 15, payType: 'cash', method: '직장인우대통장' },
@@ -2258,12 +2436,12 @@ function asc(a, b) { return a - b; }
     { id: 'f_fire', name: '삼성화재 운전자보험', amount: 23500, day: 15, payType: 'cash', method: '직장인우대통장' },
     { id: 'f_samsamo', name: '삼사모', amount: 100000, day: 15, payType: 'cash', method: '직장인우대통장' },
     { id: 'f_phoneins', name: '카카오페이 손보 폰 보험료', amount: 5100, day: 15, payType: 'card', method: '카카오페이' },
-    { id: 'f_dbcar', name: 'DB손해보험 (자동차)', amount: 110676, day: 18, payType: 'card', method: '스페셜 롯데카드' },
-    { id: 'f_kt', name: 'KT 통신요금', amount: 28550, day: 19, payType: 'cash', method: '자동이체' },
+    { id: 'f_dbcar', name: 'DB손해보험 (자동차)', amount: 110676, day: 18, payType: 'card', method: '스페셜 롯데카드', startDate: '2026-08-18', endDate: '2027-08-18' },
+    { id: 'f_kt', name: 'KT 통신요금', amount: 28550, day: 19, payType: 'cash', method: '자동이체', startDate: '2026-12-01' },
     { id: 'f_naver', name: '네이버플러스 멤버십', amount: 4900, day: 22, payType: 'card', method: '네이버페이' },
     { id: 'f_pension', name: '국민연금', amount: 173330, day: 23, payType: 'cash', method: '자동이체' },
     { id: 'f_db', name: 'DB손보 (계좌이체)', amount: 71700, day: 23, payType: 'cash', method: '직장인우대통장' },
-    { id: 'f_phone', name: '휴대폰 할부', amount: 72641, day: 28, payType: 'card', method: '쿠팡 와우 카드' }
+    { id: 'f_phone', name: '휴대폰 할부', amount: 72641, day: 28, payType: 'card', method: '쿠팡 와우 카드', startDate: '2026-02-28', endDate: '2028-01-28', totalCount: 24 }
   ];
   const DEFAULT_FIXED_BY_ID = {};
   (function () { for (const f of DEFAULT_FIXED()) DEFAULT_FIXED_BY_ID[f.id] = f; })();
@@ -2279,20 +2457,42 @@ function asc(a, b) { return a - b; }
       const method = String((f && f.method) || def.method || '');
       let payType = (f && (f.payType === 'card' || f.payType === 'cash')) ? f.payType : '';
       if (!payType) payType = def.payType || (method && isCardMethod(method) ? 'card' : 'cash');
-      return {
+      const tcNum = (f && f.totalCount !== null && f.totalCount !== undefined && f.totalCount !== '') ? Math.round(Number(f.totalCount)) : NaN;
+      const out = {
         id,
         name: String((f && f.name) || ''),
         amount: Math.max(0, Math.round(Number(f && f.amount) || 0)),
         day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null,
         payType,
-        method
+        method,
+        /* 만기 정보 — 모두 선택값(비어 있으면 게이지 없음) */
+        startDate: validYmd(f && f.startDate),
+        endDate: validYmd(f && f.endDate),
+        totalCount: (Number.isFinite(tcNum) && tcNum >= 1 && tcNum <= 999) ? tcNum : null
       };
+      if (f && f.termEdited === true) out.termEdited = true;
+      return out;
     });
+    /* 기본 고정지출의 만기값을 기존 저장분에 한 번만 채워 준다.
+       사용자가 만기 정보를 직접 고친 항목(termEdited)이나 이미 값이 있는 항목은 건드리지 않는다. */
+    const mergeDefaultTerm = f => {
+      if (f.termEdited) return f;
+      const def = DEFAULT_FIXED_BY_ID[f.id];
+      if (!def) return f;
+      return {
+        ...f,
+        startDate: f.startDate || validYmd(def.startDate),
+        endDate: f.endDate || validYmd(def.endDate),
+        totalCount: f.totalCount != null ? f.totalCount : (def.totalCount != null ? def.totalCount : null)
+      };
+    };
     const isLegacyDefault = Array.isArray(c.fixedCosts) && c.fixedCosts.length === 2 &&
       c.fixedCosts.some(f => f && f.id === 'f_rent') && c.fixedCosts.some(f => f && f.id === 'f_interest');
     let fixedCosts, migrated = false;
     if (c.fixedVersion !== FIXED_VERSION) {
-      fixedCosts = (!Array.isArray(c.fixedCosts) || isLegacyDefault) ? DEFAULT_FIXED() : normFixed(c.fixedCosts);
+      fixedCosts = (!Array.isArray(c.fixedCosts) || isLegacyDefault)
+        ? normFixed(DEFAULT_FIXED())
+        : normFixed(c.fixedCosts).map(mergeDefaultTerm);
       migrated = true;
     } else {
       fixedCosts = normFixed(c.fixedCosts);
@@ -4035,6 +4235,7 @@ function asc(a, b) { return a - b; }
       <div class="fx-info" data-fx-detail="${esc(f.id)}" role="button" tabindex="0">
         <div class="fx-name-line"><span class="fx-name">${esc(f.name || '이름 없는 항목')}</span><span class="fx-status ${done ? 'done' : 'due'}">${done ? '완료' : '예정'}</span></div>
         <div class="fx-meta">${dayTxt} · ${esc(method)} · ${isCard ? '카드' : '현금·계좌'}</div>
+        ${fxTermCardHtml(f)}
       </div>
       <div class="fx-amt num">${fmt(f.amount)}</div>
       <button type="button" class="fx-edit-btn" data-fx-edit="${esc(f.id)}" aria-label="${esc(f.name)} 수정">✎</button>
@@ -5170,6 +5371,8 @@ function asc(a, b) { return a - b; }
       const matched = dtFixedMatch(f, ym);
       let html = dtHero(f.name || '고정지출', fmt(f.amount),
         dtFixedLabel(f) + ' · ' + whenLbl + (done ? ' 완료' : ' 예정'), done ? 'green' : 'amber');
+      /* v13 · 최종 납입일(endDate)이 있는 항목이면 무엇이든 만기 진행 게이지를 펼쳐 보여 준다 */
+      html += fxTermDetailHtml(f);
       html += dtSec('항목 정보', dtKv([
         ['결제일', f.day ? '매월 ' + f.day + '일' : '매월'],
         ['결제 구분', isCard ? '💳 카드' : '🏦 현금·계좌'],
@@ -5187,7 +5390,7 @@ function asc(a, b) { return a - b; }
           label: done ? whenLbl + ' 예정으로 되돌리기' : whenLbl + ' 완료로 체크',
           act: dtAct(() => { setFixedDone(ym, f.id, !done); renderAll(); dFixedItem(f.id, true, ym); showToast(done ? '예정으로 되돌렸어요' : '완료로 표시했어요'); })
         },
-        { label: '금액·결제일 수정', cls: 'btn-primary', act: dtAct(() => openFxSheet('edit', f.id)) }
+        { label: '금액·결제일·만기 수정', cls: 'btn-primary', act: dtAct(() => openFxSheet('edit', f.id)) }
       ]);
       return html;
     }, keep);
@@ -5743,7 +5946,7 @@ function asc(a, b) { return a - b; }
       allowBalance: cfg.allowBalance,
       allowDate: cfg.allowDate,
       accounts: (cfg.accounts || []).slice(),
-      fixedCosts: cfg.fixedCosts.map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day, payType: f.payType, method: f.method || '' }))
+      fixedCosts: cfg.fixedCosts.map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day, payType: f.payType, method: f.method || '', startDate: f.startDate || '', endDate: f.endDate || '', totalCount: f.totalCount != null ? f.totalCount : null, termEdited: f.termEdited === true }))
     };
     renderCashSheet();
     openSheet('cash');
@@ -5935,7 +6138,7 @@ function asc(a, b) { return a - b; }
   });
   $('#cashAddFixed').addEventListener('click', () => {
     if (!cashDraft) return;
-    cashDraft.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: '', amount: 0, day: null, payType: 'card', method: '' });
+    cashDraft.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: '', amount: 0, day: null, payType: 'card', method: '', startDate: '', endDate: '', totalCount: null });
     renderCashFixed();
     updateCashPreview();
     const rows = $$('#cashFixedList .fixed-name');
@@ -5943,7 +6146,7 @@ function asc(a, b) { return a - b; }
   });
   $('#cashResetFixed').addEventListener('click', () => {
     if (!cashDraft) return;
-    cashDraft.fixedCosts = DEFAULT_FIXED().map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day, payType: f.payType, method: f.method }));
+    cashDraft.fixedCosts = DEFAULT_FIXED().map(f => ({ id: f.id, name: f.name, amount: f.amount, day: f.day, payType: f.payType, method: f.method, startDate: f.startDate || '', endDate: f.endDate || '', totalCount: f.totalCount != null ? f.totalCount : null, termEdited: false }));
     renderCashFixed();
     updateCashPreview();
     showToast('기본 고정지출 목록으로 되돌렸어요 · 저장을 눌러 반영하세요');
@@ -5962,14 +6165,19 @@ function asc(a, b) { return a - b; }
     cfg.fixedCosts = d.fixedCosts
       .map(f => {
         const dayNum = Math.round(Number(f.day));
-        return {
+        const out = {
           id: f.id,
           name: String(f.name || '').trim(),
           amount: Math.max(0, Math.round(Number(f.amount) || 0)),
           day: (dayNum >= 1 && dayNum <= 31) ? dayNum : null,
           payType: f.payType === 'cash' ? 'cash' : 'card',
-          method: String(f.method || '').trim()
+          method: String(f.method || '').trim(),
+          startDate: validYmd(f.startDate),
+          endDate: validYmd(f.endDate),
+          totalCount: (f.totalCount != null && Math.round(Number(f.totalCount)) >= 1 && Math.round(Number(f.totalCount)) <= 999) ? Math.round(Number(f.totalCount)) : null
         };
+        if (f.termEdited === true) out.termEdited = true;
+        return out;
       })
       .filter(f => f.name || f.amount);
     saveCfg();
@@ -6059,6 +6267,12 @@ function asc(a, b) { return a - b; }
     b.textContent = fxDelArmed ? '한 번 더 누르면 삭제' : '삭제';
     b.classList.toggle('armed', fxDelArmed);
   }
+  function updateFxTermClearBtn() {
+    const btn = $('#fxTermClear');
+    if (!btn) return;
+    const any = !!($('#fxStartDate').value || $('#fxEndDate').value || $('#fxTotalCount').value);
+    btn.classList.toggle('hidden', !any);
+  }
   function openFxSheet(mode, id, defaultPay) {
     fxEditId = null;
     fxDelArmed = false;
@@ -6075,12 +6289,19 @@ function asc(a, b) { return a - b; }
       $('#fxAmount').value = f.amount ? Number(f.amount).toLocaleString('ko-KR') : '';
       $('#fxDay').value = f.day ? String(f.day) : '';
       $('#fxMethod').value = f.method || '';
+      $('#fxStartDate').value = validYmd(f.startDate);
+      $('#fxEndDate').value = validYmd(f.endDate);
+      $('#fxTotalCount').value = (f.totalCount != null) ? String(f.totalCount) : '';
       $('#fxDeleteBtn').classList.remove('hidden');
     } else {
       $('#fxSheetTitle').textContent = '고정지출 추가';
       fxPay = defaultPay === 'cash' ? 'cash' : 'card';
+      $('#fxStartDate').value = '';
+      $('#fxEndDate').value = '';
+      $('#fxTotalCount').value = '';
       $('#fxDeleteBtn').classList.add('hidden');
     }
+    updateFxTermClearBtn();
     $$('#fxPaySeg button').forEach(b => b.classList.toggle('active', b.dataset.pay === fxPay));
     openSheet('fx');
     if (mode === 'add') setTimeout(() => { try { $('#fxName').focus(); } catch (e) {} }, 260);
@@ -6098,6 +6319,19 @@ function asc(a, b) { return a - b; }
   $('#fxDay').addEventListener('input', e => {
     e.target.value = e.target.value.replace(/[^\d]/g, '').slice(0, 2);
   });
+  $('#fxTotalCount').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
+    updateFxTermClearBtn();
+  });
+  $('#fxStartDate').addEventListener('input', updateFxTermClearBtn);
+  $('#fxEndDate').addEventListener('input', updateFxTermClearBtn);
+  $('#fxTermClear').addEventListener('click', () => {
+    $('#fxStartDate').value = '';
+    $('#fxEndDate').value = '';
+    $('#fxTotalCount').value = '';
+    updateFxTermClearBtn();
+    showToast('만기 설정을 비웠어요 · 저장을 누르면 반영돼요');
+  });
   $('#fxForm').addEventListener('submit', e => {
     e.preventDefault();
     const name = $('#fxName').value.trim();
@@ -6105,16 +6339,29 @@ function asc(a, b) { return a - b; }
     const dayRaw = Number($('#fxDay').value);
     const day = (dayRaw >= 1 && dayRaw <= 31) ? dayRaw : null;
     const method = $('#fxMethod').value.trim();
+    const startDate = validYmd($('#fxStartDate').value);
+    const endDate = validYmd($('#fxEndDate').value);
+    const countRaw = String($('#fxTotalCount').value).replace(/[^\d]/g, '');
+    const totalCount = countRaw ? Number(countRaw) : null;
     if (!name) { showToast('항목명을 입력해 주세요'); $('#fxName').focus(); return; }
     if (!amount) { showToast('금액을 입력해 주세요'); $('#fxAmount').focus(); return; }
+    if (startDate && endDate && startDate > endDate) { showToast('시작일이 최종 납입일보다 늦어요'); $('#fxEndDate').focus(); return; }
+    if (countRaw && !(totalCount >= 1 && totalCount <= 999)) { showToast('총 회차는 1~999 사이로 입력해 주세요'); $('#fxTotalCount').focus(); return; }
     if (!cfg.fixedCosts) cfg.fixedCosts = [];
     if (fxEditId) {
       const f = cfg.fixedCosts.find(x => x.id === fxEditId);
       if (!f) { showToast('고정지출 항목을 찾지 못했어요'); return; }
+      const prevSig = `${f.startDate || ''}|${f.endDate || ''}|${f.totalCount == null ? '' : f.totalCount}`;
+      const nextSig = `${startDate}|${endDate}|${totalCount == null ? '' : totalCount}`;
       f.name = name; f.amount = amount; f.day = day; f.payType = fxPay; f.method = method;
+      f.startDate = startDate; f.endDate = endDate; f.totalCount = totalCount;
+      /* 만기 정보를 직접 바꿨거나 지웠으면 표시해 둔다 — 나중에 기본값이 다시 덮어쓰지 않게 */
+      if (prevSig !== nextSig) f.termEdited = true;
       showToast('고정지출을 수정했어요');
     } else {
-      cfg.fixedCosts.push({ id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, amount, day, payType: fxPay, method });
+      const item = { id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, amount, day, payType: fxPay, method, startDate, endDate, totalCount };
+      if (startDate || endDate || totalCount != null) item.termEdited = true;
+      cfg.fixedCosts.push(item);
       showToast('고정지출을 추가했어요');
     }
     saveCfg();
