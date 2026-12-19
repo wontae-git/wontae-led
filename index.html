@@ -2355,7 +2355,7 @@ function asc(a, b) { return a - b; }
     if (t.expired) return '만기 완료';
     if (t.basis === 'count') return t.remainCount > 0 ? `남은 ${t.remainCount}회` : '회차 진행 완료';
     if (t.remainMonths >= 1) return `남은 ${t.remainMonths}개월`;
-    return t.daysLeft === 0 ? '오늘 만기' : '이달 내 만기';
+    return t.daysLeft === 0 ? '오늘 만기' : '1개월 내 만기';
   }
   function fxTermBadgeText(t) {
     if (t.expired) return '만기 완료';
