@@ -2437,7 +2437,103 @@ function asc(a, b) { return a - b; }
   let listFilter = { q: '', type: 'all', cat: 'all', method: 'all', dupOnly: false, fix: 'all' };
   let chartFilter = { cat: null, method: null, date: null };
 
-  function setView(v) {
+  /* =====================================================
+     v10 · 안드로이드 뒤로가기 / history 스택
+     홈 화면(PWA)에서 뒤로가기를 눌러 앱이 종료되지 않도록
+     시트·드릴다운·탭을 history 항목으로 쌓고 popstate로 1단계씩 닫는다.
+     - 탭: 홈 위에 항목 1개 (다른 탭에서 뒤로가기 → 홈)
+     - 시트: 시트마다 항목 1개, detailSheet는 드릴다운 단계마다 항목 1개
+     ===================================================== */
+  const HIST_KEY = '__wl10';
+  let histExtra = [];      // 홈(base) 위로 쌓인 항목 미러 [{ k:'tab', v } | { k:'sheet', s, d }]
+  let histOwnPops = 0;     // 우리가 history.go()로 실행한 이동 수 (그 popstate는 무시)
+  let histAfterPop = [];   // 우리 이동 뒤에 실행할 콜백
+  let histReady = false;
+
+  function histState(e) {
+    const o = { [HIST_KEY]: 1 };
+    for (const key in e) o[key] = e[key];
+    return o;
+  }
+  function histPush(e) {
+    histExtra.push(e);
+    try { history.pushState(histState(e), ''); } catch (err) {}
+  }
+  function histReplaceTop(e) {
+    if (histExtra.length) histExtra[histExtra.length - 1] = e;
+    else histExtra.push(e);
+    try { history.replaceState(histState(e), ''); } catch (err) {}
+  }
+  function histSheetDepth() {
+    let n = 0;
+    for (let i = histExtra.length - 1; i >= 0 && histExtra[i].k === 'sheet'; i--) n++;
+    return n;
+  }
+  function histBack(steps, after) {
+    if (steps <= 0) { if (after) after(); return; }
+    steps = Math.min(steps, histExtra.length);
+    if (steps <= 0) { if (after) after(); return; }
+    histExtra.splice(histExtra.length - steps, steps);
+    histOwnPops++;
+    histAfterPop.push(after || null);
+    try { history.go(-steps); } catch (err) {
+      histOwnPops = Math.max(0, histOwnPops - 1);
+      histAfterPop.pop();
+      if (after) after();
+    }
+  }
+  function histInit() {
+    if (histReady) return;
+    histExtra = [];
+    try { history.replaceState(histState({ k: 'base' }), ''); } catch (err) {}
+    histReady = true;
+  }
+  function histOnPopState(e) {
+    if (histOwnPops > 0) {
+      histOwnPops--;
+      const cb = histAfterPop.shift();
+      if (cb) { try { cb(e); } catch (err) { console.error(err); } }
+      return;
+    }
+    histUserBack();
+  }
+  function histUserBack() {
+    if (histExtra.length) histExtra.pop();
+    const sheetDepth = histSheetDepth();
+    if (sheetDepth > 0) {
+      const top = histExtra[histExtra.length - 1];
+      if (top && top.s === 'detail') {
+        if (!detailStack.length) { closeSheetsUI(); return; }
+        if (activeSheet !== 'detail') { closeSheetsUI(); showSheetUI('detail'); }
+        const target = Math.max(1, Number(top.d) || 1);
+        if (detailStack.length > target) detailStack.length = target;
+        paintDetail();
+      } else if (top && top.s && activeSheet !== top.s) {
+        closeSheetsUI();
+        showSheetUI(top.s);
+      }
+    } else {
+      if (activeSheet || detailStack.length) closeSheetsUI();
+      const topTab = histExtra.length && histExtra[histExtra.length - 1].k === 'tab'
+        ? histExtra[histExtra.length - 1].v : 'home';
+      if (currentView !== topTab) applyView(topTab);
+    }
+  }
+  function histSyncView(v) {
+    if (!histReady) return;
+    if (histSheetDepth() > 0) return;   // 시트가 열려 있으면 탭 항목은 그대로 둔다
+    const top = histExtra[histExtra.length - 1];
+    const topIsTab = !!(top && top.k === 'tab');
+    if (v === 'home') {
+      if (topIsTab) histBack(1);
+    } else if (topIsTab) {
+      if (top.v !== v) histReplaceTop({ k: 'tab', v: v });
+    } else {
+      histPush({ k: 'tab', v: v });
+    }
+  }
+
+  function applyView(v) {
     currentView = v;
     $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
     $$('.nav-btn').forEach(b => {
@@ -2452,6 +2548,10 @@ function asc(a, b) { return a - b; }
     else if (v === 'analysis') renderAnalysis(true);
     else if (v === 'fixed') renderFixedView();
     else if (v === 'manage') renderManage();
+  }
+  function setView(v) {
+    applyView(v);
+    histSyncView(v);
   }
   function goList(patch) {
     listFilter = { q: '', type: 'all', cat: 'all', method: 'all', dupOnly: false, fix: 'all', ...patch };
@@ -3766,16 +3866,16 @@ function asc(a, b) { return a - b; }
      Sheets
      ===================================================== */
   let activeSheet = null;
-  function openSheet(name) {
-    closeSheets();
+  function showSheetUI(name) {
     activeSheet = name;
     $('#sheetBackdrop').classList.add('show');
     const sh = document.getElementById(name + 'Sheet');
+    if (!sh) return;
     sh.classList.add('open');
     sh.scrollTop = 0;
     document.body.classList.add('sheet-open');
   }
-  function closeSheets() {
+  function closeSheetsUI() {
     activeSheet = null;
     $('#sheetBackdrop').classList.remove('show');
     $$('.sheet').forEach(s => s.classList.remove('open'));
@@ -3783,6 +3883,28 @@ function asc(a, b) { return a - b; }
     detailStack = [];
     detailActs = new Map();
   }
+  function openSheet(name) {
+    // 시트가 이미 열려 있으면 그 시트 항목을 새 시트로 바꾼다(앞 시트는 닫히므로 history에도 남기지 않는다).
+    const depth = histReady ? histSheetDepth() : 0;
+    closeSheetsUI();
+    showSheetUI(name);
+    if (!histReady) return;
+    if (depth <= 0) {
+      histPush({ k: 'sheet', s: name, d: 1 });
+    } else if (depth === 1) {
+      histReplaceTop({ k: 'sheet', s: name, d: 1 });
+    } else {
+      // 드릴다운이 여러 단계 쌓인 상세에서 다른 시트로 전환: 첫 상세 항목까지 돌아간 뒤 그 항목을 새 시트로 바꾼다
+      histBack(depth - 1, () => histReplaceTop({ k: 'sheet', s: name, d: 1 }));
+    }
+  }
+  function closeSheetsThen(after) {
+    const depth = histReady ? histSheetDepth() : 0;
+    closeSheetsUI();
+    if (depth > 0) histBack(depth, after);
+    else if (after) after();
+  }
+  function closeSheets() { closeSheetsThen(); }
 
   /* =====================================================
      v7 · 상세(드릴다운) 시트 — 누른 항목의 관련 내용을 즉시 보여 준다
@@ -3797,15 +3919,20 @@ function asc(a, b) { return a - b; }
     return 'data-dt-act="' + id + '"';
   }
   function openDetail(title, build, keep) {
-    const kept = keep ? detailStack.slice() : [];
+    if (keep && activeSheet === 'detail' && detailStack.length) {
+      detailStack.push({ title, build });
+      if (histReady) histPush({ k: 'sheet', s: 'detail', d: detailStack.length });
+      paintDetail();
+      return;
+    }
     openSheet('detail');
-    detailStack = kept;
-    detailStack.push({ title, build });
+    detailStack = [{ title, build }];
     paintDetail();
   }
   function paintDetail() {
     const cur = detailStack[detailStack.length - 1];
     if (!cur) return;
+    detailActs = new Map();
     const titleEl = $('#detailTitle');
     if (titleEl) titleEl.textContent = cur.title || '상세';
     const back = $('#detailBack');
@@ -3816,13 +3943,17 @@ function asc(a, b) { return a - b; }
     if (sheet) sheet.scrollTop = 0;
   }
   function detailBack() {
-    if (detailStack.length > 1) { detailStack.pop(); paintDetail(); }
-    else closeSheets();
+    if (detailStack.length > 1) {
+      detailStack.pop();
+      paintDetail();
+      if (histReady) histBack(1);
+    } else closeSheets();
   }
   function detailGo(view, patch) {
-    closeSheets();
-    if (view === 'list') goList(patch || {});
-    else setView(view);
+    closeSheetsThen(() => {
+      if (view === 'list') goList(patch || {});
+      else setView(view);
+    });
   }
 
   /* ---------- 조각 만들기 ---------- */
@@ -4015,7 +4146,7 @@ function asc(a, b) { return a - b; }
       let html = dtHero(cat, fmt(dtSum(live)), monthLabelKo(ym) + ' · ' + live.length + '건');
       if (subRows.length > 1) html += dtSec('소분류', dtRows(subRows.map(([s, v]) => dtRow({ name: s, val: fmt(v) }))));
       html += dtSec('내역', dtTxBlock(list, dup), list.length + '건');
-      html += dtActions([{ label: '분석 탭에서 이 분류 보기', cls: 'btn-primary', act: dtAct(() => { closeSheets(); chartFilter = { cat: cat, method: null, date: null }; setView('analysis'); }) }]);
+      html += dtActions([{ label: '분석 탭에서 이 분류 보기', cls: 'btn-primary', act: dtAct(() => { closeSheetsThen(() => { chartFilter = { cat: cat, method: null, date: null }; setView('analysis'); }); }) }]);
       return html;
     }, keep);
   }
@@ -4736,7 +4867,7 @@ function asc(a, b) { return a - b; }
         html += dtSec(monthLabelKo(wm) + (wm === ymKey() ? ' (이번 달 출근분)' : ''), inner, '출근 ' + fmtDays(e.days) + '일');
       });
       html += dtActions([
-        { label: on ? '지금 불러오기' : '주소 넣으러 가기', cls: 'btn-primary', act: dtAct(async () => { closeSheets(); if (on) { const r = await calRunSync({ force: false }); showToast(r.okAny ? '캘린더에서 출근 일수를 불러왔어요' : '불러오지 못했어요'); } else setView('manage'); }) },
+        { label: on ? '지금 불러오기' : '주소 넣으러 가기', cls: 'btn-primary', act: dtAct(() => { closeSheetsThen(async () => { if (on) { const r = await calRunSync({ force: false }); showToast(r.okAny ? '캘린더에서 출근 일수를 불러왔어요' : '불러오지 못했어요'); } else setView('manage'); }); }) },
         { label: '출근일 직접 수정', act: dtAct(() => openIncomeSheet(ymKey())) }
       ]);
       html += dtNote('읽는 캘린더: 기본 캘린더의 휴무·반차, “원태 소영” 캘린더에서 제목에 원태가 들어간 휴무·반차. 소영 님의 뽀롱이네 일정은 읽지 않아요. 반차는 0.5일로 계산해요.');
@@ -5452,8 +5583,7 @@ function asc(a, b) { return a - b; }
     showToast(expectDraft > 0 ? '추가 예상 지출을 저장했어요' : '추가 예상 지출을 비웠어요');
   });
   $('#expectGoFixed').addEventListener('click', () => {
-    closeSheets();
-    setView('fixed');
+    closeSheetsThen(() => setView('fixed'));
   });
 
   /* =====================================================
@@ -6115,6 +6245,7 @@ function asc(a, b) { return a - b; }
   $('#monthEditBtn').addEventListener('click', openExpectSheet);
   $('#nextMonthEditBtn').addEventListener('click', () => openIncomeSheet(shiftYm(ymKey(), 1)));
   $('#detailBack').addEventListener('click', detailBack);
+  window.addEventListener('popstate', histOnPopState);
 
   $('#homeImportBtn').addEventListener('click', () => $('#bsFile').click());
   $('#fabAdd').addEventListener('click', () => {
@@ -6345,6 +6476,7 @@ function asc(a, b) { return a - b; }
   /* 이미 저장돼 있는 내역에도 청소싹싹 규칙을 다시 적용한다 (새 파일을 올리지 않아도 반영) */
   applyCheongssoRule();
 
+  histInit();
   renderAll();
 
   /* 구글 캘린더 자동 동기화: 주소가 있으면 앱을 열 때 전달·이번 달을 한 번 불러온다 */
