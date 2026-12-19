@@ -1094,9 +1094,15 @@
     transition: background 0.15s ease, transform 0.1s ease;
   }
   .dt-row:active { background: var(--surface-3); transform: scale(0.99); }
+  .dt-row:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--blue); }
+  @media (hover: hover) {
+    .dt-row:not(.static):hover { background: var(--surface-3); }
+    .tx-row:hover { background: var(--surface-3); }
+  }
   .dt-row.static { cursor: default; }
   .dt-row.static:active { transform: none; background: var(--surface-2); }
   .dt-row.done { opacity: 0.62; }
+  .dt-tx .tx-row::after { content: '›'; flex: 0 0 auto; font-size: 13px; font-weight: 800; color: var(--muted); opacity: 0.7; }
   .dt-row-main { flex: 1; min-width: 0; }
   .dt-row-name { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 5px; }
   .dt-row-name span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1104,7 +1110,7 @@
   .dt-row-val { flex: 0 0 auto; font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
   .dt-row-val.neg { color: var(--red); }
   .dt-row-val.pos { color: var(--green); }
-  .dt-row-go { flex: 0 0 auto; font-size: 13px; font-weight: 800; color: var(--muted); opacity: 0.7; }
+  .dt-row-go { flex: 0 0 auto; font-size: 13px; font-weight: 800; color: var(--muted); opacity: 0.85; }
 
   .dt-calc { border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; background: var(--surface); }
   .dt-calc-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 5px 0; font-weight: 700; }
@@ -2504,10 +2510,17 @@ function asc(a, b) { return a - b; }
       const top = histExtra[histExtra.length - 1];
       if (top && top.s === 'detail') {
         if (!detailStack.length) { closeSheetsUI(); return; }
-        if (activeSheet !== 'detail') { closeSheetsUI(); showSheetUI('detail'); }
+        const returning = activeSheet !== 'detail';
+        const keepScroll = returning ? detailScrollSave : 0;
+        if (returning) { hideSheetViews(); showSheetUI('detail'); }
         const target = Math.max(1, Number(top.d) || 1);
         if (detailStack.length > target) detailStack.length = target;
         paintDetail();
+        if (keepScroll) {
+          const sh = $('#detailSheet');
+          if (sh) sh.scrollTop = keepScroll;
+          detailScrollSave = 0;
+        }
       } else if (top && top.s && activeSheet !== top.s) {
         closeSheetsUI();
         showSheetUI(top.s);
@@ -3875,15 +3888,33 @@ function asc(a, b) { return a - b; }
     sh.scrollTop = 0;
     document.body.classList.add('sheet-open');
   }
-  function closeSheetsUI() {
+  let detailScrollSave = 0;
+  function hideSheetViews() {
+    // 보이는 시트만 닫는다. 상세 스택(detailStack)은 그대로 둬서 하위 시트에서 뒤로 가기로 돌아올 수 있게 한다.
+    if (activeSheet === 'detail') {
+      const sh = $('#detailSheet');
+      if (sh) detailScrollSave = sh.scrollTop;
+    }
     activeSheet = null;
     $('#sheetBackdrop').classList.remove('show');
     $$('.sheet').forEach(s => s.classList.remove('open'));
     document.body.classList.remove('sheet-open');
+  }
+  function closeSheetsUI() {
+    hideSheetViews();
     detailStack = [];
     detailActs = new Map();
+    detailScrollSave = 0;
   }
   function openSheet(name) {
+    // v11 · 상세 시트 위에 거래 수정·고정지출 수정·출근일 같은 하위 시트를 열면 상세 스택을 살려 두고
+    // history에 한 단계를 더 쌓는다 → 뒤로 가기 한 번이면 보던 상세(d:N)로 그대로 돌아온다.
+    if (activeSheet === 'detail' && detailStack.length && name !== 'detail') {
+      hideSheetViews();
+      showSheetUI(name);
+      if (histReady) histPush({ k: 'sheet', s: name, d: 1 });
+      return;
+    }
     // 시트가 이미 열려 있으면 그 시트 항목을 새 시트로 바꾼다(앞 시트는 닫히므로 history에도 남기지 않는다).
     const depth = histReady ? histSheetDepth() : 0;
     closeSheetsUI();
@@ -3997,7 +4028,7 @@ function asc(a, b) { return a - b; }
   }
   function dtTxBlock(list, dup, empty) {
     if (!list || !list.length) return dtEmpty(empty || '내역이 없어요.');
-    return '<div class="tx-list">' + list.map(t => txRowHtml(t, dup, true)).join('') + '</div>';
+    return '<div class="tx-list dt-tx">' + list.map(t => txRowHtml(t, dup, true)).join('') + '</div>';
   }
   function dtTxIn(ym) { return getTx().filter(t => (t.date || '').startsWith(ym)); }
   function dtSum(list) { return list.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0); }
@@ -4091,12 +4122,56 @@ function asc(a, b) { return a - b; }
         live.length + '건 기준' + (exN ? ' · 합계 제외 ' + exN + '건은 뺐어요' : ''), 'green');
       if (cats.length) {
         html += dtSec('어디서 들어왔나', dtRows(cats.map(([c, o]) => dtRow({
-          name: c, sub: o.n + '건 · ' + (total ? Math.round(o.sum / total * 100) : 0) + '%', val: fmt(o.sum)
+          name: c, sub: o.n + '건 · ' + (total ? Math.round(o.sum / total * 100) : 0) + '%', val: fmt(o.sum),
+          act: dtAct(() => dIncomeCat(ym, c, true))
         }))), cats.length + '분류');
       }
       html += dtSec('수입 내역', dtTxBlock(list, dup, '이 달 수입 내역이 없어요.'), list.length + '건');
       html += dtNote('합계 제외로 표시한 내역은 위 금액에서 빠져요. 청소싹싹 사업 입금은 사이클마다 2,400,000원을 뺀 나머지만 수입으로 잡혀 있어요. 이번 달 가용 금액은 지난달 입금분으로 계산하고, 이 달 입금분은 다음 달 가용 금액의 기준이 돼요.');
       html += dtActions([{ label: '내역 탭에서 수입만 보기', cls: 'btn-primary', act: dtAct(() => detailGo('list', { type: '수입' })) }, { label: '이번 달 가용 금액 계산', act: dtAct(() => dHomeAvail(ymKey(), true)) }]);
+      return html;
+    }, keep);
+  }
+
+  /* v11 · 입금 분류(사업수입 · 금융수입 · 미분류 · 급여 등)를 누르면 그 분류의 입금 거래 목록 */
+  function dIncomeCat(ym, cat, keep) {
+    openDetail(cat + ' · ' + monthLabelKo(ym) + ' 입금', () => {
+      const dup = getDupInfo();
+      const all = dtTxIn(ym).filter(t => t.type === '수입' && (t.cat || '기타') === cat);
+      const live = dtLive(all, dup);
+      const total = dtSum(live);
+      const monthLive = dtLive(dtTxIn(ym).filter(t => t.type === '수입'), dup);
+      const monthTotal = dtSum(monthLive);
+      const share = monthTotal ? Math.round(total / monthTotal * 100) : 0;
+      const exN = all.length - live.length;
+      const csAll = live.filter(csIsSource);
+      const csCut = csAll.filter(t => csRawAmount(t) > Math.abs(Number(t.amount) || 0));
+      let html = dtHero(cat, fmt(total),
+        monthLabelKo(ym) + ' · ' + live.length + '건 · 이 달 입금의 ' + share + '%' + (exN ? ' · 합계 제외 ' + exN + '건은 뺐어요' : ''), 'green');
+      if (csCut.length) {
+        const gross = csCut.reduce((s, t) => s + csRawAmount(t), 0);
+        const net = csCut.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+        const cut = Math.max(0, gross - net);
+        html += dtSec('청소싹싹 240만 원 제외 계산', dtCalc([
+          { k: '원래 입금액 합계', v: fmt(gross) },
+          { k: '2,400,000원 × ' + Math.round(cut / CS_UNIT) + ' 차감', v: cut ? '− ' + fmt(cut) : '0원', cls: cut ? '' : 'sub' },
+          { k: '인정액 (수입 반영)', v: fmt(net), cls: 'total' }
+        ]));
+        csCut.forEach(t => {
+          const raw = csRawAmount(t), amt = Math.abs(Number(t.amount) || 0), cut1 = Math.max(0, raw - amt);
+          html += dtSec(fmtDateShort(t.date) + ' ' + fmtTime(t.time) + ' · ' + (t.content || '청소싹싹'), dtCalc([
+            { k: '원래 입금액', v: fmt(raw) },
+            { k: '차감액 (240만 원 제외)', v: cut1 ? '− ' + fmt(cut1) : '0원', cls: cut1 ? '' : 'sub' },
+            { k: '인정액 (수입 반영)', v: fmt(amt), cls: 'total' }
+          ]), cut1 ? '240만 원 제외 반영' : '제외 없음');
+        });
+      }
+      html += dtSec(monthLabelKo(ym) + ' ' + cat + ' 입금 내역', dtTxBlock(all, dup, '이 분류의 입금 내역이 없어요.'), all.length + '건');
+      html += dtNote('입금 내역을 누르면 거래 수정 시트가 열려요. 청소싹싹 사업 입금은 사이클마다 2,400,000원을 뺀 나머지만 수입으로 잡혀서, 원래 입금액 · 차감액 · 인정액을 함께 보여 줘요.');
+      const actions = [];
+      if (csCut.length) actions.push({ label: '청소싹싹 240만 원 제외 전체 보기', cls: 'btn-primary', act: dtAct(() => dCheongsso(ym, true)) });
+      actions.push({ label: '내역 탭에서 수입만 보기', act: dtAct(() => detailGo('list', { type: '수입' })) });
+      html += dtActions(actions);
       return html;
     }, keep);
   }
@@ -4144,9 +4219,23 @@ function asc(a, b) { return a - b; }
       }
       const subRows = Array.from(subs.entries()).sort((a, b) => b[1] - a[1]);
       let html = dtHero(cat, fmt(dtSum(live)), monthLabelKo(ym) + ' · ' + live.length + '건');
-      if (subRows.length > 1) html += dtSec('소분류', dtRows(subRows.map(([s, v]) => dtRow({ name: s, val: fmt(v) }))));
+      if (subRows.length > 1) html += dtSec('소분류', dtRows(subRows.map(([s, v]) => dtRow({ name: s, val: fmt(v), act: dtAct(() => dExpenseSub(ym, cat, s, true)) }))));
       html += dtSec('내역', dtTxBlock(list, dup), list.length + '건');
       html += dtActions([{ label: '분석 탭에서 이 분류 보기', cls: 'btn-primary', act: dtAct(() => { closeSheetsThen(() => { chartFilter = { cat: cat, method: null, date: null }; setView('analysis'); }); }) }]);
+      return html;
+    }, keep);
+  }
+
+  /* v11 · 대분류 안의 소분류 하나를 누르면 그 소분류의 지출 내역 */
+  function dExpenseSub(ym, cat, sub, keep) {
+    openDetail(cat + ' · ' + sub + ' 지출 내역', () => {
+      const dup = getDupInfo();
+      const list = dtTxIn(ym).filter(t => t.type === '지출' && (t.cat || '기타') === cat && (t.sub || '기타') === sub);
+      const live = dtLive(list, dup);
+      let html = dtHero(sub, fmt(dtSum(live)), monthLabelKo(ym) + ' · ' + live.length + '건 · ' + cat);
+      html += dtSec('내역', dtTxBlock(list, dup, '이 소분류의 지출 내역이 없어요.'), list.length + '건');
+      html += dtNote('내역을 누르면 거래 수정 시트가 열려요.');
+      html += dtActions([{ label: '내역 탭에서 ' + cat + ' 보기', cls: 'btn-primary', act: dtAct(() => detailGo('list', { type: '지출', cat: cat })) }]);
       return html;
     }, keep);
   }
@@ -4170,7 +4259,8 @@ function asc(a, b) { return a - b; }
       }))) : dtEmpty('남은 고정지출이 없어요.'), remainList.length + '건');
       if (doneList.length) {
         html += dtSec('이미 나갔거나 완료 체크한 항목', dtRows(doneList.map(f => dtRow({
-          name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>'
+          name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>',
+          act: dtAct(() => dFixedItem(f.id, true))
         }))), doneList.length + '건');
       }
       html += dtNote('결제일이 지났거나 완료 체크한 고정지출은 이미 지출액에 잡힌 것으로 보고 예상액에서 뺐어요. 항목을 누르면 상세로 들어가요.');
@@ -4252,7 +4342,8 @@ function asc(a, b) { return a - b; }
       }
       if (cats.length) {
         html += dtSec('어디서 들어왔나', dtRows(cats.map(([c, o]) => dtRow({
-          name: c, sub: o.n + '건 · ' + (total ? Math.round(o.sum / total * 100) : 0) + '%', val: fmt(o.sum)
+          name: c, sub: o.n + '건 · ' + (total ? Math.round(o.sum / total * 100) : 0) + '%', val: fmt(o.sum),
+          act: dtAct(() => dIncomeCat(srcYm, c, true))
         }))), cats.length + '분류');
       }
       html += dtSec(monthLabelKo(srcYm) + ' 입금 내역', dtTxBlock(list, dup, '이 달 수입 내역이 없어요.'), list.length + '건');
@@ -4437,9 +4528,14 @@ function asc(a, b) { return a - b; }
       if (acc.length) {
         html += dtSec('뱅샐현황에서 읽은 계좌', dtRows(acc.map((a, i) => dtRow({
           name: a.name,
-          sub: i === cfg.mainAccIdx ? '메인 통장으로 쓰는 중' : (i === cfg.allowAccIdx ? '용돈 통장으로 쓰는 중' : ''),
+          sub: i === cfg.mainAccIdx ? '메인 통장으로 쓰는 중' : (i === cfg.allowAccIdx ? '용돈 통장으로 쓰는 중' : '눌러서 통장·잔액 설정 열기'),
           val: fmt(a.amount),
-          badge: i === cfg.mainAccIdx ? '<span class="tag tag-blue">메인</span>' : (i === cfg.allowAccIdx ? '<span class="tag tag-gray">용돈</span>' : '')
+          badge: i === cfg.mainAccIdx ? '<span class="tag tag-blue">메인</span>' : (i === cfg.allowAccIdx ? '<span class="tag tag-gray">용돈</span>' : ''),
+          act: dtAct(() => {
+            if (i === cfg.mainAccIdx) dCashAvail(true);
+            else if (i === cfg.allowAccIdx) dAllowance(true);
+            else openCashSheet();
+          })
         }))), acc.length + '개');
       }
       html += dtNote('잔액은 뱅크샐러드 파일을 불러올 때 “뱅샐현황” 시트에서 자동으로 읽어 와요. 직접 고쳐도 돼요.');
@@ -4462,7 +4558,7 @@ function asc(a, b) { return a - b; }
         '카드 ' + fmt(plan.cardRemain) + ' · 현금 ' + fmt(plan.cashRemain) + ' · ' + plan.remainCnt + '건', 'amber');
       if (cash.length) html += dtSec('현금·계좌이체', dtRows(cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }))), cash.length + '건 · ' + fmt(plan.cashRemain));
       if (cards.length) html += dtSec('카드 결제', dtRows(cards.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }))), cards.length + '건 · ' + fmt(plan.cardRemain));
-      if (doneList.length) html += dtSec('완료·지난 항목', dtRows(doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true }))), doneList.length + '건');
+      if (doneList.length) html += dtSec('완료·지난 항목', dtRows(doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, act: dtAct(() => dFixedItem(f.id, true)) }))), doneList.length + '건');
       html += dtNote('완료 체크는 고정지출 탭에서 항목 왼쪽 동그라미를 눌러요. 체크하면 이 목록과 “지금 쓸 수 있는 돈”에서 바로 빠져요.');
       html += dtActions([{ label: '고정지출 탭에서 보기', cls: 'btn-primary', act: dtAct(() => detailGo('fixed')) }]);
       return html;
@@ -4524,7 +4620,7 @@ function asc(a, b) { return a - b; }
       if (mRows.length > 1) {
         html += dtSec('결제수단별', dtRows(mRows.map(([k, v]) => dtRow({
           name: k, sub: list.filter(t => (t.method || '미지정') === k).length + '건', val: fmt(v),
-          act: isCardMethod(k) ? dtAct(() => dCardGroup('issuer', k, true)) : null
+          act: dtAct(() => dCardGroup('issuer', k, true))
         }))));
       }
       html += dtSec('내역', dtTxBlock(list, dup), list.length + '건');
@@ -4572,7 +4668,7 @@ function asc(a, b) { return a - b; }
     } else if (kind === 'done') {
       title = '완료·지난 고정지출'; heroLabel = '완료 금액'; heroVal = fmt(plan.allTotal - plan.remain);
       heroSub = (plan.allCnt - plan.remainCnt) + '건 완료 · 남은 ' + plan.remainCnt + '건';
-      rows = doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>' }));
+      rows = doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>', act: dtAct(() => dFixedItem(f.id, true)) }));
     } else {
       title = '고정지출 전체'; heroLabel = '전체 고정지출'; heroVal = fmt(plan.allTotal);
       heroSub = plan.allCnt + '건 · 완료 ' + plan.doneCnt + '건 · 남은 ' + plan.remainCnt + '건';
@@ -4673,10 +4769,10 @@ function asc(a, b) { return a - b; }
       html += dtSec('타입별', dtRows([
         dtRow({ name: '수입', sub: byType.수입.length + '건', val: fmt(dtSum(byType.수입)), act: dtAct(() => { listFilter.type = '수입'; closeSheets(); renderList(); }) }),
         dtRow({ name: '지출', sub: byType.지출.length + '건', val: fmt(dtSum(byType.지출)), act: dtAct(() => { listFilter.type = '지출'; closeSheets(); renderList(); }) }),
-        dtRow({ name: '이체', sub: byType.이체.length + '건 · 합계에서 빠짐', val: fmt(dtSum(byType.이체)) })
+        dtRow({ name: '이체', sub: byType.이체.length + '건 · 합계에서 빠짐', val: fmt(dtSum(byType.이체)), act: dtAct(() => { listFilter.type = '이체'; closeSheets(); renderList(); }) })
       ]));
       const cats = dtCatList(filtered);
-      if (cats.length) html += dtSec('대분류', dtRows(cats.map(([c, o]) => dtRow({ name: c, sub: o.n + '건', val: fmt(o.sum) }))), cats.length + '분류');
+      if (cats.length) html += dtSec('대분류', dtRows(cats.map(([c, o]) => dtRow({ name: c, sub: o.n + '건', val: fmt(o.sum), act: dtAct(() => { listFilter.cat = c; closeSheets(); renderList(); }) }))), cats.length + '분류');
       html += dtNote('“합계 기준”은 합계 제외(중복 의심·직접 제외) 내역을 뺀 건수예요. 막대를 눌러 타입을 바로 바꿀 수 있어요.');
       return html;
     });
@@ -4732,7 +4828,8 @@ function asc(a, b) { return a - b; }
               sub: fmtTime(t.time) + ' · ' + (t.method || '—') + ' · ' + (isEx ? '가승인으로 보고 합계에서 뺌' : '본결제로 보고 합계에 넣음'),
               val: fmt(t.amount),
               done: isEx,
-              badge: isEx ? '<span class="tag tag-gray">제외</span>' : '<span class="tag tag-blue">유지</span>'
+              badge: isEx ? '<span class="tag tag-gray">제외</span>' : '<span class="tag tag-blue">유지</span>',
+              act: dtAct(() => openTxSheet('edit', t.id))
             });
           })), '제외 ' + ex.length + ' · 유지 ' + kp.length);
       });
@@ -4746,7 +4843,40 @@ function asc(a, b) { return a - b; }
       return html;
     });
   }
-  function dCheongsso(ym) {
+  /* v11 · 청소싹싹 사이클 하나를 누르면 그 사이클의 입금별 계산 근거와 거래 목록 */
+  function dCsCycle(idx, keep) {
+    const cycles = csCycleList(getTx());
+    const cy = cycles[Number(idx)];
+    if (!cy) { showToast('사이클을 찾지 못했어요'); return; }
+    const dup = getDupInfo();
+    const first = cy.items[0], last = cy.items[cy.items.length - 1];
+    const range = first === last ? fmtDateShort(first.date) : fmtDateShort(first.date) + '~' + fmtDateShort(last.date);
+    const title = monthLabelKo((first.date || '').slice(0, 7)) + ' · ' + range + ' 청소싹싹 입금';
+    openDetail(title, () => {
+      const items = cy.items.slice().reverse();
+      let html = dtHero('청소싹싹 수입 반영액', fmt(cy.net),
+        '원 입금 ' + fmt(cy.gross) + ' − 제외 ' + fmt(cy.cut) + ' · ' + cy.items.length + '건', 'green');
+      html += dtSec('계산', dtCalc([
+        { k: '원래 입금액 합계', v: fmt(cy.gross) },
+        { k: '2,400,000원 × ' + Math.round(cy.cut / CS_UNIT) + ' 차감', v: cy.cut ? '− ' + fmt(cy.cut) : '0원', cls: cy.cut ? '' : 'sub' },
+        { k: '인정액 (수입 반영)', v: fmt(cy.net), cls: 'total' }
+      ]));
+      html += dtSec('입금별 반영 금액', dtRows(cy.items.map(t => {
+        const raw = csRawAmount(t), amt = Math.abs(Number(t.amount) || 0), cut1 = Math.max(0, raw - amt);
+        return dtRow({
+          name: fmtDateShort(t.date) + ' ' + fmtTime(t.time) + ' · ' + (t.content || '청소싹싹'),
+          sub: '원래 입금 ' + fmt(raw) + ' − 차감 ' + fmt(cut1) + ' = 인정 ' + fmt(amt),
+          val: fmt(amt), valCls: 'pos',
+          act: dtAct(() => openTxSheet('edit', t.id))
+        });
+      })), cy.items.length + '건');
+      html += dtSec('이 사이클 입금 내역', dtTxBlock(items, dup), cy.items.length + '건');
+      html += dtNote('입금을 누르면 거래 수정 시트가 열려요. 청소싹싹 사업 입금은 사이클마다 2,400,000원을 “없는 돈”으로 보고 뺀 나머지만 수입으로 잡아요.');
+      html += dtActions([{ label: '청소싹싹 240만 원 제외 전체 보기', cls: 'btn-primary', act: dtAct(() => dCheongsso(undefined, true)) }]);
+      return html;
+    }, keep);
+  }
+  function dCheongsso(ym, keep) {
     const m = ym || ymKey();
     openDetail('청소싹싹 240만 원 제외', () => {
       const all = getTx();
@@ -4773,7 +4903,8 @@ function asc(a, b) { return a - b; }
           return dtRow({
             name: monthLabelKo((first.date || '').slice(0, 7)) + ' · ' + range + ' 입금',
             sub: '원 입금 ' + fmt(cy.gross) + ' − 제외 ' + fmt(cy.cut) + ' · ' + cy.items.length + '건',
-            val: fmt(cy.net), valCls: cy.net > 0 ? 'pos' : ''
+            val: fmt(cy.net), valCls: cy.net > 0 ? 'pos' : '',
+            act: dtAct(() => dCsCycle(cycles.indexOf(cy), true))
           });
         })), cycles.length + '사이클');
       }
@@ -4793,8 +4924,9 @@ function asc(a, b) { return a - b; }
         const cut = Math.max(0, orig - net);
         return dtRow({
           name: fmtDateShort(t.date) + ' · ' + (t.content || '청소싹싹'),
-          sub: cut ? '원 입금 ' + fmt(orig) + ' − 제외 ' + fmt(cut) : '제외 없음(240만 원 미만)',
-          val: fmt(net), valCls: 'pos'
+          sub: cut ? '원 입금 ' + fmt(orig) + ' − 제외 ' + fmt(cut) + ' → 인정 ' + fmt(net) : '제외 없음(240만 원 미만)',
+          val: fmt(net), valCls: 'pos',
+          act: dtAct(() => openTxSheet('edit', t.id))
         });
       });
       html += dtSec('청소싹싹 사업 입금 (수입 반영)', srcRows.length ? dtRows(srcRows) : dtEmpty('청소싹싹 사업 입금 내역이 없어요.'), src.length + '건');
@@ -4802,19 +4934,21 @@ function asc(a, b) { return a - b; }
         html += dtSec('통장 간 이체 (수입 아님)', dtRows(moves.slice(0, 80).map(t => dtRow({
           name: fmtDateShort(t.date) + ' · ' + (t.content || '청소싹싹'),
           sub: '나머지 금액을 사업자 통장에서 메인 통장으로 옮기는 이체 · 수입으로 잡지 않음',
-          val: fmt(csRawAmount(t))
+          val: fmt(csRawAmount(t)),
+          act: dtAct(() => openTxSheet('edit', t.id))
         }))), moves.length + '건');
       }
       if (atms.length) {
         html += dtSec('240만 원 출금 (지출 아님)', dtRows(atms.slice(0, 80).map(t => dtRow({
           name: fmtDateShort(t.date) + ' · ' + (t.content || 'ATM출금'),
           sub: '없는 돈 빼기 · 합계 제외',
-          val: fmt(Math.abs(Number(t.amount) || 0))
+          val: fmt(Math.abs(Number(t.amount) || 0)),
+          act: dtAct(() => openTxSheet('edit', t.id))
         }))), atms.length + '건');
       }
       html += dtNote('청소싹싹 사업 입금은 사이클(가까운 날짜의 입금 묶음)마다 2,400,000원을 “없는 돈”으로 보고, 그걸 뺀 나머지만 사업수입으로 잡아요. ‘청소싹싹’ 이름의 통장 간 이체는 그 나머지를 옮기는 것이라 수입이 아니고, 사업자 통장의 ATM 출금(240만 원)도 없는 돈이라 지출로 잡지 않아요. 새 파일을 불러올 때와 앱을 열 때마다 이미 저장된 내역에도 자동으로 다시 적용돼요.');
       return html;
-    });
+    }, keep);
   }
 
   /* ---------- 분석 ---------- */
@@ -4860,7 +4994,8 @@ function asc(a, b) { return a - b; }
             sub: (wage ? fmtNum(wage) + '원 × ' + fmtDays(e.days) + '일' : '일당을 넣으면 금액이 계산돼요')
               + (e.extra ? ' + 추가 ' + fmt(e.extra) : '')
               + (e.manual ? ' · 직접 수정' : (at ? ' · ' + calClock(at) + ' 동기화' : '')),
-            val: fmt(income)
+            val: fmt(income),
+            act: dtAct(() => openIncomeSheet(wm))
           }) + dtDayChips(e.dates, e.halfs, e.offs)
             + '<div class="dt-note" style="margin-top:8px;">일요일 ' + dtSundays(wm) + '일은 고정 휴무로 빼요.</div>';
         }
