@@ -1406,6 +1406,44 @@
   .wsd-btns.single { grid-template-columns: 1fr; }
   .wsd-btns .link-btn, .wsd-btns .btn-ghost { height: 42px; font-size: 12px; padding: 0 8px; }
   #txWorkLinkBtn { width: 100%; margin-top: 14px; color: var(--green); border-color: var(--green-bg); background: var(--green-bg); }
+
+  /* ---------- v20 · 급여 입금일 표시 ---------- */
+  .wc-pay {
+    display: block; max-width: 100%; padding: 0 3px; border-radius: 5px;
+    background: var(--green); color: #fff;
+    font-size: 7.5px; font-weight: 800; line-height: 1.4; letter-spacing: -0.05em;
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .work-cell.has-pay { padding: 2px 2px 3px; gap: 1px; }
+  .work-cell.has-pay .wc-chip { padding: 1px 2px; line-height: 1.2; }
+  .work-cell.has-pay .wc-comp { font-size: 7.5px; line-height: 1.05; }
+  .work-cell.pay-focus { border-color: var(--green); box-shadow: inset 0 0 0 1.5px var(--green); background: var(--green-bg); }
+  .work-cell.pay-focus.today { border-color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); background: var(--green-bg); }
+  .work-legend .lg-pay { background: var(--green-bg); border: 1px solid var(--green); }
+  .work-pay-line { margin-top: 6px; }
+  .work-pay-line[hidden] { display: none; }
+  .work-pay-line .wps-ico { font-size: 13px; line-height: 1; }
+  .work-pay-line .wps-amt { color: var(--green); }
+  .work-pay-line .wps-cnt { color: var(--muted); font-weight: 700; }
+  .work-pay-line[aria-pressed="true"] { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  .work-pay-card {
+    margin: 0 0 12px; padding: 11px 12px 12px; border-radius: 14px;
+    border: 1px solid var(--green); background: var(--green-bg);
+  }
+  .work-pay-card[hidden] { display: none; }
+  .work-pay-card .section-label { margin-top: 0; color: var(--green); }
+  .work-pay-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .wp-item { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+  .wp-main { flex: 1; min-width: 0; }
+  .wp-title { font-size: 12.5px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wp-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .wp-amt { font-size: 13px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; }
+  .wp-state { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .wp-state.ok { background: var(--green-bg); color: var(--green); }
+  .wp-state.wait { background: var(--amber-bg); color: var(--amber); }
+  .wp-dates { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .wp-link-btn { flex: 0 0 auto; height: 36px; padding: 0 10px; font-size: 11.5px; color: var(--green); border-color: var(--green); background: var(--green-bg); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1868,6 +1906,7 @@
           </div>
         </div>
         <button type="button" class="work-settle-line" id="workSettleSummary" aria-label="정산·미정산 요약 — 눌러서 미정산만 보기"></button>
+        <button type="button" class="work-settle-line work-pay-line" id="workPaySummary" aria-label="급여 입금 합계 — 눌러서 입금일만 강조" aria-pressed="false" hidden></button>
       </div>
 
       <div class="card">
@@ -1893,7 +1932,7 @@
           <div class="work-grid" id="workGrid"></div>
         </div>
         <div class="work-legend" aria-hidden="true">
-          <i><b class="lg-work"></b>근무</i><i><b class="lg-half"></b>반차</i><i><b class="lg-off"></b>휴무</i><i><b class="lg-sun"></b>일요일</i><i><b class="lg-paid"></b>정산 완료</i>
+          <i><b class="lg-work"></b>근무</i><i><b class="lg-half"></b>반차</i><i><b class="lg-off"></b>휴무</i><i><b class="lg-sun"></b>일요일</i><i><b class="lg-paid"></b>정산 완료</i><i><b class="lg-pay"></b>입금</i>
         </div>
         <div class="work-hint" id="workHint"></div>
       </div>
@@ -2311,6 +2350,10 @@
     <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
   </div>
   <div class="sheet-body">
+    <div class="work-pay-card" id="workPayDayCard" hidden>
+      <div class="section-label">💰 이 날 입금된 급여</div>
+      <div class="work-pay-list" id="workPayDayList"></div>
+    </div>
     <div class="seg work-status-seg" id="workStatusSeg" role="group" aria-label="근무 상태">
       <button type="button" data-wstatus="work">근무</button>
       <button type="button" data-wstatus="half">반차(0.5)</button>
@@ -3429,6 +3472,156 @@ function asc(a, b) { return a - b; }
     };
   }
   /* ---------- v16 · 근무 급여 정산 헬퍼 끝 ---------- */
+
+  /* ---------- v20 · 급여 입금일 감지 헬퍼 ----------
+     달력에 '실제 급여가 통장에 꽂힌 날'을 표시하기 위해
+     ① transactions 자동 감지(수입 급여·키워드, 정산 연결된 paidTxId, 등록 업체명이 들어간 수입·이체)
+     ② workRecords 수동 정산 연결분(paid && paidDate && paidAmount > 0, paidGroupId 단위로 묶음)
+     두 소스를 날짜별로 통합·중복 제거한다. */
+  const WORK_PAY_MIN_TX = 50000;
+  /* 현장에 등록된 업체명을 · , / 공백으로 나눈 2글자 이상 토큰 */
+  function workPayCompanyTokens() {
+    const out = [];
+    workSites.forEach(s => {
+      const co = String((s && s.company) || '');
+      if (!co) return;
+      co.split(/[·\,\/\s]+/).forEach(tok => {
+        const t = tok.trim();
+        if (t.length >= 2 && out.indexOf(t) === -1) out.push(t);
+      });
+    });
+    return out;
+  }
+  function workPayNumber(n) { return Math.abs(Math.round(Number(n) || 0)); }
+  /* 달력 칸용 짧은 금액 표기: 1,250,000 → ₩125만 · 320,000 → ₩32만 · 5,000 → ₩5천 · 55,000 → ₩5.5만 */
+  function workPayShort(n) {
+    const v = workPayNumber(n);
+    if (!v) return '';
+    if (v >= 100000000) {
+      const e = Math.round(v / 10000000) / 10;
+      return '₩' + String(e).replace(/\.0$/, '') + '억';
+    }
+    if (v >= 10000) {
+      const m = v / 10000;
+      if (m >= 10) return '₩' + Math.round(m) + '만';
+      return '₩' + String(Math.round(m * 10) / 10).replace(/\.0$/, '') + '만';
+    }
+    if (v >= 1000) return '₩' + Math.round(v / 1000) + '천';
+    return '₩' + v;
+  }
+  function workPayTxText(t) {
+    return String((t && t.content) || '') + ' ' + String((t && t.memo) || '');
+  }
+  function workPayTxLinkedDates(txId) {
+    const out = [];
+    if (!txId) return out;
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (r && r.paid === true && r.paidTxId === txId) out.push(ymd);
+    });
+    return out;
+  }
+  /* 거래 1건이 급여 입금인지 판정 (호출 전 날짜 범위 필터는 밖에서) */
+  function workPayTxIsDeposit(t, tokens, linkedDates) {
+    if (!t || !t.id) return false;
+    if (t.type === '지출') return false;
+    const hasSigned = typeof t.signed === 'number' && isFinite(t.signed);
+    if (hasSigned && t.signed <= 0) return false;   /* 출금·0원 방어 */
+    const amt = workPayNumber(t.amount);
+    if (amt < WORK_PAY_MIN_TX) return false;        /* 소액 제외 */
+    if (linkedDates && linkedDates.length) return true; /* b. workRecord.paidTxId로 이미 정산 연결됨 */
+    const type = String(t.type || '');
+    const text = workPayTxText(t);
+    /* a. 수입 + 급여 분류/키워드 */
+    if (type === '수입' && (t.cat === '급여' || /급여|일당|노임|월급|임금/.test(text))) return true;
+    /* c. 등록 업체명 토큰이 내용/메모에 있고 수입·이체 입금 */
+    if ((type === '수입' || type === '이체') && amt > 0) {
+      for (let i = 0; i < (tokens || []).length; i++) {
+        if (tokens[i] && text.indexOf(tokens[i]) !== -1) return true;
+      }
+    }
+    return false;
+  }
+  /* [fromYmd, toYmd] 범위의 급여 입금 이벤트 목록 (날짜 내림차순 · 금액·키 정렬) */
+  function workPayDepositEvents(fromYmd, toYmd) {
+    const tokens = workPayCompanyTokens();
+    const events = [];
+    const includedTxIds = {};
+    const addTx = t => {
+      const d = String((t && t.date) || '').slice(0, 10);
+      if (!validYmd(d)) return;
+      if (fromYmd && d < fromYmd) return;
+      if (toYmd && d > toYmd) return;
+      const linkedDates = workPayTxLinkedDates(t.id);
+      if (!workPayTxIsDeposit(t, tokens, linkedDates)) return;
+      if (includedTxIds[t.id]) return;
+      includedTxIds[t.id] = true;
+      const label = String(t.content || t.cat || '급여 입금').trim() || '급여 입금';
+      events.push({
+        key: 'tx:' + t.id, source: 'tx', txId: t.id, date: d,
+        amount: workPayNumber(t.amount), label,
+        cat: String(t.cat || ''), type: String(t.type || ''),
+        linked: linkedDates.length > 0, linkedDates
+      });
+    };
+    (typeof getTx === 'function' ? getTx() : []).forEach(addTx);
+    /* ② 수동 정산 연결분 — paidTxId가 없거나 위 ①에 없는 기록만 paidGroupId 단위로 묶는다 */
+    const groups = new Map();
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!r || r.paid !== true || !workIsPayable(r)) return;
+      const pd = validYmd(String(r.paidDate || ''));
+      if (!pd) return;
+      if (fromYmd && pd < fromYmd) return;
+      if (toYmd && pd > toYmd) return;
+      if (!(typeof r.paidAmount === 'number' && isFinite(r.paidAmount) && r.paidAmount > 0)) return;
+      if (r.paidTxId && includedTxIds[r.paidTxId]) return;
+      const gk = r.paidGroupId ? ('g:' + r.paidGroupId) : ('s:' + ymd);
+      if (!groups.has(gk)) {
+        groups.set(gk, {
+          key: 'manual:' + gk, source: 'manual', txId: r.paidTxId || '', date: pd,
+          amount: Math.round(r.paidAmount), label: '', linked: true, linkedDates: []
+        });
+      }
+      const g = groups.get(gk);
+      g.linkedDates.push(ymd);
+      if (!g.label) g.label = workRecordCompany(r) || r.site || '근무 급여';
+    });
+    groups.forEach(g => {
+      g.linkedDates.sort();
+      if (g.amount > 0) events.push(g);
+    });
+    events.sort((a, b) => {
+      if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+      if (b.amount !== a.amount) return b.amount - a.amount;
+      return String(a.key).localeCompare(String(b.key));
+    });
+    return events;
+  }
+  /* 특정 날짜(YYYY-MM-DD)의 급여 입금 목록 */
+  function workPayDepositsForDate(ymd) {
+    const d = validYmd(ymd);
+    if (!d) return [];
+    return workPayDepositEvents(d, d);
+  }
+  /* 월 전체 집계: { ym, events, byDate, dates, total, count } */
+  function workPayDepositsForMonth(ym) {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+    if (!m) return { ym: '', events: [], byDate: {}, dates: [], total: 0, count: 0 };
+    const y = Number(m[1]), mo = Number(m[2]);
+    const start = `${m[1]}-${m[2]}-01`;
+    const end = `${m[1]}-${m[2]}-${pad2(daysInMonth(y, mo))}`;
+    const events = workPayDepositEvents(start, end);
+    const byDate = {};
+    let total = 0;
+    events.forEach(e => {
+      if (!byDate[e.date]) byDate[e.date] = [];
+      byDate[e.date].push(e);
+      total += e.amount;
+    });
+    return { ym: `${m[1]}-${m[2]}`, events, byDate, dates: Object.keys(byDate).sort(), total, count: events.length };
+  }
+  /* ---------- v20 · 급여 입금일 감지 헬퍼 끝 ---------- */
 
   const now0 = new Date();
   let curYear = now0.getFullYear();
@@ -8040,6 +8233,7 @@ function asc(a, b) { return a - b; }
   let workCompanyFilter = null;    // v19 · 업체별 칩 필터 (null = 전체, '' = 업체 미지정)
   let workChipMode = 'site';       // v19 · 지역별('site') / 업체별('company') 전환
   let workUnpaidFilter = false;    // v16 · 미정산 칩 필터
+  let workPayFilter = false;       // v20 · 급여 입금일 강조 필터
   let workDayCtx = null;           // 열려 있는 날짜 편집 시트 상태
   let workSettleCtx = null;        // v16 · 열려 있는 근무 정산 시트 상태
   let workColorPick = '';          // 새 현장에 고른 색(비어 있으면 자동)
@@ -8054,6 +8248,8 @@ function asc(a, b) { return a - b; }
   function renderWork() {
     const ym = ymKey();
     const st = workMonthStats(ym);
+    const payMonth = workPayDepositsForMonth(ym);
+    if (workPayFilter && !payMonth.count) workPayFilter = false;
     const labelEl = $('#workMonthLabel');
     if (labelEl) labelEl.textContent = `${curYear}년 ${curMonth}월`;
     /* v18 · 달력 카드 안 월 표시 */
@@ -8082,6 +8278,19 @@ function asc(a, b) { return a - b; }
     if (settleSum) {
       settleSum.innerHTML = `<span class="wsl-paid">✓ 정산 ${fmtDays(st.paidDays)}일</span><span class="wsl-sep">·</span><span class="wsl-unpaid">미정산 ${fmtDays(st.unpaidDays)}일</span>`;
       settleSum.setAttribute('aria-pressed', workUnpaidFilter ? 'true' : 'false');
+    }
+    /* v20 · 이 달 급여 입금 합계 칩 (입금이 있을 때만 표시 · 누르면 입금일만 강조) */
+    const paySumEl = $('#workPaySummary');
+    if (paySumEl) {
+      if (payMonth.count > 0) {
+        paySumEl.hidden = false;
+        paySumEl.innerHTML = `<span class="wps-ico" aria-hidden="true">💰</span><span class="wps-amt">입금 합계 ${esc(fmt(payMonth.total))}</span><span class="wps-cnt">(${payMonth.count}건)</span>`;
+        paySumEl.setAttribute('aria-pressed', workPayFilter ? 'true' : 'false');
+      } else {
+        paySumEl.hidden = true;
+        paySumEl.innerHTML = '';
+        paySumEl.setAttribute('aria-pressed', 'false');
+      }
     }
 
     /* v19 · 지역별 / 업체별 집계 칩 (탭해서 필터) + v16 미정산 칩 */
@@ -8142,14 +8351,19 @@ function asc(a, b) { return a - b; }
       if (rec) cls.push('has-rec');
       const isPayable = workIsPayable(rec);
       const isUnpaid = isPayable && rec.paid !== true;
+      const dayPays = payMonth.byDate[ymd] || [];
+      const hasPay = dayPays.length > 0;
+      if (hasPay) cls.push('has-pay');
       const recCompany = (rec && (rec.status === 'work' || rec.status === 'half')) ? workRecordCompany(rec) : '';
       let dimmed = false;
       if (workChipMode === 'company') {
         if (workCompanyFilter !== null && !(rec && (rec.status === 'work' || rec.status === 'half') && workRecordCompany(rec) === workCompanyFilter)) dimmed = true;
       } else if (workSiteFilter !== null && !(rec && (rec.site || '') === workSiteFilter)) dimmed = true;
       if (workUnpaidFilter && !isUnpaid) dimmed = true;
+      if (workPayFilter && !hasPay) dimmed = true;
       if (dimmed) cls.push('dim');
       else if (workUnpaidFilter && isUnpaid) cls.push('unpaid-focus');
+      else if (workPayFilter && hasPay) cls.push('pay-focus');
       let chip = '', chipStyle = '';
       const compSub = recCompany ? `<span class="wc-comp" aria-hidden="true">${esc(recCompany)}</span>` : '';
       if (rec && rec.status === 'work') {
@@ -8171,16 +8385,21 @@ function asc(a, b) { return a - b; }
       const paidBadge = isPayable ? (rec.paid === true
         ? '<span class="wc-paid" aria-hidden="true">✓</span>'
         : '<span class="wc-unpaid" aria-hidden="true"></span>') : '';
-      const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (recCompany ? ' ' + recCompany : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'));
-      html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"><span class="wc-day">${d}</span>${chip}${dot}${paidBadge}</button>`;
+      const paySum = hasPay ? dayPays.reduce((s, e) => s + e.amount, 0) : 0;
+      const payBadge = hasPay ? `<span class="wc-pay" aria-hidden="true">${esc(workPayShort(paySum))}</span>` : '';
+      const payTitle = hasPay ? `급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' (' + dayPays.length + '건)' : ''}${dayPays.length ? ' · ' + dayPays.map(e => e.label).join(', ') : ''}` : '';
+      const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (recCompany ? ' ' + recCompany : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'))
+        + (hasPay ? ` 급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' ' + dayPays.length + '건' : ''}` : '');
+      html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"${hasPay ? ` title="${esc(payTitle)}"` : ''}><span class="wc-day">${d}</span>${chip}${payBadge}${dot}${paidBadge}</button>`;
     }
     $('#workGrid').innerHTML = html;
     const hint = $('#workHint');
-    if (workSiteFilter !== null || workCompanyFilter !== null || workUnpaidFilter) {
+    if (workSiteFilter !== null || workCompanyFilter !== null || workUnpaidFilter || workPayFilter) {
       const parts = [];
       if (workChipMode === 'company' && workCompanyFilter !== null) parts.push(`${workCompanyFilter || '업체 미지정'} 업체 기록`);
       if (workChipMode === 'site' && workSiteFilter !== null) parts.push(`${workSiteFilter || '현장 미지정'} 기록`);
       if (workUnpaidFilter) parts.push('미정산 근무일');
+      if (workPayFilter) parts.push('급여 입금일');
       hint.textContent = `${parts.join(' · ')}만 강조 중 · 칩을 다시 누르면 해제돼요`;
     } else if (!st.days && !st.offCnt) {
       hint.textContent = '아직 이 달 근무 기록이 없어요. 날짜를 눌러 현장·반차·휴무를 적어 보세요.';
@@ -8267,7 +8486,8 @@ function asc(a, b) { return a - b; }
     });
   }
   function workSettleTxList(c) {
-    const all = getTx().filter(t => t && t.type === '수입');
+    /* v20 · type '수입' 외에도 입금 카드에서 연 거래(c.txId, 예: '이체' 입금)는 목록에 포함 */
+    const all = getTx().filter(t => t && (t.type === '수입' || (c && c.txId && t.id === c.txId)));
     const lo = c.start ? workAddDays(c.start, -14) : '';
     const hi = c.end ? workAddDays(c.end, 45) : '';
     const list = all.filter(t => {
@@ -8473,7 +8693,40 @@ function asc(a, b) { return a - b; }
       sw += `<button type="button" class="work-swatch${workColorPick === col ? ' on' : ''}" data-wcolor="${col}" style="background:${col}" aria-label="현장 색상 ${col}"></button>`;
     });
     $('#workColorRow').innerHTML = sw;
+    renderWorkDayPay();
     renderWorkDaySettle();
+  }
+
+  /* v20 · 날짜 편집 시트 맨 위 — 이 날 입금된 급여 카드 */
+  function renderWorkDayPay() {
+    const c = workDayCtx;
+    const card = $('#workPayDayCard');
+    const box = $('#workPayDayList');
+    if (!card || !box) return;
+    const list = c ? workPayDepositsForDate(c.ymd) : [];
+    if (!c || !list.length) {
+      card.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    card.hidden = false;
+    box.innerHTML = list.map(ev => {
+      const nDates = ev.linkedDates ? ev.linkedDates.length : 0;
+      const stateTxt = ev.linked
+        ? ('정산 연결됨' + (nDates > 1 ? ' · ' + nDates + '일' : ''))
+        : '미연결';
+      const datesTxt = (ev.linked && nDates)
+        ? `<span class="wp-dates">${esc(ev.linkedDates.slice(0, 8).map(d => fmtDateShort(d)).join(' · '))}${nDates > 8 ? ' …' : ''}</span>`
+        : '';
+      const btn = (ev.source === 'tx' && !ev.linked)
+        ? `<button type="button" class="link-btn wp-link-btn" data-pay-connect="${esc(ev.txId)}">근무 정산으로 연결</button>`
+        : '';
+      return `<div class="wp-item${ev.linked ? ' linked' : ''}" data-pay-key="${esc(ev.key)}">`
+        + `<div class="wp-main"><div class="wp-title">${esc(ev.label || '급여 입금')}</div>`
+        + `<div class="wp-sub"><span class="wp-amt num">${esc(fmt(ev.amount))}</span>`
+        + `<span class="wp-state ${ev.linked ? 'ok' : 'wait'}">${esc(stateTxt)}</span></div>${datesTxt}</div>`
+        + btn + `</div>`;
+    }).join('');
   }
 
   /* v16 · 날짜 편집 시트의 급여 정산 섹션 */
@@ -8704,10 +8957,16 @@ function asc(a, b) { return a - b; }
     workSiteFilter = null;
     workCompanyFilter = null;
     workUnpaidFilter = false;
+    workPayFilter = false;
     renderAll();
   });
   $('#workSettleSummary').addEventListener('click', () => {
     workUnpaidFilter = !workUnpaidFilter;
+    renderWork();
+  });
+  /* v20 · 입금 합계 칩 → 이 달 입금일만 달력에서 강조 토글 */
+  $('#workPaySummary').addEventListener('click', () => {
+    workPayFilter = !workPayFilter;
     renderWork();
   });
   $('#workSettleOpenBtn').addEventListener('click', () => {
@@ -8873,6 +9132,21 @@ function asc(a, b) { return a - b; }
       openWorkSettleSheet({ site: (r && (r.site || '')) || null, range: 'month' });
       return;
     }
+  });
+  /* v20 · 날짜 시트 입금 카드 — 미연결 입금 건을 근무 정산 시트로 프리필해 연다 */
+  $('#workPayDayList').addEventListener('click', e => {
+    const b = e.target.closest('[data-pay-connect]');
+    if (!b) return;
+    const txId = b.dataset.payConnect;
+    const t = getTx().find(x => x.id === txId);
+    if (!t) { showToast('입금 내역을 찾지 못했어요'); return; }
+    openWorkSettleSheet({
+      txId: t.id,
+      fromTxId: t.id,
+      paidDate: validYmd(t.date) || (workDayCtx ? workDayCtx.ymd : todayStr()),
+      paidAmount: Math.abs(Math.round(Number(t.amount) || 0)),
+      range: 'all'
+    });
   });
   $('#workGrid').addEventListener('click', e => {
     /* v17 · 스와이프 직후 생기는 ghost click으로 날짜 시트가 열리지 않게 막는다 */
@@ -9946,6 +10220,7 @@ function asc(a, b) { return a - b; }
     workSiteFilter = null;
     workCompanyFilter = null;
     workUnpaidFilter = false;
+    workPayFilter = false;
     renderAll();
   }
   $('#prevMonth').addEventListener('click', () => shiftMonth(-1));
@@ -9955,6 +10230,7 @@ function asc(a, b) { return a - b; }
     curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
     workSiteFilter = null;
     workCompanyFilter = null;
+    workPayFilter = false;
     renderAll();
   });
 
