@@ -166,6 +166,7 @@
   .pill-blue { background: var(--blue-bg); color: var(--blue-dark); }
   .pill-gray { background: var(--surface-2); color: var(--muted); }
   .pill-green { background: var(--green-bg); color: var(--green); }
+  .pill-red { background: var(--red-bg); color: var(--red); }
 
   .text-btn {
     border: none; background: transparent; color: var(--blue);
@@ -1902,6 +1903,42 @@
         <div class="privacy-note">🔒 캘린더 주소와 불러온 출근일은 이 기기 브라우저에만 저장돼요.</div>
       </div>
 
+      <div class="card" id="driveSyncCard">
+        <div class="card-head">
+          <h2 class="card-title">구글 드라이브 자동 동기화</h2>
+          <span class="pill pill-gray tappable" id="driveSyncPill" data-dt-manage="drive">미연결</span>
+        </div>
+        <p class="card-desc">
+          가계부 내용을 내 구글 드라이브의 비공개 파일(<b>wontae-ledger-sync.json</b>)과 양방향으로 맞춰요.
+          앱을 열거나 다시 돌아오면 최신 내용을 <b>자동으로 가져오고</b>, 이 폰에서 고치면 몇 초 뒤 <b>자동으로 올려요</b>.
+          위 구글 캘린더 연동의 Apps Script 웹앱 주소를 함께 써요.
+        </p>
+        <div class="field">
+          <label for="driveSyncTokenInput">동기화 토큰</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="driveSyncTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="동기화 토큰을 붙여 넣으세요" aria-label="동기화 토큰" style="flex:1;min-width:0;">
+            <button type="button" class="link-btn" id="driveSyncTokenToggle" aria-label="토큰 보기 또는 숨기기" style="flex:none;">보기</button>
+          </div>
+        </div>
+        <div class="rule-row" style="margin-top:6px;">
+          <div>
+            <div class="rule-title">자동 동기화</div>
+            <div class="rule-desc">앱 열 때·돌아올 때 가져오기, 수정하면 2.5초 뒤 올리기</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="driveSyncAutoToggle" aria-label="자동 동기화">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="manage-actions" style="margin-top:10px;">
+          <button type="button" class="link-btn" id="driveSyncSaveBtn">토큰 저장</button>
+          <button type="button" class="link-btn" id="driveSyncPullBtn">지금 가져오기 (Pull)</button>
+          <button type="button" class="link-btn" id="driveSyncPushBtn">지금 올리기 (Push)</button>
+        </div>
+        <div class="cal-sync-status" id="driveSyncStatus" data-dt-manage="drive" role="button" tabindex="0"></div>
+        <div class="privacy-note">🔒 동기화 토큰은 이 기기 브라우저에만 저장되고, 가계부 데이터는 내 구글 드라이브의 비공개 파일에만 보관돼요.</div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">데이터</h2>
@@ -2310,13 +2347,19 @@
 
 <!-- ============ APPS SCRIPT TEMPLATE (복사용·개인정보 없음) ============ -->
 <script type="text/plain" id="appsScriptTpl">/**
- * 원태 가계부 · 구글 캘린더 출근일 연동 (범용 템플릿)
+ * 원태 가계부 · 구글 캘린더 출근일 연동 + 구글 드라이브 자동 동기화 (범용 템플릿)
  *
- * 1) https://script.google.com → 새 프로젝트 → 이 코드를 붙여 넣습니다.
- * 2) 아래 WORK_CALENDARS 에 근무 일정이 들어 있는 캘린더 이름을 적습니다. (기본 캘린더만 쓰면 [])
- * 3) 배포 → 새 배포 → 유형: 웹 앱 / 실행 계정: 나 / 액세스: 모든 사용자 → 배포
+ * [설치]
+ * 1) https://script.google.com → 새 프로젝트(또는 기존 프로젝트 열기) → 이 코드를 붙여 넣습니다.
+ * 2) 아래 SYNC_FILE_ID · SYNC_TOKEN 을 내 값으로 바꿉니다.
+ *    - SYNC_FILE_ID: 내 구글 드라이브에 만든 비공개 동기화 파일(wontae-ledger-sync.json)의 ID.
+ *      비워 두면 SYNC_FILE_NAME 으로 내 드라이브에서 찾습니다.
+ *    - SYNC_TOKEN: 아무도 모르는 길고 무작위한 문자열.
+ *      가계부 [가계부 관리 → 구글 드라이브 자동 동기화]의 토큰 입력란에도 같은 값을 넣습니다.
+ * 3) WORK_CALENDARS 에 근무 일정 캘린더 이름을 적습니다. (기본 캘린더만 쓰면 [])
+ * 4) 배포 → 새 배포(또는 배포 관리 → 편집 → 새 버전) → 유형: 웹 앱 / 실행 계정: 나 / 액세스: 모든 사용자
  *    (프로젝트 설정 ⚙ → 시간대를 Asia/Seoul 로 맞춰 두세요)
- * 4) 나온 웹 앱 URL(.../exec)을 가계부 [가계부 관리 → 구글 캘린더 연동]에 붙여 넣고 [연동 테스트]를 누릅니다.
+ * 5) 나온 웹 앱 URL(.../exec)을 가계부 [가계부 관리 → 구글 캘린더 연동]에 붙여 넣고 [주소 저장]을 누릅니다.
  *
  * 캘린더에 출근한 날이 일정으로 적혀 있어야 읽을 수 있습니다. 매일 "출근" 일정을 넣거나,
  * 전용 캘린더('출근' 등)에 작업한 날만 넣고 WORK_KEYWORDS 를 [] 로 두는 방식이 편합니다.
@@ -2326,10 +2369,11 @@
  *   - '반차·반나절'이 들어가면 반차(0.5일)
  *   - '출근·작업·현장'이 들어가면 출근 (WORK_KEYWORDS 를 [] 로 두면 모든 일정을 출근으로 셉니다)
  *
- * 응답에는 기존 필드(workDays·workDates·offDates·halfDates·sundays)와 함께
- * 현장명 힌트용 events 배열이 선택적으로 더해집니다. (v14 근무 달력이 읽음)
- *   events: [{ day: 21, type: 'work' | 'half' | 'off', title: '...', site: '...' }]
- * 제목에 'A현장 출근' 처럼 적으면 '현장·출근' 같은 키워드를 뺀 'A'가 site 힌트가 됩니다.
+ * [응답]
+ * - 캘린더: GET ?year=YYYY&month=M → { ok, workDays, workDates, offDates, halfDates, sundays, events }
+ * - 동기화 가져오기(pull): GET ?action=pull&token=... → { ok: true, data: <동기화 JSON> } (callback=... 이면 JSONP)
+ * - 동기화 올리기(push): POST { action: 'push', token, payload } → { ok: true, updatedAt }
+ *   기존 파일보다 오래된 요청이면 { ok: false, code: 'stale', serverUpdatedAt }
  */
 
 const WORK_CALENDARS = [];                              // 예: ['근무', '회사 일정']
@@ -2338,8 +2382,17 @@ const HALF_KEYWORDS = ['반차', '반나절'];
 const OFF_KEYWORDS = ['휴무', '연차', '휴가'];
 const SITE_STRIP = ['원태', '오전', '오후', '반차', '반나절', '휴무', '연차', '휴가', '출근', '작업', '현장'];
 
+/* ===== 구글 드라이브 동기화 설정 (비공개 · 이 프로젝트에만 있음) ===== */
+const SYNC_FILE_ID = 'YOUR_DRIVE_FILE_ID';   // 비워 두면 SYNC_FILE_NAME 으로 내 드라이브에서 찾습니다
+const SYNC_FILE_NAME = 'wontae-ledger-sync.json';
+const SYNC_TOKEN = 'YOUR_SYNC_TOKEN';
+
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  const cb = p.callback ? String(p.callback).replace(/[^\w$.]/g, '') : '';
+  if (p.action === 'pull') {
+    return jsonOutput_(handlePull_(p), cb);
+  }
   const now = new Date();
   const year = Math.round(Number(p.year)) || now.getFullYear();
   const month = Math.round(Number(p.month)) || (now.getMonth() + 1);
@@ -2349,8 +2402,28 @@ function doGet(e) {
   } catch (err) {
     payload = { ok: false, year: year, month: month, error: String((err && err.message) || err) };
   }
+  return jsonOutput_(payload, cb);
+}
+
+function doPost(e) {
+  let body = null;
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? String(e.postData.contents) : '';
+    body = JSON.parse(raw || '{}');
+  } catch (err) {
+    return jsonOutput_({ ok: false, code: 'bad_request', error: '요청 본문이 JSON이 아니에요.' });
+  }
+  if (!body || typeof body !== 'object') {
+    return jsonOutput_({ ok: false, code: 'bad_request', error: '요청 본문이 비어 있어요.' });
+  }
+  if (body.action === 'push') {
+    return jsonOutput_(handlePush_(body));
+  }
+  return jsonOutput_({ ok: false, code: 'bad_action', error: '알 수 없는 요청이에요.' });
+}
+
+function jsonOutput_(payload, cb) {
   const json = JSON.stringify(payload);
-  const cb = p.callback ? String(p.callback).replace(/[^\w$.]/g, '') : '';
   if (cb) {
     return ContentService.createTextOutput(cb + '(' + json + ')')
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
@@ -2358,6 +2431,88 @@ function doGet(e) {
   return ContentService.createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }
+
+/* ===================== 구글 드라이브 동기화 ===================== */
+
+function syncTokenOk_(token) {
+  return String(token || '') === SYNC_TOKEN;
+}
+
+function findSyncFile_() {
+  const id = String(SYNC_FILE_ID || '').trim();
+  if (id) {
+    try {
+      const f = DriveApp.getFileById(id);
+      if (f && !f.isTrashed()) return f;
+    } catch (err) {}
+  }
+  const it = DriveApp.getFilesByName(SYNC_FILE_NAME);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f && !f.isTrashed()) return f;
+  }
+  return null;
+}
+
+function handlePull_(p) {
+  if (!syncTokenOk_(p.token)) {
+    return { ok: false, code: 'unauthorized', error: '동기화 토큰이 올바르지 않아요.' };
+  }
+  try {
+    const file = findSyncFile_();
+    if (!file) return { ok: false, code: 'not_found', error: '동기화 파일을 찾지 못했어요.' };
+    const text = file.getBlob().getDataAsString('UTF-8');
+    let data = null;
+    try { data = JSON.parse(text); } catch (err) {
+      return { ok: false, code: 'bad_json', error: '동기화 파일 내용이 JSON이 아니에요.' };
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return { ok: false, code: 'bad_json', error: '동기화 파일 형식이 올바르지 않아요.' };
+    }
+    return { ok: true, data: data };
+  } catch (err) {
+    return { ok: false, code: 'error', error: String((err && err.message) || err) };
+  }
+}
+
+function handlePush_(body) {
+  if (!syncTokenOk_(body.token)) {
+    return { ok: false, code: 'unauthorized', error: '동기화 토큰이 올바르지 않아요.' };
+  }
+  const payload = body.payload;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { ok: false, code: 'bad_payload', error: 'payload가 비어 있어요.' };
+  }
+  if (payload.app !== 'wontae-ledger') {
+    return { ok: false, code: 'bad_payload', error: 'wontae-ledger 동기화 데이터가 아니에요.' };
+  }
+  const incomingAt = Date.parse(String(payload.updatedAt || ''));
+  if (!isFinite(incomingAt)) {
+    return { ok: false, code: 'bad_payload', error: 'updatedAt 시간이 올바르지 않아요.' };
+  }
+  try {
+    const file = findSyncFile_();
+    if (!file) return { ok: false, code: 'not_found', error: '동기화 파일을 찾지 못했어요.' };
+
+    /* 기존 파일보다 오래된 요청은 덮어쓰지 않는다 (stale) */
+    let cur = null;
+    try {
+      const curText = file.getBlob().getDataAsString('UTF-8');
+      cur = JSON.parse(curText);
+    } catch (err) { cur = null; }
+    const curAt = (cur && cur.updatedAt) ? Date.parse(String(cur.updatedAt)) : NaN;
+    if (isFinite(curAt) && incomingAt < curAt) {
+      return { ok: false, code: 'stale', serverUpdatedAt: cur.updatedAt };
+    }
+
+    file.setContent(JSON.stringify(payload));
+    return { ok: true, updatedAt: payload.updatedAt };
+  } catch (err) {
+    return { ok: false, code: 'error', error: String((err && err.message) || err) };
+  }
+}
+
+/* ===================== 캘린더 출근일 (기존 그대로) ===================== */
 
 function buildMonthPayload(year, month) {
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -2792,6 +2947,7 @@ function asc(a, b) { return a - b; }
   }
   function saveCfg() {
     try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+    syncOnLocalChange('cfg');
   }
 
   /* =====================================================
@@ -2848,8 +3004,8 @@ function asc(a, b) { return a - b; }
     });
     return out;
   }
-  function saveWorkRecords() { try { localStorage.setItem(WORK_RECORDS_KEY, JSON.stringify(workRecords)); } catch (e) {} }
-  function saveWorkSites() { try { localStorage.setItem(WORK_SITES_KEY, JSON.stringify(workSites)); } catch (e) {} }
+  function saveWorkRecords() { try { localStorage.setItem(WORK_RECORDS_KEY, JSON.stringify(workRecords)); } catch (e) {} syncOnLocalChange('work'); }
+  function saveWorkSites() { try { localStorage.setItem(WORK_SITES_KEY, JSON.stringify(workSites)); } catch (e) {} syncOnLocalChange('work'); }
   function saveWorkStore() { saveWorkRecords(); saveWorkSites(); }
   function workSiteColor(name) {
     const hit = workSites.find(s => s.name === name);
@@ -3534,6 +3690,7 @@ function asc(a, b) { return a - b; }
           const ex = JSON.parse(existingRaw);
           if (ex && ex.signed === undefined) {
             ex.signed = rawNum;
+            ex.updatedAt = Date.now();
             localStorage.setItem(id, JSON.stringify(ex));
           }
         } catch (e) {}
@@ -3544,7 +3701,7 @@ function asc(a, b) { return a - b; }
 
       localStorage.setItem(id, JSON.stringify({
         id, date, time: timeDisplay(rawTime), type: finalType, cat: finalCat, sub: finalSub,
-        content, amount: finalAmt, method, memo, signed: rawNum
+        content, amount: finalAmt, method, memo, signed: rawNum, updatedAt: Date.now()
       }));
       added++;
       const ym = date.slice(0, 7);
@@ -3642,17 +3799,17 @@ function asc(a, b) { return a - b; }
       const tg = target.get(t.id);
       if (tg) {
         /* 청소싹싹 사업 입금: 원 입금(signed)은 그대로 두고, 수입 반영 금액(amount)만 240만 원 뺀 몫으로 바꾼다 */
-        next = Object.assign({}, t, { type: '수입', cat: '사업수입', sub: '청소싹싹', amount: tg.amount, csRule: 'v9' });
+        next = Object.assign({}, t, { type: '수입', cat: '사업수입', sub: '청소싹싹', amount: tg.amount, csRule: 'v9', updatedAt: Date.now() });
         if (next.signed === undefined) next.signed = csRawAmount(t);
       } else if (csIsTransfer(t)) {
         /* ‘청소싹싹’ 이름의 내계좌이체: 예전에 수입으로 잡혀 저장된 행도 이체로 되돌린다 */
         const raw = csRawAmount(t);
-        next = Object.assign({}, t, { type: '이체', cat: '내계좌이체', sub: '청소싹싹', amount: raw });
+        next = Object.assign({}, t, { type: '이체', cat: '내계좌이체', sub: '청소싹싹', amount: raw, updatedAt: Date.now() });
         if (next.signed === undefined) next.signed = raw;
         delete next.csRule;
       } else if (csIsAtmOut(t) && !t.csKeep) {
         /* 240만 원은 없는 돈이라 그 ATM 출금도 지출 합계에서 뺀다 (사용자가 직접 체크를 풀면 csKeep) */
-        next = Object.assign({}, t, { csAuto: true, csRule: 'v9', excluded: true });
+        next = Object.assign({}, t, { csAuto: true, csRule: 'v9', excluded: true, updatedAt: Date.now() });
       }
       if (!next) continue;
       let same = Object.keys(next).length === Object.keys(t).length;
@@ -3663,6 +3820,7 @@ function asc(a, b) { return a - b; }
       }
       if (!same) { localStorage.setItem(t.id, JSON.stringify(next)); changed++; }
     }
+    if (changed) syncOnLocalChange('tx');
     return changed;
   }
 
@@ -4583,6 +4741,7 @@ function asc(a, b) { return a - b; }
     const urlInput = $('#calSyncUrlInput');
     if (urlInput && document.activeElement !== urlInput) urlInput.value = cfg.calSyncUrl || '';
     calSetStatus(calStatusMsg, calStatusKind);
+    syncRenderUi();
 
     const all = getTx();
     const dates = all.map(t => t.date).filter(Boolean).sort();
@@ -6277,8 +6436,10 @@ function asc(a, b) { return a - b; }
     }
     if (type === '지출' && sheetFix !== 'auto') item.fixedFlag = sheetFix;
     else delete item.fixedFlag;
+    item.updatedAt = Date.now();
     localStorage.setItem(item.id, JSON.stringify(item));
     invalidate();
+    syncOnLocalChange('tx');
     const mm = String(item.date).match(/^(\d{4})-(\d{2})/);
     if (mm) { curYear = Number(mm[1]); curMonth = Number(mm[2]); }
     const wasEdit = txSheetMode === 'edit';
@@ -6300,6 +6461,7 @@ function asc(a, b) { return a - b; }
     localStorage.removeItem(id);
     localStorage.setItem('tx_del_' + id, '1');
     invalidate();
+    syncOnLocalChange('tx');
     delArmed = false;
     updateDeleteBtn();
     closeSheets();
@@ -6622,6 +6784,7 @@ function asc(a, b) { return a - b; }
     armedClear = false;
     btn.textContent = '전체 내역 초기화';
     invalidate();
+    syncOnLocalChange('tx');
     cfg.lastImport = null;
     saveCfg();
     renderAll();
@@ -8040,6 +8203,7 @@ function asc(a, b) { return a - b; }
     }
     workImportMsg = '';
     renderAll();
+    syncOnLocalChange('all');
     return { tx: Array.isArray(obj.transactions) ? obj.transactions.length : 0, work: Object.keys(workRecords).length };
   }
   $('#backupImportFile').addEventListener('change', e => {
@@ -8059,6 +8223,571 @@ function asc(a, b) { return a - b; }
     };
     reader.readAsText(f);
   });
+
+  /* =====================================================
+     v15 · 구글 드라이브 양방향 자동 동기화
+     - 내 드라이브의 비공개 파일(wontae-ledger-sync.json)을 같은 Apps Script 웹앱으로 읽고 쓴다.
+     - 토큰·마지막 동기화 시각은 이 기기 localStorage에만 저장한다. (공개 저장소·코드에 없음)
+     - 앱 열기/화면 복귀 시 pull, 이 폰에서 수정하면 2.5초 뒤 push.
+     - 서버 필드가 null이면(초기 파일) 폰 데이터를 지우지 않는다.
+     ===================================================== */
+  const SYNC_TOKEN_KEY = 'wontae_ledger_sync_token_v1';
+  const SYNC_ENABLED_KEY = 'wontae_ledger_sync_enabled_v1';
+  const SYNC_LAST_AT_KEY = 'wontae_ledger_sync_last_at_v1';
+  const SYNC_DIRTY_KEY = 'wontae_ledger_sync_dirty_v1';
+  const SYNC_CFG_SNAP_KEY = 'wontae_ledger_sync_cfg_snap_v1';
+  const SYNC_PULL_COOLDOWN_MS = 20 * 1000;
+  const SYNC_PUSH_DEBOUNCE_MS = 2500;
+
+  var syncStateReady = false;
+  var syncApplying = false;
+  var syncBusy = false;
+  var syncPushTimer = null;
+  var syncDirty = false;
+  var syncLastPullAt = 0;
+  var syncLastError = '';
+
+  function syncG(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function syncS(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {} }
+  function syncToken() { return String(syncG(SYNC_TOKEN_KEY, '') || '').trim(); }
+  function syncEnabled() { return syncG(SYNC_ENABLED_KEY, '1') !== '0'; }
+  function syncUrl() { return calUrl(); }
+  function syncReady() { return !!(syncToken() && syncUrl()); }
+  function syncAutoActive() { return syncEnabled() && syncReady(); }
+  function syncLastAt() { return String(syncG(SYNC_LAST_AT_KEY, '') || ''); }
+  function syncSetLastAt(v) { syncS(SYNC_LAST_AT_KEY, v || ''); }
+  function syncSaveCfgSnapshot() { try { syncS(SYNC_CFG_SNAP_KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function syncStampText(iso) {
+    const t = Date.parse(String(iso || ''));
+    if (!isFinite(t) || t <= 0) return '';
+    const d = new Date(t);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+  function syncErrText(obj) {
+    const code = obj && obj.code ? String(obj.code) : '';
+    if (code === 'unauthorized') return '동기화 토큰이 올바르지 않아요. 토큰을 다시 확인해 주세요.';
+    if (code === 'not_found') return '드라이브에서 동기화 파일을 찾지 못했어요. (wontae-ledger-sync.json)';
+    if (code === 'bad_json') return '동기화 파일 내용이 JSON이 아니에요.';
+    if (code === 'bad_payload') return '보낸 동기화 데이터 형식이 올바르지 않아요.';
+    if (code === 'stale') return '서버에 더 최신 내용이 있어요.';
+    return String((obj && (obj.error || obj.message)) || '동기화에 실패했어요.');
+  }
+  function syncSetError(e) {
+    syncLastError = String((e && e.message) || e || '동기화 오류');
+    try { syncRenderUi(); } catch (x) {}
+  }
+  function syncClearError() { syncLastError = ''; }
+  function syncSetDirtyFlag() { syncDirty = true; syncS(SYNC_DIRTY_KEY, '1'); }
+  function syncClearDirtyFlag() { syncDirty = false; syncS(SYNC_DIRTY_KEY, null); }
+
+  function syncOnLocalChange(kind) {
+    if (!syncStateReady || syncApplying) return;
+    syncMarkDirty(kind);
+  }
+  function syncMarkDirty(kind) {
+    if (!syncStateReady || syncApplying) return;
+    syncSetDirtyFlag();
+    if (!syncAutoActive()) { syncRenderUi(); return; }
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(() => {
+      syncPushTimer = null;
+      syncEnginePush({ auto: true, silent: true }).catch(() => {});
+    }, SYNC_PUSH_DEBOUNCE_MS);
+    syncRenderUi();
+  }
+
+  function syncLocalTxState() {
+    const txMap = new Map();
+    const delSet = new Set();
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        if (k.startsWith('tx_del_')) { delSet.add(k.slice(7)); continue; }
+        if (k.startsWith('tx_')) {
+          try { const item = JSON.parse(localStorage.getItem(k)); if (item && item.id) txMap.set(String(item.id), item); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    return { txMap, delSet };
+  }
+
+  function syncCollectPayload() {
+    const local = syncLocalTxState();
+    const tx = Array.from(local.txMap.values()).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const del = Array.from(local.delSet).sort();
+    const wrec = {};
+    Object.keys(workRecords).sort().forEach(ymd => { const r = workRecords[ymd]; if (r) wrec[ymd] = Object.assign({}, r); });
+    let cfgCopy = null;
+    try { cfgCopy = JSON.parse(JSON.stringify(cfg)); } catch (e) { cfgCopy = Object.assign({}, cfg); }
+    return {
+      app: 'wontae-ledger',
+      schemaVersion: 1,
+      updatedAt: new Date().toISOString(),
+      updatedBy: 'app',
+      workSites: workSites.map(s => ({ name: s.name, color: s.color })),
+      workRecords: wrec,
+      cfg: cfgCopy,
+      transactions: tx,
+      deletedTxIds: del
+    };
+  }
+
+  /* ---------- 네트워크 ---------- */
+  function syncPullFromServer(url, token) {
+    const target = url + (url.indexOf('?') === -1 ? '?' : '&') + 'action=pull&token=' + encodeURIComponent(token) + '&_=' + Date.now();
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (err, data) => { if (done) return; done = true; if (err) reject(err); else resolve(data); };
+      const parseText = text => {
+        let obj = null;
+        try { obj = JSON.parse(String(text || '').trim()); } catch (e) { finish(new Error('동기화 응답이 JSON이 아니에요. 웹앱 배포 주소를 확인해 주세요.')); return; }
+        if (!obj || obj.ok === false) { finish(new Error(syncErrText(obj))); return; }
+        if (!obj.data || typeof obj.data !== 'object') { finish(new Error('동기화 파일 내용이 비어 있어요.')); return; }
+        finish(null, obj.data);
+      };
+      const withTimeout = (p, ms) => new Promise((res, rej) => {
+        const t = setTimeout(() => rej(new Error('timeout')), ms);
+        p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+      });
+      withTimeout(fetch(target, { method: 'GET', cache: 'no-store', redirect: 'follow' }), 15000)
+        .then(res => {
+          if (!res || !res.ok) return Promise.reject(new Error('HTTP ' + (res ? res.status : '?')));
+          return res.text();
+        })
+        .then(text => parseText(text))
+        .catch(() => {
+          if (done) return;
+          syncJsonpPull(url, token).then(d => finish(null, d), e => finish(e));
+        });
+    });
+  }
+  function syncJsonpPull(url, token) {
+    return new Promise((resolve, reject) => {
+      const cb = 'syncCb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const s = document.createElement('script');
+      let settled = false;
+      const finish = (err, data) => {
+        if (settled) return; settled = true;
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+        if (err) reject(err); else resolve(data);
+      };
+      const timer = setTimeout(() => finish(new Error('동기화 응답 시간이 초과됐어요.')), 15000);
+      window[cb] = data => {
+        if (!data || data.ok === false) finish(new Error(syncErrText(data)));
+        else if (!data.data || typeof data.data !== 'object') finish(new Error('동기화 파일 내용이 비어 있어요.'));
+        else finish(null, data.data);
+      };
+      s.onerror = () => finish(new Error('동기화 서버에 연결하지 못했어요. 웹앱 액세스를 "모든 사용자"로 배포했는지 확인해 주세요.'));
+      s.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'action=pull&token=' + encodeURIComponent(token) + '&callback=' + cb + '&_=' + Date.now();
+      document.head.appendChild(s);
+    });
+  }
+  async function syncPushToServer(url, token, payload) {
+    let text = '';
+    try {
+      const res = await fetch(url, {
+        method: 'POST', redirect: 'follow', cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'push', token: token, payload: payload })
+      });
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '?'));
+      text = await res.text();
+    } catch (e) {
+      throw new Error('동기화 서버에 연결하지 못했어요 (' + ((e && e.message) || '네트워크') + ')');
+    }
+    let obj = null;
+    try { obj = JSON.parse(String(text || '').trim()); } catch (e) { obj = null; }
+    if (!obj) {
+      /* 응답을 읽지 못했어도 실제로 반영됐을 수 있으니 pull로 확인한다 */
+      const check = await syncPullFromServer(url, token);
+      if (check && String(check.updatedAt || '') === String(payload.updatedAt || '')) return { ok: true, updatedAt: payload.updatedAt };
+      if (check && check.updatedAt && Date.parse(String(check.updatedAt)) > Date.parse(String(payload.updatedAt))) return { ok: false, code: 'stale', serverUpdatedAt: check.updatedAt };
+      throw new Error('동기화 응답을 읽지 못했어요. 잠시 뒤 [지금 가져오기]로 확인해 주세요.');
+    }
+    if (obj.ok === true) return obj;
+    if (obj.code === 'stale') return obj;
+    throw new Error(syncErrText(obj));
+  }
+
+  /* ---------- 서버 문서를 로컬에 안전 병합 ---------- */
+  function syncApplyServerDoc(server) {
+    const lastIso = syncLastAt();
+    const lastMs = Date.parse(lastIso) || 0;
+    const firstSync = !lastMs;
+    const out = { changed: false, work: false, cfg: false, tx: false, localNewer: false, serverSparse: false };
+    syncApplying = true;
+    try {
+      /* 1) 현장 */
+      let sitesChanged = false;
+      const srvSiteNames = new Set(Array.isArray(server.workSites) ? server.workSites.map(s => String((s && s.name) || '').trim()).filter(Boolean) : []);
+      if (Array.isArray(server.workSites)) {
+        server.workSites.forEach(s => {
+          const n = String((s && s.name) || '').trim().slice(0, 30);
+          if (!n || workSites.some(x => x.name === n)) return;
+          workSites.push({ name: n, color: workHexColor(s && s.color) || WORK_COLORS[workSites.length % WORK_COLORS.length] });
+          sitesChanged = true;
+        });
+      }
+      if (workSites.some(x => x.name && !srvSiteNames.has(x.name))) out.localNewer = true;
+
+      /* 2) 근무 기록 — 서버가 기준, 이번 동기화 뒤에 폰에서 바꾼 기록은 폰 우선 */
+      if (server.workRecords && typeof server.workRecords === 'object' && !Array.isArray(server.workRecords)) {
+        const srv = {};
+        Object.keys(server.workRecords).forEach(k => {
+          const ymd = validYmd(k);
+          const rec = normWorkRecord(server.workRecords[k]);
+          if (ymd && rec) srv[ymd] = rec;
+        });
+        const next = Object.assign({}, srv);
+        Object.keys(workRecords).forEach(ymd => {
+          const rec = workRecords[ymd];
+          if (!rec) return;
+          const newer = !!(rec.updatedAt && rec.updatedAt > lastMs);
+          if (firstSync) {
+            if (!(ymd in next)) { next[ymd] = rec; out.localNewer = true; }
+            else if (newer) next[ymd] = rec;
+          } else if (newer) next[ymd] = rec;
+          if (newer && JSON.stringify(srv[ymd] || null) !== JSON.stringify(rec)) out.localNewer = true;
+        });
+        const curKeys = Object.keys(workRecords);
+        const nextKeys = Object.keys(next);
+        let diff = curKeys.length !== nextKeys.length;
+        if (!diff) {
+          for (const k of nextKeys) {
+            if (!workRecords[k] || JSON.stringify(workRecords[k]) !== JSON.stringify(next[k])) { diff = true; break; }
+          }
+        }
+        if (diff) {
+          workRecords = next;
+          Object.keys(workRecords).forEach(k => { if (workRecords[k].site) workEnsureSite(workRecords[k].site); });
+          saveWorkStore();
+          out.work = true;
+          out.changed = true;
+        }
+      }
+      if (sitesChanged) { saveWorkSites(); out.changed = true; }
+
+      /* 3) 설정(cfg) — 서버 cfg가 null이면 폰 설정을 그대로 둔다 */
+      if (server.cfg && typeof server.cfg === 'object' && !Array.isArray(server.cfg)) {
+        let snap = null;
+        try { snap = JSON.parse(localStorage.getItem(SYNC_CFG_SNAP_KEY) || 'null'); } catch (e) { snap = null; }
+        let merged = {};
+        try { merged = JSON.parse(JSON.stringify(server.cfg)); } catch (e) { merged = Object.assign({}, server.cfg); }
+        Object.keys(cfg).forEach(k => { if (merged[k] === undefined) merged[k] = cfg[k]; });
+        if (!merged.calSyncUrl && cfg.calSyncUrl) merged.calSyncUrl = cfg.calSyncUrl; // 이 기기의 웹앱 주소는 보존
+        if (!firstSync && snap && typeof snap === 'object') {
+          Object.keys(cfg).forEach(k => {
+            if (JSON.stringify(cfg[k]) !== JSON.stringify(snap[k])) { merged[k] = cfg[k]; out.localNewer = true; }
+          });
+        }
+        const before = JSON.stringify(cfg);
+        try { localStorage.setItem(CFG_KEY, JSON.stringify(merged)); } catch (e) {}
+        cfg = loadCfg();
+        if (JSON.stringify(cfg) !== before) { out.cfg = true; out.changed = true; }
+      } else {
+        out.serverSparse = true;
+      }
+
+      /* 4) 거래 내역 — 서버 transactions가 null이면 폰 내역을 절대 건드리지 않는다 */
+      if (Array.isArray(server.transactions)) {
+        const local = syncLocalTxState();
+        const srvDel = new Set((Array.isArray(server.deletedTxIds) ? server.deletedTxIds : []).map(String));
+        const del = new Set();
+        local.delSet.forEach(id => del.add(id));
+        srvDel.forEach(id => del.add(id));
+        const merged = new Map();
+        server.transactions.forEach(t => { if (t && t.id) merged.set(String(t.id), t); });
+        local.txMap.forEach((item, id) => {
+          const newer = !!(item.updatedAt && item.updatedAt > lastMs);
+          if (firstSync) {
+            const srvItem = merged.get(id);
+            if (!srvItem || JSON.stringify(srvItem) !== JSON.stringify(item)) out.localNewer = true;
+            merged.set(id, item); /* 첫 연결에서는 폰에 있는 내역이 우선 */
+          } else if (newer) {
+            const srvItem = merged.get(id);
+            if (!srvItem || JSON.stringify(srvItem) !== JSON.stringify(item)) out.localNewer = true;
+            merged.set(id, item);
+          }
+        });
+        local.delSet.forEach(id => { if (!srvDel.has(id)) out.localNewer = true; });
+        const finalMap = new Map();
+        merged.forEach((item, id) => { if (!del.has(id)) finalMap.set(id, item); });
+
+        let changedTx = local.txMap.size !== finalMap.size || local.delSet.size !== del.size;
+        if (!changedTx) {
+          for (const [id, item] of finalMap) {
+            if (!local.txMap.has(id) || JSON.stringify(local.txMap.get(id)) !== JSON.stringify(item)) { changedTx = true; break; }
+          }
+        }
+        if (!changedTx) { for (const id of del) { if (!local.delSet.has(id)) { changedTx = true; break; } } }
+        if (changedTx) {
+          const keys = [];
+          try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('tx_')) keys.push(k); } } catch (e) {}
+          keys.forEach(k => localStorage.removeItem(k));
+          finalMap.forEach((item, id) => { try { localStorage.setItem(id, JSON.stringify(item)); } catch (e) {} });
+          del.forEach(id => { try { if (!localStorage.getItem('tx_del_' + id)) localStorage.setItem('tx_del_' + id, '1'); } catch (e) {} });
+          try {
+            baseTx.forEach(item => {
+              if (!localStorage.getItem(item.id) && !localStorage.getItem('tx_del_' + item.id) && !finalMap.has(item.id)) localStorage.setItem('tx_del_' + item.id, '1');
+            });
+          } catch (e) {}
+          invalidate();
+          out.tx = true;
+          out.changed = true;
+        }
+      } else {
+        out.serverSparse = true;
+      }
+    } finally {
+      syncApplying = false;
+    }
+    return out;
+  }
+
+  /* ---------- 실행: 가져오기 / 올리기 ---------- */
+  async function syncEnginePull(opts) {
+    const o = opts || {};
+    const url = syncUrl(), token = syncToken();
+    if (!url) throw new Error('위 구글 캘린더 연동 카드의 Apps Script 웹앱 주소를 먼저 저장해 주세요.');
+    if (!token) throw new Error('동기화 토큰을 먼저 저장해 주세요.');
+    if (syncBusy) return { ok: false, busy: true };
+    syncBusy = true;
+    syncLastPullAt = Date.now();
+    syncRenderUi();
+    try {
+      const server = await syncPullFromServer(url, token);
+      syncClearError();
+      const srvAt = String(server.updatedAt || '');
+      const srvMs = Date.parse(srvAt) || 0;
+      const lastIso = syncLastAt();
+      const lastMs = Date.parse(lastIso) || 0;
+      const newer = !lastIso || (srvMs && srvMs > lastMs);
+      let merge = null;
+      if (newer) {
+        merge = syncApplyServerDoc(server);
+        if (srvAt) syncSetLastAt(srvAt);
+      }
+      const needPush = !!(merge && (merge.serverSparse || merge.localNewer)) || syncDirty;
+      if (merge && merge.changed) { try { renderAll(); } catch (e) {} }
+      if (newer && !needPush) syncSaveCfgSnapshot();
+
+      let pushed = null;
+      if (needPush && (syncAutoActive() || o.forcePushAfter)) {
+        pushed = await syncEnginePushLocked({ auto: true, silent: true });
+      }
+
+      const changed = !!(merge && merge.changed);
+      if (changed && !o.silentToast) showToast('구글 드라이브에서 최신 내용을 반영했어요');
+      syncRenderUi();
+      return { ok: true, changed, merged: merge, pushed: pushed && pushed.ok ? pushed : null, upToDate: !newer };
+    } catch (e) {
+      syncSetError(e);
+      if (o.manual) throw e;
+      return { ok: false, error: String((e && e.message) || e) };
+    } finally {
+      syncBusy = false;
+      syncRenderUi();
+    }
+  }
+
+  async function syncEnginePush(opts) {
+    const o = opts || {};
+    if (!syncReady()) {
+      const msg = !syncUrl() ? '위 구글 캘린더 연동 카드의 Apps Script 웹앱 주소를 먼저 저장해 주세요.' : '동기화 토큰을 먼저 저장해 주세요.';
+      if (o.manual) throw new Error(msg);
+      return { ok: false, error: msg };
+    }
+    if (syncBusy) {
+      if (o.manual) return { ok: false, busy: true };
+      clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(() => { syncPushTimer = null; syncEnginePush({ auto: true, silent: true }).catch(() => {}); }, 1500);
+      return { ok: false, busy: true };
+    }
+    syncBusy = true;
+    syncRenderUi();
+    try {
+      const r = await syncEnginePushLocked(o);
+      syncRenderUi();
+      return r;
+    } catch (e) {
+      syncSetError(e);
+      if (o.manual) throw e;
+      return { ok: false, error: String((e && e.message) || e) };
+    } finally {
+      syncBusy = false;
+      syncRenderUi();
+    }
+  }
+
+  async function syncEnginePushLocked(opts) {
+    const o = opts || {};
+    const url = syncUrl(), token = syncToken();
+    let payload = syncCollectPayload();
+    let r = await syncPushToServer(url, token, payload);
+    if (r && r.code === 'stale') {
+      /* 서버가 더 최신이면 가져와 병합한 뒤 한 번만 다시 올린다 */
+      const server = await syncPullFromServer(url, token);
+      const merge = syncApplyServerDoc(server);
+      if (server && server.updatedAt) syncSetLastAt(String(server.updatedAt));
+      if (merge && merge.changed) { try { renderAll(); } catch (e) {} }
+      payload = syncCollectPayload();
+      r = await syncPushToServer(url, token, payload);
+    }
+    if (!r || r.ok !== true) throw new Error(syncErrText(r || {}));
+    syncClearError();
+    syncSetLastAt(r.updatedAt || payload.updatedAt);
+    syncSaveCfgSnapshot();
+    syncClearDirtyFlag();
+    if (!o.silent) showToast('구글 드라이브에 올렸어요');
+    return { ok: true, updatedAt: r.updatedAt || payload.updatedAt };
+  }
+
+  /* ---------- 상태 표시 · 화면 ---------- */
+  function syncStatusLine() {
+    const token = syncToken(), url = syncUrl();
+    if (!token && !url) return '미연결 — 위 구글 캘린더 연동 카드의 Apps Script 웹앱 URL과 동기화 토큰을 저장하면 켜져요.';
+    if (!url) return '미연결 — 먼저 위 구글 캘린더 연동 카드에 Apps Script 웹앱 URL을 저장해 주세요.';
+    if (!token) return '미연결 — 동기화 토큰을 붙여 넣고 [토큰 저장]을 눌러 주세요.';
+    if (syncLastError) return '오류: ' + syncLastError + (syncLastAt() ? ` · 마지막 성공 ${syncStampText(syncLastAt())}` : '');
+    const at = syncLastAt();
+    let s = '연결됨 · 마지막 동기화 ' + (at ? syncStampText(at) : '아직 없음');
+    if (!syncEnabled()) s += ' · 자동 동기화 꺼짐';
+    if (syncDirty) s += ' · 올릴 변경 있음';
+    return s;
+  }
+  function syncRenderUi() {
+    const pill = $('#driveSyncPill');
+    if (pill) {
+      const ready = syncReady();
+      const err = !!(ready && syncLastError);
+      pill.textContent = err ? '오류' : (ready ? (syncEnabled() ? '연결됨' : '수동') : '미연결');
+      pill.className = 'pill ' + (err ? 'pill-red' : ((ready && syncEnabled()) ? 'pill-green' : 'pill-gray')) + ' tappable';
+    }
+    const el = $('#driveSyncStatus');
+    if (el) {
+      el.textContent = syncStatusLine();
+      el.classList.toggle('ok', !!(syncReady() && !syncLastError && syncEnabled()));
+      el.classList.toggle('err', !!(syncReady() && syncLastError));
+    }
+    const tgl = $('#driveSyncAutoToggle');
+    if (tgl) tgl.checked = syncEnabled();
+    const inp = $('#driveSyncTokenInput');
+    if (inp && document.activeElement !== inp) inp.value = syncToken();
+  }
+
+  function dDriveSync(keep) {
+    openDetail('구글 드라이브 동기화', () => {
+      const ready = syncReady();
+      const at = syncLastAt();
+      let html = dtHero(syncLastError ? '동기화 오류' : (ready ? '구글 드라이브 연결됨' : '동기화 미연결'),
+        at ? syncStampText(at) : (ready ? '아직 동기화 안 함' : '설정 필요'),
+        syncLastError ? syncLastError : (ready ? '앱을 열 때 가져오고, 고치면 2.5초 뒤 올려요' : '가계부 관리에서 웹앱 주소와 토큰을 저장하세요'),
+        syncLastError ? 'neg' : (ready ? 'green' : 'plain'));
+      html += dtSec('동기화 상태', dtKv([
+        ['연결', ready ? '연결됨' : '미연결'],
+        ['자동 동기화', syncEnabled() ? '켜짐' : '꺼짐'],
+        ['마지막 동기화', at ? syncStampText(at) : '—'],
+        ['올릴 변경', syncDirty ? '있음' : '없음'],
+        ['동기화 파일', '내 드라이브 · wontae-ledger-sync.json'],
+        ['오류', syncLastError || '—']
+      ]));
+      html += dtSec('이 기기에 있는 내용', dtKv([
+        ['거래 내역', getTx().length + '건'],
+        ['근무 기록', Object.keys(workRecords).length + '일'],
+        ['현장', workSites.length + '곳']
+      ]));
+      html += dtActions([
+        { label: '지금 가져오기 (Pull)', cls: 'btn-primary', act: dtAct(() => { closeSheets(); const b = $('#driveSyncPullBtn'); if (b) b.click(); }) },
+        { label: '지금 올리기 (Push)', act: dtAct(() => { closeSheets(); const b = $('#driveSyncPushBtn'); if (b) b.click(); }) }
+      ]);
+      html += dtNote('토큰은 이 기기 브라우저에만 저장되고, 가계부 데이터는 내 구글 드라이브의 비공개 파일에만 보관돼요. 공개 저장소에는 어떤 토큰·파일 ID·실제 데이터도 올라가지 않아요.');
+      return html;
+    }, keep);
+  }
+
+  $('#driveSyncTokenToggle').addEventListener('click', () => {
+    const inp = $('#driveSyncTokenInput');
+    const btn = $('#driveSyncTokenToggle');
+    if (!inp || !btn) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.textContent = show ? '숨기기' : '보기';
+  });
+  $('#driveSyncSaveBtn').addEventListener('click', async () => {
+    const inp = $('#driveSyncTokenInput');
+    const val = String(inp ? inp.value : '').trim();
+    if (val) syncS(SYNC_TOKEN_KEY, val); else syncS(SYNC_TOKEN_KEY, null);
+    syncClearError();
+    syncRenderUi();
+    if (!val) { showToast('동기화 토큰을 비웠어요'); return; }
+    if (!syncUrl()) {
+      showToast('토큰을 저장했어요. 위 캘린더 연동 카드에 웹앱 주소도 저장해 주세요');
+      return;
+    }
+    showToast(syncEnabled() ? '동기화 토큰을 저장했어요. 구글 드라이브와 맞추는 중…' : '동기화 토큰을 저장했어요');
+    if (syncEnabled()) {
+      try { await syncEnginePull({}); } catch (e) {}
+    }
+  });
+  $('#driveSyncAutoToggle').addEventListener('change', e => {
+    syncS(SYNC_ENABLED_KEY, e.target.checked ? '1' : '0');
+    syncRenderUi();
+    if (e.target.checked) {
+      showToast('자동 동기화를 켰어요');
+      if (syncReady()) syncEnginePull({}).catch(() => {});
+    } else {
+      clearTimeout(syncPushTimer); syncPushTimer = null;
+      showToast('자동 동기화를 껐어요 (수동 버튼은 그대로 쓸 수 있어요)');
+    }
+  });
+  $('#driveSyncPullBtn').addEventListener('click', async () => {
+    const btn = $('#driveSyncPullBtn');
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '가져오는 중…'; }
+    try {
+      const r = await syncEnginePull({ manual: true, silentToast: true });
+      if (r && r.busy) showToast('이미 동기화 중이에요');
+      else if (r && r.changed) showToast('구글 드라이브에서 최신 내용을 반영했어요');
+      else showToast('이미 최신 내용이에요');
+    } catch (e) {
+      showToast('가져오지 못했어요: ' + ((e && e.message) || '오류'));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      syncRenderUi();
+    }
+  });
+  $('#driveSyncPushBtn').addEventListener('click', async () => {
+    const btn = $('#driveSyncPushBtn');
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
+    try {
+      const r = await syncEnginePush({ manual: true, silent: true });
+      if (r && r.busy) showToast('이미 동기화 중이에요');
+      else showToast('구글 드라이브에 올렸어요');
+    } catch (e) {
+      showToast('올리지 못했어요: ' + ((e && e.message) || '오류'));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      syncRenderUi();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!syncStateReady || !syncAutoActive()) return;
+    if (Date.now() - syncLastPullAt < SYNC_PULL_COOLDOWN_MS) return;
+    syncEnginePull({}).catch(() => {});
+  });
+
+  function syncInitAuto() {
+    syncStateReady = true;
+    syncDirty = syncG(SYNC_DIRTY_KEY, '') === '1';
+    syncRenderUi();
+    if (!syncAutoActive()) return;
+    syncEnginePull({}).catch(() => {});
+  }
 
   /* =====================================================
      Global event wiring
@@ -8192,7 +8921,11 @@ function asc(a, b) { return a - b; }
       return;
     }
     const dtManage = t.closest('[data-dt-manage]');
-    if (dtManage) { if (dtManage.dataset.dtManage === 'cal') dCalendar(); else dData(); return; }
+    if (dtManage) {
+      const mv = dtManage.dataset.dtManage;
+      if (mv === 'cal') dCalendar(); else if (mv === 'drive') dDriveSync(); else dData();
+      return;
+    }
     if (t.closest('#donutCenter')) { dCatTotal(); return; }
 
     /* Card split (고정 vs 일회성) buttons */
@@ -8326,6 +9059,9 @@ function asc(a, b) { return a - b; }
 
   histInit();
   renderAll();
+
+  /* v15 · 구글 드라이브 자동 동기화: 설정돼 있으면 앱을 열 때 가져와서 최신 내용을 반영한다 */
+  syncInitAuto();
 
   /* 구글 캘린더 자동 동기화: 주소가 있으면 앱을 열 때 전달·이번 달을 한 번 불러온다 */
   calAutoSync();
