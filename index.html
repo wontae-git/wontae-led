@@ -2356,18 +2356,17 @@
  *      비워 두면 SYNC_FILE_NAME 으로 내 드라이브에서 찾습니다.
  *    - SYNC_TOKEN: 아무도 모르는 길고 무작위한 문자열.
  *      가계부 [가계부 관리 → 구글 드라이브 자동 동기화]의 토큰 입력란에도 같은 값을 넣습니다.
- * 3) WORK_CALENDARS 에 근무 일정 캘린더 이름을 적습니다. (기본 캘린더만 쓰면 [])
+ * 3) WORK_CALENDARS(기본 캘린더 외에 모든 일정을 읽을 캘린더)와
+ *    SHARED_WORK_CALENDARS(제목에 '원태'가 들어간 일정만 읽을 공유 캘린더)를 필요에 맞게 적습니다.
  * 4) 배포 → 새 배포(또는 배포 관리 → 편집 → 새 버전) → 유형: 웹 앱 / 실행 계정: 나 / 액세스: 모든 사용자
  *    (프로젝트 설정 ⚙ → 시간대를 Asia/Seoul 로 맞춰 두세요)
  * 5) 나온 웹 앱 URL(.../exec)을 가계부 [가계부 관리 → 구글 캘린더 연동]에 붙여 넣고 [주소 저장]을 누릅니다.
  *
- * 캘린더에 출근한 날이 일정으로 적혀 있어야 읽을 수 있습니다. 매일 "출근" 일정을 넣거나,
- * 전용 캘린더('출근' 등)에 작업한 날만 넣고 WORK_KEYWORDS 를 [] 로 두는 방식이 편합니다.
- *
- * 일정 제목 규칙
- *   - '휴무·연차·휴가'가 들어가면 휴무
- *   - '반차·반나절'이 들어가면 반차(0.5일)
- *   - '출근·작업·현장'이 들어가면 출근 (WORK_KEYWORDS 를 [] 로 두면 모든 일정을 출근으로 셉니다)
+ * 캘린더에는 휴무·반차 일정만 적혀 있으면 됩니다. (기존 스크립트와 같은 계산)
+ *   - 일요일은 고정 휴무, 나머지 날은 출근으로 세고
+ *   - 일정 제목에 '휴무·연차·휴가'가 있으면 휴무, '반차·반나절'이 있으면 반차(0.5일)로 덮어씁니다.
+ *   - 제목에 WORK_KEYWORDS('출근·작업·현장')가 든 일정은 현장명 힌트(events)가 되어 근무 달력에 현장명을 채워 줍니다.
+ *     (WORK_KEYWORDS 를 [] 로 두면 모든 일정을 힌트로 씁니다.)
  *
  * [응답]
  * - 캘린더: GET ?year=YYYY&month=M → { ok, workDays, workDates, offDates, halfDates, sundays, events }
@@ -2376,7 +2375,9 @@
  *   기존 파일보다 오래된 요청이면 { ok: false, code: 'stale', serverUpdatedAt }
  */
 
-const WORK_CALENDARS = [];                              // 예: ['근무', '회사 일정']
+const WORK_CALENDARS = [];                              // 기본 캘린더 외에 모든 일정을 읽을 캘린더 이름 ([] = 내 기본 캘린더)
+const SHARED_WORK_CALENDARS = [];                      // 예: ['공유 캘린더'] — 제목에 '원태'가 들어간 일정만 읽습니다
+const OWNER_FILTER = '원태';
 const WORK_KEYWORDS = ['출근', '작업', '현장'];
 const HALF_KEYWORDS = ['반차', '반나절'];
 const OFF_KEYWORDS = ['휴무', '연차', '휴가'];
@@ -2394,8 +2395,9 @@ function doGet(e) {
     return jsonOutput_(handlePull_(p), cb);
   }
   const now = new Date();
-  const year = Math.round(Number(p.year)) || now.getFullYear();
-  const month = Math.round(Number(p.month)) || (now.getMonth() + 1);
+  const kst = new Date(now.getTime() + 9 * 3600000);
+  const year = Math.round(Number(p.year)) || kst.getUTCFullYear();
+  const month = Math.round(Number(p.month)) || (kst.getUTCMonth() + 1);
   let payload;
   try {
     payload = buildMonthPayload(year, month);
@@ -2518,55 +2520,74 @@ function buildMonthPayload(year, month) {
   const daysInMonth = new Date(year, month, 0).getDate();
   const start = new Date(year, month - 1, 1);
   const end = new Date(year, month, 1);
-  const work = {};
-  const half = {};
-  const off = {};
-  const eventMap = {};
+  const offMap = {};      // day -> { weight, title } (휴무=1 · 반차=0.5, 높은 쪽 우선)
+  const workHint = {};    // day -> 현장명 힌트가 될 일정 제목
   const sundays = [];
   for (let d = 1; d <= daysInMonth; d++) {
     if (new Date(year, month - 1, d).getDay() === 0) sundays.push(d);
   }
 
-  const PRIORITY = { work: 1, half: 2, off: 3 };
-  function noteEvent(day, type, title) {
-    const cur = eventMap[day];
-    if (cur && PRIORITY[cur.type] >= PRIORITY[type]) return;
-    eventMap[day] = { day: day, type: type, title: title, site: type === 'off' ? '' : siteHint(title) };
+  function collect(events, requireOwner) {
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      let title = '';
+      try { title = String((ev && ev.getTitle && ev.getTitle()) || '').trim(); } catch (err) { title = ''; }
+      if (!title) continue;
+      if (requireOwner && title.indexOf(OWNER_FILTER) === -1) continue;
+      const isOff = containsAny(title, OFF_KEYWORDS);
+      const isHalf = !isOff && containsAny(title, HALF_KEYWORDS);
+      if (isOff || isHalf) {
+        const weight = isOff ? 1 : 0.5;
+        eachDay(ev, year, month, function (day) {
+          if (new Date(year, month - 1, day).getDay() === 0) return;   // 일요일은 고정 휴무로 따로 뺀다
+          if (!offMap[day] || weight > offMap[day].weight) offMap[day] = { weight: weight, title: title };
+        });
+      } else if (!WORK_KEYWORDS.length || containsAny(title, WORK_KEYWORDS)) {
+        eachDay(ev, year, month, function (day) {
+          if (new Date(year, month - 1, day).getDay() === 0) return;
+          if (!workHint[day]) workHint[day] = title;
+        });
+      }
+    }
   }
 
-  activeCalendars().forEach(function (cal) {
-    let events = [];
-    try { events = cal.getEvents(start, end); } catch (err) { return; }
-    events.forEach(function (ev) {
-      const title = String(ev.getTitle() || '').trim();
-      if (containsAny(title, OFF_KEYWORDS)) {
-        eachDay(ev, year, month, function (day) { off[day] = title || '휴무'; noteEvent(day, 'off', title); });
-      } else if (containsAny(title, HALF_KEYWORDS)) {
-        eachDay(ev, year, month, function (day) { half[day] = title || '반차'; noteEvent(day, 'half', title); });
-      } else if (!WORK_KEYWORDS.length || containsAny(title, WORK_KEYWORDS)) {
-        eachDay(ev, year, month, function (day) { work[day] = true; noteEvent(day, 'work', title); });
-      }
-    });
+  const mainCal = CalendarApp.getDefaultCalendar();
+  if (mainCal) collect(mainCal.getEvents(start, end), false);
+  (WORK_CALENDARS || []).forEach(function (name) {
+    CalendarApp.getCalendarsByName(name).forEach(function (cal) { collect(cal.getEvents(start, end), false); });
+  });
+  (SHARED_WORK_CALENDARS || []).forEach(function (name) {
+    CalendarApp.getCalendarsByName(name).forEach(function (cal) { collect(cal.getEvents(start, end), true); });
   });
 
-  const workDates = Object.keys(work).map(Number).sort(asc);
-  const halfDates = Object.keys(half)
-    .map(function (d) { return { day: Number(d), title: half[d], weight: 0.5 }; })
-    .filter(function (h) { return workDates.indexOf(h.day) === -1; })
-    .sort(function (a, b) { return a.day - b.day; });
-  const offDates = Object.keys(off)
-    .map(function (d) { return { day: Number(d), title: off[d], weight: 1 }; })
-    .sort(function (a, b) { return a.day - b.day; });
-  const hintEvents = Object.keys(eventMap)
-    .map(function (d) { return eventMap[d]; })
-    .sort(function (a, b) { return a.day - b.day; });
+  /* 기존 배포본(v1)과 같은 계산: 일요일을 뺀 모든 날은 출근이고, 캘린더에 휴무·반차가 있으면 그것만 덮어쓴다 */
+  const workDates = [], halfDates = [], offDates = [], hintEvents = [];
+  let workDays = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    if (new Date(year, month - 1, d).getDay() === 0) continue;
+    const info = offMap[d];
+    const w = info ? info.weight : 0;
+    if (w >= 1) {
+      offDates.push({ day: d, title: info.title, weight: 1 });
+      hintEvents.push({ day: d, type: 'off', title: info.title, site: '' });
+    } else if (w >= 0.5) {
+      workDates.push(d);
+      halfDates.push({ day: d, title: info.title, weight: 0.5 });
+      workDays += 0.5;
+      hintEvents.push({ day: d, type: 'half', title: info.title, site: siteHint(info.title) });
+    } else {
+      workDates.push(d);
+      workDays += 1;
+      if (workHint[d]) hintEvents.push({ day: d, type: 'work', title: workHint[d], site: siteHint(workHint[d]) });
+    }
+  }
 
   return {
     ok: true,
     year: year,
     month: month,
     daysInMonth: daysInMonth,
-    workDays: Math.round((workDates.length + halfDates.length * 0.5) * 2) / 2,
+    workDays: Math.round(workDays * 2) / 2,
     workDates: workDates,
     sundays: sundays,
     offDates: offDates,
@@ -2580,18 +2601,6 @@ function siteHint(title) {
   SITE_STRIP.forEach(function (w) { s = s.split(w).join(' '); });
   s = s.replace(/[\[\](){}<>·,.\/\\|:_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return s.length > 12 ? s.slice(0, 12) : s;
-}
-
-function activeCalendars() {
-  const names = (WORK_CALENDARS || []).filter(Boolean);
-  if (!names.length) return [CalendarApp.getDefaultCalendar()];
-  const all = CalendarApp.getAllCalendars();
-  const list = [];
-  names.forEach(function (name) {
-    all.forEach(function (cal) { if (cal.getName() === name) list.push(cal); });
-  });
-  if (!list.length) throw new Error('캘린더를 찾지 못했어요: ' + names.join(', '));
-  return list;
 }
 
 function eachDay(ev, year, month, visit) {
@@ -8246,6 +8255,7 @@ function asc(a, b) { return a - b; }
   var syncDirty = false;
   var syncLastPullAt = 0;
   var syncLastError = '';
+  var syncTokenInputFilled = false;
 
   function syncG(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function syncS(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {} }
@@ -8674,8 +8684,9 @@ function asc(a, b) { return a - b; }
     }
     const tgl = $('#driveSyncAutoToggle');
     if (tgl) tgl.checked = syncEnabled();
+    /* 입력 중인 토큰을 다른 화면 갱신이 지우지 않도록, 저장된 토큰은 처음 한 번만 채운다 */
     const inp = $('#driveSyncTokenInput');
-    if (inp && document.activeElement !== inp) inp.value = syncToken();
+    if (inp && !syncTokenInputFilled) { inp.value = syncToken(); syncTokenInputFilled = true; }
   }
 
   function dDriveSync(keep) {
