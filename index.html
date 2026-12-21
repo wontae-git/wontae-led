@@ -1444,6 +1444,55 @@
   .wp-state.wait { background: var(--amber-bg); color: var(--amber); }
   .wp-dates { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
   .wp-link-btn { flex: 0 0 auto; height: 36px; padding: 0 10px; font-size: 11.5px; color: var(--green); border-color: var(--green); background: var(--green-bg); white-space: nowrap; }
+  .wp-item { flex-wrap: wrap; }
+  .wp-item .wp-link-btn { flex: 1 0 100%; height: 38px; }
+
+  /* ---------- v21 · 달력 직접 선택 정산 모드 ---------- */
+  .wc-pay { position: relative; cursor: pointer; overflow: visible; }
+  .wc-pay::after { content: ''; position: absolute; left: -4px; right: -4px; top: -2px; bottom: -4px; border-radius: 8px; }
+  .wc-pay:active { filter: brightness(0.92); }
+  .work-cell.pickable { cursor: pointer; }
+  .work-cell.pick-selected {
+    border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); background: var(--green-bg);
+  }
+  .work-cell.pick-selected.today { border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
+  .work-cell.pick-selected::after {
+    content: '✓'; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--green); color: #fff; font-size: 9px; font-weight: 900; line-height: 14px; text-align: center;
+    box-shadow: 0 0 0 1.5px var(--surface); pointer-events: none;
+  }
+  .work-cell.pick-selected .wc-paid, .work-cell.pick-selected .wc-note-dot { display: none; }
+  .work-cell.pick-other { border-style: dashed; border-color: var(--amber); }
+  .work-cell.pick-other .wc-paid { background: var(--amber); }
+  .work-pick-bar {
+    position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 66;
+    width: 100%; max-width: 640px; margin: 0 auto;
+    background: var(--surface); border-top: 1.5px solid var(--green);
+    box-shadow: 0 -8px 24px rgba(10, 14, 20, 0.14);
+    padding: 10px 14px 10px; display: flex; flex-direction: column; gap: 8px;
+    border-radius: 16px 16px 0 0;
+  }
+  .work-pick-bar[hidden] { display: none; }
+  .wpb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+  .wpb-info { min-width: 0; flex: 1 1 auto; }
+  .wpb-title { font-size: 13px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wpb-sub { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 1px; }
+  .wpb-reset {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+    font-family: inherit; font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .wpb-reset:active { background: var(--surface-3); }
+  .wpb-bottom { display: flex; align-items: center; gap: 8px; }
+  .wpb-count-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; }
+  .wpb-count { font-size: 15px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; white-space: nowrap; }
+  .wpb-hint { font-size: 10.5px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+  .wpb-cancel, .wpb-apply { flex: 0 0 auto; height: 42px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+  .wpb-apply { background: var(--green); min-width: 92px; }
+  .wpb-apply:disabled { opacity: 0.4; cursor: default; }
+  .wpb-apply.wpb-release { background: var(--amber); }
+  body.work-pick-open .fab { display: none; }
+  body.work-pick-open .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
+  body.work-pick-open .toast { bottom: calc(184px + env(safe-area-inset-bottom)); }
 </style>
 </head>
 <body>
@@ -2089,6 +2138,25 @@
 </div>
 
 <button type="button" class="fab" id="fabAdd"><span class="fab-plus" aria-hidden="true">＋</span> 내역 추가</button>
+
+<!-- v21 · 달력 직접 선택 정산 모드 고정 바 (뷰의 transform 애니메이션 밖, viewport 기준 fixed) -->
+<div class="work-pick-bar" id="workPickBar" role="region" aria-label="달력에서 날짜 선택 정산" hidden>
+  <div class="wpb-top">
+    <div class="wpb-info">
+      <div class="wpb-title" id="workPickTitle"></div>
+      <div class="wpb-sub" id="workPickSub"></div>
+    </div>
+    <button type="button" class="wpb-reset" id="workPickResetBtn">선택 초기화</button>
+  </div>
+  <div class="wpb-bottom">
+    <div class="wpb-count-wrap">
+      <span class="wpb-count" id="workPickCount">선택 0일</span>
+      <span class="wpb-hint" id="workPickHint"></span>
+    </div>
+    <button type="button" class="btn-ghost wpb-cancel" id="workPickCancelBtn">취소</button>
+    <button type="button" class="btn-primary wpb-apply" id="workPickApplyBtn">정산하기</button>
+  </div>
+</div>
 
 <nav class="bottom-nav" role="tablist" aria-label="주요 화면">
   <button type="button" class="nav-btn active" data-view="home" role="tab" aria-selected="true">
@@ -3623,6 +3691,155 @@ function asc(a, b) { return a - b; }
   }
   /* ---------- v20 · 급여 입금일 감지 헬퍼 끝 ---------- */
 
+  /* ---------- v21 · 달력 직접 선택 정산 헬퍼 ----------
+     급여 입금 배지를 눌러 진입하는 '달력 직접 멀티선택 정산 모드'의 상태와 규칙.
+     workPickMode = { active, key, source, txId, groupId, paidDate, paidAmount, label,
+                      selected: Set<ymd>, initialLinked: Set<ymd> }
+     - 월을 옮겨도 selected는 유지한다(지난달 근무일이 다음 달에 입금되는 경우가 흔함).
+     - 정산하기를 누르면 selected의 모든 날짜에 같은 paidGroupId·paidTxId로 paid=true를 저장하고,
+       이 입금 건에 연결돼 있었지만 이번 선택에서 빠진 날짜는 해제한다. */
+  let workPickMode = null;
+
+  /* 입금 건(이벤트)에서 기존 paidGroupId를 찾는다(없으면 빈 문자열 → 저장 시 새 pg_ id) */
+  function workPickGroupIdFor(ev) {
+    if (!ev) return '';
+    if (ev.source === 'manual') {
+      const k = String(ev.key || '');
+      if (k.indexOf('manual:g:') === 0) return k.slice(9);
+    }
+    const dates = (ev.linkedDates && ev.linkedDates.length)
+      ? ev.linkedDates
+      : (ev.txId ? workPayTxLinkedDates(ev.txId) : []);
+    for (let i = 0; i < dates.length; i++) {
+      const r = workRecords[dates[i]];
+      if (r && r.paid === true && r.paidGroupId) return String(r.paidGroupId);
+    }
+    return '';
+  }
+  function workPickStartState(ev) {
+    if (!ev) return null;
+    const linked = new Set((ev.linkedDates || []).filter(ymd => workIsPayable(workRecords[ymd])));
+    return {
+      active: true,
+      key: ev.key || '',
+      source: ev.source || 'tx',
+      txId: ev.txId || '',
+      groupId: workPickGroupIdFor(ev),
+      paidDate: validYmd(ev.date) || todayStr(),
+      paidAmount: (typeof ev.amount === 'number' && isFinite(ev.amount) && ev.amount > 0) ? Math.round(ev.amount) : null,
+      label: ev.label || '급여 입금',
+      selected: new Set(linked),
+      initialLinked: linked
+    };
+  }
+  /* 이 입금 건에 속한(연결된) 날짜인지 */
+  function workPickBelongs(ymd, r, pm) {
+    const st = pm || workPickMode;
+    if (!st || !r || r.paid !== true) return false;
+    if (st.txId && r.paidTxId === st.txId) return true;
+    if (st.groupId && r.paidGroupId === st.groupId) return true;
+    if (st.initialLinked && st.initialLinked.has(ymd)) return true;
+    return false;
+  }
+  /* 다른 입금 건에 정산 연결된 날짜인지 (선택 모드에서 '타 건' 표시) */
+  function workPickIsOtherLinked(ymd, r, pm) {
+    const st = pm || workPickMode;
+    if (!st || !r || r.paid !== true) return false;
+    if (st.selected && st.selected.has(ymd)) return false;
+    return !workPickBelongs(ymd, r, st);
+  }
+  /* 지금 workRecords에서 이 입금 건에 연결돼 있는 날짜 목록 */
+  function workPickCurrentLinked(pm) {
+    const st = pm || workPickMode;
+    const out = [];
+    if (!st) return out;
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (r && r.paid === true && workIsPayable(r) && workPickBelongs(ymd, r, st)) out.push(ymd);
+    });
+    return out;
+  }
+  /* 날짜 선택 토글 — 근무·반차 기록이 있는 날만 */
+  function workPickToggle(ymd, pm) {
+    const st = pm || workPickMode;
+    if (!st || !st.active) return { ok: false, reason: 'inactive' };
+    const v = validYmd(ymd);
+    if (!v) return { ok: false, reason: 'invalid' };
+    const r = workRecords[v];
+    if (!workIsPayable(r)) return { ok: false, reason: 'not-payable', ymd: v };
+    if (st.selected.has(v)) { st.selected.delete(v); return { ok: true, selected: false, ymd: v }; }
+    st.selected.add(v);
+    return { ok: true, selected: true, ymd: v };
+  }
+  /* 선택 요약: { count, days, otherMonth, months } */
+  function workPickSummary(state, curYmArg) {
+    const pm = state || workPickMode;
+    if (!pm) return { count: 0, days: 0, otherMonth: false, months: [] };
+    let days = 0, count = 0;
+    const months = [];
+    pm.selected.forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!workIsPayable(r)) return;
+      days += (r.status === 'half' ? 0.5 : 1);
+      count++;
+      const ym = String(ymd).slice(0, 7);
+      if (months.indexOf(ym) === -1) months.push(ym);
+    });
+    months.sort();
+    const curYm = curYmArg || (typeof ymKey === 'function' ? ymKey() : '');
+    return { count, days: halfRound(days), otherMonth: !!(curYm && months.some(ym => ym !== curYm)), months };
+  }
+  function workPickClearPaid(r, now) {
+    const next = Object.assign({}, r);
+    delete next.paid; delete next.paidDate; delete next.paidAmount;
+    delete next.paidGroupId; delete next.paidTxId; delete next.paidMemo;
+    next.updatedAt = now;
+    return normWorkRecord(next);
+  }
+  /* 선택한 날짜들을 이 입금 건으로 정산 저장 — 선택에서 빠진 기존 연결 날짜는 해제 */
+  function workPickApply(pm, opts) {
+    const st = pm || workPickMode;
+    if (!st || !st.active) return { n: 0, days: 0, released: 0, releasedDays: 0, groupId: '' };
+    const now = Date.now();
+    const selected = Array.from(st.selected).filter(ymd => workIsPayable(workRecords[ymd])).sort();
+    const selectedSet = new Set(selected);
+    const linked = workPickCurrentLinked(st);
+    let released = 0, releasedDays = 0;
+    linked.forEach(ymd => {
+      if (selectedSet.has(ymd)) return;
+      const r = workRecords[ymd];
+      workRecords[ymd] = workPickClearPaid(r, now);
+      released++;
+      releasedDays += (r.status === 'half' ? 0.5 : 1);
+    });
+    if (!selected.length) {
+      if (released) saveWorkRecords();
+      return { n: 0, days: 0, released, releasedDays: halfRound(releasedDays), groupId: st.groupId || '' };
+    }
+    const groupId = st.groupId || ('pg_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+    const paidDate = validYmd(st.paidDate) || todayStr();
+    const hasAmount = typeof st.paidAmount === 'number' && isFinite(st.paidAmount) && st.paidAmount > 0;
+    let days = 0;
+    selected.forEach(ymd => {
+      const r = workRecords[ymd];
+      const wasOurs = workPickBelongs(ymd, r, st);
+      const next = Object.assign({}, r);
+      next.paid = true;
+      next.paidDate = paidDate;
+      if (hasAmount) next.paidAmount = Math.round(st.paidAmount); else delete next.paidAmount;
+      next.paidGroupId = groupId;
+      if (st.txId) next.paidTxId = String(st.txId).slice(0, 80); else delete next.paidTxId;
+      if (!wasOurs) delete next.paidMemo;
+      next.updatedAt = now;
+      workRecords[ymd] = normWorkRecord(next);
+      days += (r.status === 'half' ? 0.5 : 1);
+    });
+    st.groupId = groupId;
+    saveWorkRecords();
+    return { n: selected.length, days: halfRound(days), released, releasedDays: halfRound(releasedDays), groupId };
+  }
+  /* ---------- v21 · 달력 직접 선택 정산 헬퍼 끝 ---------- */
+
   const now0 = new Date();
   let curYear = now0.getFullYear();
   let curMonth = now0.getMonth() + 1;
@@ -3919,6 +4136,11 @@ function asc(a, b) { return a - b; }
     histUserBack();
   }
   function histUserBack() {
+    /* v21 · 달력 선택 모드에서 뒤로가기 → 탭을 나가지 않고 선택 모드만 취소 */
+    if (workPickActive()) {
+      workPickEnd(true);
+      return;
+    }
     if (histExtra.length) histExtra.pop();
     const sheetDepth = histSheetDepth();
     if (sheetDepth > 0) {
@@ -3962,6 +4184,11 @@ function asc(a, b) { return a - b; }
   }
 
   function applyView(v) {
+    /* v21 · 근무 탭을 벗어나면 달력 선택 모드 취소 */
+    if (v !== 'work' && workPickActive()) {
+      workPickMode = null;
+      workPickUiUpdate();
+    }
     currentView = v;
     $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
     $$('.nav-btn').forEach(b => {
@@ -8249,6 +8476,7 @@ function asc(a, b) { return a - b; }
     const ym = ymKey();
     const st = workMonthStats(ym);
     const payMonth = workPayDepositsForMonth(ym);
+    const pickOn = !!(workPickMode && workPickMode.active);
     if (workPayFilter && !payMonth.count) workPayFilter = false;
     const labelEl = $('#workMonthLabel');
     if (labelEl) labelEl.textContent = `${curYear}년 ${curMonth}월`;
@@ -8354,6 +8582,12 @@ function asc(a, b) { return a - b; }
       const dayPays = payMonth.byDate[ymd] || [];
       const hasPay = dayPays.length > 0;
       if (hasPay) cls.push('has-pay');
+      /* v21 · 달력 직접 선택 정산 모드 표시 */
+      const pickSel = pickOn && isPayable && workPickMode.selected.has(ymd);
+      const pickOther = pickOn && isPayable && !pickSel && workPickIsOtherLinked(ymd, rec, workPickMode);
+      if (pickSel) cls.push('pick-selected');
+      else if (pickOther) cls.push('pick-other');
+      if (pickOn && isPayable) cls.push('pickable');
       const recCompany = (rec && (rec.status === 'work' || rec.status === 'half')) ? workRecordCompany(rec) : '';
       let dimmed = false;
       if (workChipMode === 'company') {
@@ -8389,12 +8623,21 @@ function asc(a, b) { return a - b; }
       const payBadge = hasPay ? `<span class="wc-pay" aria-hidden="true">${esc(workPayShort(paySum))}</span>` : '';
       const payTitle = hasPay ? `급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' (' + dayPays.length + '건)' : ''}${dayPays.length ? ' · ' + dayPays.map(e => e.label).join(', ') : ''}` : '';
       const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (recCompany ? ' ' + recCompany : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'))
-        + (hasPay ? ` 급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' ' + dayPays.length + '건' : ''}` : '');
+        + (hasPay ? ` 급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' ' + dayPays.length + '건' : ''}` : '')
+        + (pickSel ? ' 선택됨' : (pickOther ? ' 다른 입금 건 정산 연결됨' : ''))
+        + (hasPay ? ' · 배지를 누르면 정산 선택' : '');
       html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"${hasPay ? ` title="${esc(payTitle)}"` : ''}><span class="wc-day">${d}</span>${chip}${payBadge}${dot}${paidBadge}</button>`;
     }
     $('#workGrid').innerHTML = html;
     const hint = $('#workHint');
-    if (workSiteFilter !== null || workCompanyFilter !== null || workUnpaidFilter || workPayFilter) {
+    if (pickOn) {
+      const parts = ['선택 모드 · 근무 기록이 있는 날짜를 눌러 선택하세요'];
+      if (workChipMode === 'company' && workCompanyFilter !== null) parts.push(`${workCompanyFilter || '업체 미지정'} 업체 기록 강조 중`);
+      if (workChipMode === 'site' && workSiteFilter !== null) parts.push(`${workSiteFilter || '현장 미지정'} 기록 강조 중`);
+      if (workUnpaidFilter) parts.push('미정산 근무일 강조 중');
+      if (workPayFilter) parts.push('급여 입금일 강조 중');
+      hint.textContent = parts.join(' · ') + ' · 점선 테두리는 다른 입금 건에 연결된 날';
+    } else if (workSiteFilter !== null || workCompanyFilter !== null || workUnpaidFilter || workPayFilter) {
       const parts = [];
       if (workChipMode === 'company' && workCompanyFilter !== null) parts.push(`${workCompanyFilter || '업체 미지정'} 업체 기록`);
       if (workChipMode === 'site' && workSiteFilter !== null) parts.push(`${workSiteFilter || '현장 미지정'} 기록`);
@@ -8408,6 +8651,99 @@ function asc(a, b) { return a - b; }
     }
     renderWorkSyncUi(ym, st);
     setWorkImportStatus(workImportMsg);
+    workPickUiUpdate();
+  }
+
+  /* ---------- v21 · 달력 직접 선택 정산 모드 UI ---------- */
+  function workPickActive() { return !!(workPickMode && workPickMode.active); }
+  function workPickUiUpdate() {
+    const bar = $('#workPickBar');
+    if (!bar) return;
+    const pm = workPickActive() ? workPickMode : null;
+    if (!pm) {
+      bar.hidden = true;
+      document.body.classList.remove('work-pick-open');
+      return;
+    }
+    bar.hidden = false;
+    document.body.classList.add('work-pick-open');
+    const tEl = $('#workPickTitle');
+    if (tEl) tEl.textContent = `💰 ${pm.label || '급여 입금'} · ${fmt(pm.paidAmount || 0)}`;
+    const sEl = $('#workPickSub');
+    if (sEl) sEl.textContent = `입금일 ${pm.paidDate}`;
+    const sum = workPickSummary(pm);
+    const cEl = $('#workPickCount');
+    if (cEl) cEl.textContent = `선택 ${fmtDays(sum.days)}일`;
+    const hEl = $('#workPickHint');
+    if (hEl) hEl.textContent = sum.otherMonth ? ' · 다른 달 포함' : (sum.count ? '' : ' · 날짜를 눌러 선택');
+    const ap = $('#workPickApplyBtn');
+    if (ap) {
+      if (sum.count > 0) {
+        ap.disabled = false; ap.textContent = '정산하기'; ap.classList.remove('wpb-release');
+      } else if (pm.initialLinked && pm.initialLinked.size > 0) {
+        ap.disabled = false; ap.textContent = '해제 저장'; ap.classList.add('wpb-release');
+      } else {
+        ap.disabled = true; ap.textContent = '정산하기'; ap.classList.remove('wpb-release');
+      }
+    }
+  }
+  function workPickEnter(ev) {
+    const st = workPickStartState(ev);
+    if (!st) return null;
+    workPickMode = st;
+    workPickUiUpdate();
+    renderWork();
+    try {
+      const card = $('.work-cal-card');
+      if (card && card.scrollIntoView) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (e) {}
+    return st;
+  }
+  function workPickEnd(fromBack) {
+    const pm = workPickMode;
+    workPickMode = null;
+    workPickUiUpdate();
+    if (fromBack) {
+      const top = histExtra.length ? histExtra[histExtra.length - 1] : null;
+      if (top && top.k === 'tab') { try { history.pushState(histState(top), ''); } catch (e) {} }
+    }
+    renderWork();
+    return pm;
+  }
+  function workPickCancel() { workPickEnd(false); }
+  function workPickResetSelection() {
+    if (!workPickActive()) return;
+    workPickMode.selected = new Set();
+    workPickUiUpdate();
+    renderWork();
+  }
+  function workPickDayTap(ymd) {
+    if (!workPickActive()) return false;
+    const res = workPickToggle(ymd);
+    if (!res.ok && res.reason === 'not-payable') showToast('근무 기록이 있는 날만 선택할 수 있어요');
+    renderWork();
+    return true;
+  }
+  function workPickApplyNow() {
+    if (!workPickActive()) return;
+    const pm = workPickMode;
+    const sum = workPickSummary(pm);
+    if (sum.count === 0 && !(pm.initialLinked && pm.initialLinked.size > 0)) return;
+    const res = workPickApply(pm);
+    workPickMode = null;
+    workPickUiUpdate();
+    renderWork();
+    if (res.n > 0) showToast(`✅ ${fmtDays(res.days)}일 정산 완료!`);
+    else if (res.released > 0) showToast(`연결을 해제했어요 (${fmtDays(res.releasedDays)}일)`);
+    else showToast('정산할 날짜를 선택해 주세요');
+  }
+  function workPickOpenFromDayCard(key) {
+    const ymd = workDayCtx ? workDayCtx.ymd : '';
+    const list = workPayDepositsForDate(ymd);
+    const ev = list.find(x => x.key === key) || list[0];
+    if (!ev) { showToast('입금 내역을 찾지 못했어요'); return; }
+    workDayCtx = null;
+    closeSheetsThen(() => { workPickEnter(ev); });
   }
 
   let workImportMsg = '';
@@ -8718,9 +9054,7 @@ function asc(a, b) { return a - b; }
       const datesTxt = (ev.linked && nDates)
         ? `<span class="wp-dates">${esc(ev.linkedDates.slice(0, 8).map(d => fmtDateShort(d)).join(' · '))}${nDates > 8 ? ' …' : ''}</span>`
         : '';
-      const btn = (ev.source === 'tx' && !ev.linked)
-        ? `<button type="button" class="link-btn wp-link-btn" data-pay-connect="${esc(ev.txId)}">근무 정산으로 연결</button>`
-        : '';
+      const btn = `<button type="button" class="link-btn wp-link-btn" data-pay-pick="${esc(ev.key)}">달력에서 날짜 선택해 정산</button>`;
       return `<div class="wp-item${ev.linked ? ' linked' : ''}" data-pay-key="${esc(ev.key)}">`
         + `<div class="wp-main"><div class="wp-title">${esc(ev.label || '급여 입금')}</div>`
         + `<div class="wp-sub"><span class="wp-amt num">${esc(fmt(ev.amount))}</span>`
@@ -9133,20 +9467,12 @@ function asc(a, b) { return a - b; }
       return;
     }
   });
-  /* v20 · 날짜 시트 입금 카드 — 미연결 입금 건을 근무 정산 시트로 프리필해 연다 */
+  /* v21 · 날짜 시트 입금 카드 — '달력에서 날짜 선택해 정산'을 누르면 시트를 닫고 선택 모드로 진입
+     (연결된 입금 건은 기존 연결 날짜가 미리 선택된 상태로 열린다) */
   $('#workPayDayList').addEventListener('click', e => {
-    const b = e.target.closest('[data-pay-connect]');
+    const b = e.target.closest('[data-pay-pick]');
     if (!b) return;
-    const txId = b.dataset.payConnect;
-    const t = getTx().find(x => x.id === txId);
-    if (!t) { showToast('입금 내역을 찾지 못했어요'); return; }
-    openWorkSettleSheet({
-      txId: t.id,
-      fromTxId: t.id,
-      paidDate: validYmd(t.date) || (workDayCtx ? workDayCtx.ymd : todayStr()),
-      paidAmount: Math.abs(Math.round(Number(t.amount) || 0)),
-      range: 'all'
-    });
+    workPickOpenFromDayCard(b.dataset.payPick);
   });
   $('#workGrid').addEventListener('click', e => {
     /* v17 · 스와이프 직후 생기는 ghost click으로 날짜 시트가 열리지 않게 막는다 */
@@ -9158,8 +9484,39 @@ function asc(a, b) { return a - b; }
     }
     const b = e.target.closest('[data-work-day]');
     if (!b) return;
-    openWorkDaySheet(b.dataset.workDay);
+    const ymd = b.dataset.workDay;
+    /* v21 · 선택 모드 중에는 날짜 시트를 열지 않고 선택 토글 */
+    if (workPickActive()) {
+      e.preventDefault();
+      e.stopPropagation();
+      workPickDayTap(ymd);
+      return;
+    }
+    /* v21 · 입금 배지(.wc-pay) 직접 탭 → 정산 선택 모드로 직행
+       배지가 작아 손가락으로 누르기 힘들지 않게 배지 둘레(위 2px·아래·좌우 6px)도 배지 탭으로 본다 */
+    let onPay = !!e.target.closest('.wc-pay');
+    if (!onPay && (e.clientX || e.clientY)) {
+      const badge = b.querySelector('.wc-pay');
+      if (badge) {
+        const br = badge.getBoundingClientRect();
+        if (e.clientX >= br.left - 6 && e.clientX <= br.right + 6 && e.clientY >= br.top - 2 && e.clientY <= br.bottom + 6) onPay = true;
+      }
+    }
+    if (onPay) {
+      e.preventDefault();
+      e.stopPropagation();
+      const deps = workPayDepositsForDate(ymd);
+      if (deps.length === 1) { workPickEnter(deps[0]); return; }
+      /* 2건 이상이면 날짜 시트의 입금 카드에서 어떤 입금 건인지 고르게 한다 */
+      openWorkDaySheet(ymd);
+      return;
+    }
+    openWorkDaySheet(ymd);
   }, true);
+  /* v21 · 선택 모드 고정 바 버튼 */
+  $('#workPickResetBtn').addEventListener('click', workPickResetSelection);
+  $('#workPickCancelBtn').addEventListener('click', workPickCancel);
+  $('#workPickApplyBtn').addEventListener('click', workPickApplyNow);
   $('#workStatusSeg').addEventListener('click', e => {
     const b = e.target.closest('[data-wstatus]');
     if (!b || !workDayCtx) return;
@@ -10217,10 +10574,13 @@ function asc(a, b) { return a - b; }
     if (listFilter.cat !== 'all') listFilter.cat = 'all';
     if (listFilter.method !== 'all') listFilter.method = 'all';
     if (listFilter.fix !== 'all') listFilter.fix = 'all';
-    workSiteFilter = null;
-    workCompanyFilter = null;
-    workUnpaidFilter = false;
-    workPayFilter = false;
+    /* v21 · 달력 선택 모드 중에는 월을 넘겨도 고른 필터를 유지한다 */
+    if (!workPickActive()) {
+      workSiteFilter = null;
+      workCompanyFilter = null;
+      workUnpaidFilter = false;
+      workPayFilter = false;
+    }
     renderAll();
   }
   $('#prevMonth').addEventListener('click', () => shiftMonth(-1));
