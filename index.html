@@ -1326,6 +1326,63 @@
   .work-check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
   .work-check input { width: 18px; height: 18px; }
   .work-bulk .btn-ghost { width: 100%; height: 44px; }
+
+  /* ---------- v16 · 근무 급여 정산 ---------- */
+  .wc-paid {
+    position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--green); color: #fff; font-size: 8.5px; font-weight: 900; line-height: 1;
+    display: grid; place-items: center; pointer-events: none;
+    box-shadow: 0 0 0 1.5px var(--surface);
+  }
+  .wc-unpaid {
+    position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong); background: transparent; pointer-events: none; opacity: 0.7;
+  }
+  .wc-note-dot { left: 4px; right: auto; }
+  .work-cell.unpaid-focus { border-color: var(--amber); box-shadow: inset 0 0 0 1.5px var(--amber); background: var(--amber-bg); }
+  .work-cell.unpaid-focus.today { border-color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); background: var(--amber-bg); }
+  .work-cell.unpaid-focus .wc-unpaid { border-color: var(--amber); background: var(--amber); opacity: 1; }
+  .work-legend .lg-paid { background: var(--green); border-radius: 50%; }
+  .work-unpaid-chip.active { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .work-settle-line {
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+    width: 100%; margin-top: 8px; padding: 9px 10px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .work-settle-line:active { background: var(--surface-2); }
+  .work-settle-line .wsl-paid { color: var(--green); }
+  .work-settle-line .wsl-unpaid { color: var(--amber); }
+  .work-settle-line .wsl-sep { color: var(--muted); }
+  .work-settle-open { width: 100%; margin-top: 10px; }
+  .work-settle-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .work-settle-preview {
+    margin: 14px 0; padding: 13px 14px; border-radius: 14px; background: var(--blue-bg); color: var(--blue-dark);
+    font-size: 13px; font-weight: 800; line-height: 1.5; word-break: keep-all;
+  }
+  .work-settle-preview .wsp-sub { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--text-2); }
+  .work-settle-preview .wsp-amt { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .work-settle-preview.empty { background: var(--surface-2); color: var(--muted); font-size: 12.5px; }
+  .work-settle-actions { margin-top: 16px; }
+  .work-settle-actions .btn-primary { width: 100%; }
+  .work-settle-actions .btn-primary:disabled { opacity: 0.45; cursor: default; }
+  .work-settle-groups { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .wsg-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+  .wsg-main { flex: 1; min-width: 0; }
+  .wsg-title { font-size: 12.5px; font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wsg-sub { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .wsg-btn { flex: 0 0 auto; height: 34px; padding: 0 10px; font-size: 11.5px; }
+  .work-settle-groups .empty { font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 2px 2px 0; }
+  .work-settle-day { display: flex; flex-direction: column; gap: 8px; }
+  .wsd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .wsd-badge { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px; border-radius: 999px; background: var(--green-bg); color: var(--green); font-size: 11.5px; font-weight: 800; }
+  .wsd-badge.unpaid { background: var(--amber-bg); color: var(--amber); }
+  .wsd-meta { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+  .wsd-meta.muted { color: var(--muted); font-weight: 600; }
+  .wsd-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wsd-btns.single { grid-template-columns: 1fr; }
+  .wsd-btns .link-btn, .wsd-btns .btn-ghost { height: 42px; font-size: 12px; padding: 0 8px; }
+  #txWorkLinkBtn { width: 100%; margin-top: 14px; color: var(--green); border-color: var(--green-bg); background: var(--green-bg); }
 </style>
 </head>
 <body>
@@ -1787,6 +1844,7 @@
             <div class="ws-sub" id="workPaySub"></div>
           </div>
         </div>
+        <button type="button" class="work-settle-line" id="workSettleSummary" aria-label="정산·미정산 요약 — 눌러서 미정산만 보기"></button>
       </div>
 
       <div class="card">
@@ -1795,13 +1853,14 @@
           <span class="card-hint">현장을 누르면 그날만 강조해요</span>
         </div>
         <div class="work-site-chips" id="workSiteChips"></div>
-      </div>
+        <button type="button" class="link-btn work-settle-open" id="workSettleOpenBtn">근무 정산 처리</button>
+      </div> 
 
       <div class="card work-cal-card">
         <div class="work-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div class="work-grid" id="workGrid"></div>
         <div class="work-legend" aria-hidden="true">
-          <i><b class="lg-work"></b>근무</i><i><b class="lg-half"></b>반차</i><i><b class="lg-off"></b>휴무</i><i><b class="lg-sun"></b>일요일</i>
+          <i><b class="lg-work"></b>근무</i><i><b class="lg-half"></b>반차</i><i><b class="lg-off"></b>휴무</i><i><b class="lg-sun"></b>일요일</i><i><b class="lg-paid"></b>정산 완료</i>
         </div>
         <div class="work-hint" id="workHint"></div>
       </div>
@@ -2066,6 +2125,8 @@
       </span>
     </label>
 
+    <button type="button" class="link-btn hidden" id="txWorkLinkBtn">근무 정산으로 연결</button>
+
     <div class="sheet-actions">
       <button type="button" id="txDeleteBtn" class="btn-danger hidden">삭제</button>
       <button type="submit" class="btn-primary" id="txSaveBtn">저장</button>
@@ -2241,6 +2302,11 @@
       <input id="workNoteInput" type="text" maxlength="80" autocomplete="off" placeholder="예: 거실 천장 · 오전 마감" aria-label="근무 메모">
     </div>
 
+    <div id="workSettleSection">
+      <div class="section-label">급여 정산 <span class="section-hint">입금 확인</span></div>
+      <div class="work-settle-day" id="workSettleDay"></div>
+    </div>
+
     <details class="work-bulk" id="workBulk">
       <summary>여러 날 한 번에 채우기</summary>
       <div class="work-bulk-body">
@@ -2262,6 +2328,67 @@
     <div class="sheet-actions">
       <button type="button" class="btn-ghost" data-close-sheet>취소</button>
       <button type="button" class="btn-primary" id="workSaveBtn">저장</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WORK SETTLE SHEET (v16 · 근무 급여 정산) ============ -->
+<section class="sheet" id="workSettleSheet" role="dialog" aria-modal="true" aria-labelledby="workSettleTitle">
+  <div class="sheet-head">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <h3 id="workSettleTitle">근무 정산 처리</h3>
+    <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="section-label">기간 <span class="section-hint">정산할 근무일 범위</span></div>
+    <div class="work-settle-quick" id="workSettleQuick" role="group" aria-label="기간 빠른 선택">
+      <button type="button" class="chip" data-settle-range="month">이번 달</button>
+      <button type="button" class="chip" data-settle-range="prev">지난 달</button>
+      <button type="button" class="chip" data-settle-range="all">미정산 전체</button>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="workSettleStart">시작일</label>
+        <input id="workSettleStart" type="date">
+      </div>
+      <div class="field">
+        <label for="workSettleEnd">종료일</label>
+        <input id="workSettleEnd" type="date">
+      </div>
+    </div>
+
+    <div class="section-label">현장</div>
+    <div class="work-site-opts" id="workSettleSites"></div>
+
+    <div class="work-settle-preview" id="workSettlePreview"></div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="workSettlePaidDate">입금일</label>
+        <input id="workSettlePaidDate" type="date">
+      </div>
+      <div class="field">
+        <label for="workSettleAmount">실제 입금액 <span class="label-hint">선택</span></label>
+        <input id="workSettleAmount" class="num" type="text" inputmode="numeric" placeholder="예상 금액 그대로" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="workSettleTx">연결할 입금 내역 <span class="label-hint">선택</span></label>
+      <select id="workSettleTx"></select>
+    </div>
+
+    <div class="work-settle-actions">
+      <button type="button" class="btn-primary" id="workSettleApplyBtn">정산 완료 처리</button>
+    </div>
+
+    <div id="workSettleGroupsWrap">
+      <div class="section-label" style="margin-top:18px;">이미 정산된 묶음 <span class="section-hint">선택 범위 안 · 해제 가능</span></div>
+      <div class="work-settle-groups" id="workSettleGroups"></div>
+    </div>
+
+    <div class="sheet-actions">
+      <button type="button" class="btn-ghost" data-close-sheet>닫기</button>
     </div>
   </div>
 </section>
@@ -2984,6 +3111,19 @@ function asc(a, b) { return a - b; }
     };
     if (r.src === 'calendar') out.src = 'calendar';
     if (typeof r.updatedAt === 'number' && isFinite(r.updatedAt)) out.updatedAt = r.updatedAt;
+    /* v16 · 급여 정산 필드(근무·반차 날짜에만 유지, paid=true일 때만 보존) */
+    if ((st === 'work' || st === 'half') && r.paid === true) {
+      out.paid = true;
+      const pd = validYmd(String(r.paidDate || '').trim());
+      if (pd) out.paidDate = pd;
+      if (r.paidAmount !== undefined && r.paidAmount !== null && r.paidAmount !== '' && isFinite(Number(r.paidAmount))) {
+        const pa = Math.round(Number(r.paidAmount));
+        if (pa >= 0) out.paidAmount = pa;
+      }
+      if (r.paidGroupId) out.paidGroupId = String(r.paidGroupId).trim().slice(0, 40);
+      if (r.paidTxId) out.paidTxId = String(r.paidTxId).trim().slice(0, 80);
+      if (r.paidMemo) out.paidMemo = String(r.paidMemo).trim().slice(0, 60);
+    }
     return out;
   }
   function loadWorkRecords() {
@@ -3031,7 +3171,7 @@ function asc(a, b) { return a - b; }
   function workMonthStats(ym) {
     const dates = [], halfs = [], offs = [];
     const siteMap = new Map();
-    let workCnt = 0, halfCnt = 0;
+    let workCnt = 0, halfCnt = 0, paidDays = 0, unpaidDays = 0;
     Object.keys(workRecords).sort().forEach(ymd => {
       if (!ymd.startsWith(ym + '-')) return;
       const r = workRecords[ymd];
@@ -3039,15 +3179,17 @@ function asc(a, b) { return a - b; }
       else if (r.status === 'half') { halfCnt++; halfs.push(ymd); }
       else if (r.status === 'off') { offs.push(ymd); }
       if (r.status === 'work' || r.status === 'half') {
+        const w = r.status === 'half' ? 0.5 : 1;
+        if (r.paid === true) paidDays += w; else unpaidDays += w;
         const key = r.site || '';
-        siteMap.set(key, (siteMap.get(key) || 0) + (r.status === 'half' ? 0.5 : 1));
+        siteMap.set(key, (siteMap.get(key) || 0) + w);
       }
     });
     const days = workCnt + halfCnt * 0.5;
     const sites = Array.from(siteMap.entries())
       .map(([name, n]) => ({ name, days: n }))
       .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
-    return { ym, days, workCnt, halfCnt, offCnt: offs.length, dates, halfs, offs, sites };
+    return { ym, days, workCnt, halfCnt, offCnt: offs.length, dates, halfs, offs, sites, paidDays: halfRound(paidDays), unpaidDays: halfRound(unpaidDays) };
   }
   function workSundayCount(ym) {
     const [y, m] = String(ym).split('-').map(Number);
@@ -3061,6 +3203,115 @@ function asc(a, b) { return a - b; }
     if (!s) return '';
     return s.length > 4 ? s.slice(0, 4) : s;
   }
+
+  /* ---------- v16 · 근무 급여 정산 헬퍼 ----------
+     workRecords[ymd]에 paid·paidDate·paidAmount·paidGroupId·paidTxId·paidMemo를 선택 필드로 더한다.
+     같은 입금으로 묶인 날짜는 paidGroupId를 공유한다. 기존 기록(필드 없음)은 미정산으로 본다. */
+  function workIsPaid(r) { return !!(r && r.paid === true); }
+  function workIsPayable(r) { return !!(r && (r.status === 'work' || r.status === 'half')); }
+  function workSettleFields(r) {
+    if (!r || r.paid !== true) return null;
+    const o = { paid: true };
+    if (r.paidDate) o.paidDate = r.paidDate;
+    if (typeof r.paidAmount === 'number' && isFinite(r.paidAmount)) o.paidAmount = Math.round(r.paidAmount);
+    if (r.paidGroupId) o.paidGroupId = r.paidGroupId;
+    if (r.paidTxId) o.paidTxId = r.paidTxId;
+    if (r.paidMemo) o.paidMemo = r.paidMemo;
+    return o;
+  }
+  function workAddDays(ymd, delta) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return '';
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    d.setUTCDate(d.getUTCDate() + delta);
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+  }
+  /* 조건에 맞는 근무·반차 날짜 목록 (site: null = 전체, '' = 현장 미지정) */
+  function workSettleYmdList(opts) {
+    const o = opts || {};
+    const site = (o.site === undefined) ? null : o.site;
+    const start = o.start || '';
+    const end = o.end || '';
+    const dates = [];
+    let days = 0;
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!workIsPayable(r)) return;
+      if (start && ymd < start) return;
+      if (end && ymd > end) return;
+      if (site !== null && (r.site || '') !== site) return;
+      if (o.unpaid === true && r.paid === true) return;
+      if (o.paid === true && r.paid !== true) return;
+      dates.push(ymd);
+      days += (r.status === 'half' ? 0.5 : 1);
+    });
+    return { dates, days: halfRound(days) };
+  }
+  /* 선택한 날짜들을 한 묶음(paidGroupId)으로 정산 완료 처리하고 저장·동기화 push를 탄다 */
+  function workSettleApply(dates, o) {
+    o = o || {};
+    const list = (Array.isArray(dates) ? dates : []).filter(ymd => workIsPayable(workRecords[ymd]));
+    if (!list.length) return { n: 0, days: 0, groupId: '' };
+    const groupId = o.groupId || ('pg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+    const now = Date.now();
+    const paidDate = validYmd(o.paidDate) || todayStr();
+    const hasAmount = o.paidAmount !== undefined && o.paidAmount !== null && o.paidAmount !== '' && isFinite(Number(o.paidAmount)) && Number(o.paidAmount) > 0;
+    let n = 0, days = 0;
+    list.forEach(ymd => {
+      const r = workRecords[ymd];
+      const next = Object.assign({}, r);
+      next.paid = true;
+      next.paidDate = paidDate;
+      if (hasAmount) next.paidAmount = Math.round(Number(o.paidAmount)); else delete next.paidAmount;
+      next.paidGroupId = groupId;
+      if (o.paidTxId) next.paidTxId = String(o.paidTxId).slice(0, 80); else delete next.paidTxId;
+      if (o.paidMemo) next.paidMemo = String(o.paidMemo).slice(0, 60); else delete next.paidMemo;
+      next.updatedAt = now;
+      workRecords[ymd] = normWorkRecord(next);
+      n++; days += (r.status === 'half' ? 0.5 : 1);
+    });
+    saveWorkRecords();
+    return { n, days: halfRound(days), groupId };
+  }
+  /* 정산 해제 (묶음은 그 묶음의 날짜 배열을, 개별 날짜는 그 하루를 넘긴다) */
+  function workSettleRelease(dates) {
+    const list = Array.isArray(dates) ? dates : [];
+    const now = Date.now();
+    let n = 0, days = 0;
+    list.forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!r || r.paid !== true) return;
+      const next = Object.assign({}, r);
+      delete next.paid; delete next.paidDate; delete next.paidAmount;
+      delete next.paidGroupId; delete next.paidTxId; delete next.paidMemo;
+      next.updatedAt = now;
+      workRecords[ymd] = normWorkRecord(next);
+      n++; days += (r.status === 'half' ? 0.5 : 1);
+    });
+    if (n) saveWorkRecords();
+    return { n, days: halfRound(days) };
+  }
+  function workSettleGroupOf(ymd) {
+    const r = workRecords[ymd];
+    if (!r || r.paid !== true) return null;
+    const gid = r.paidGroupId || '';
+    const dates = gid
+      ? Object.keys(workRecords).filter(k => workRecords[k].paid === true && workRecords[k].paidGroupId === gid).sort()
+      : [ymd];
+    if (!dates.length) dates.push(ymd);
+    let days = 0;
+    dates.forEach(k => { days += (workRecords[k].status === 'half' ? 0.5 : 1); });
+    const first = workRecords[dates[0]] || r;
+    let amt = null;
+    dates.forEach(k => { if (amt === null && typeof workRecords[k].paidAmount === 'number') amt = workRecords[k].paidAmount; });
+    return {
+      groupId: gid, dates, days: halfRound(days),
+      paidDate: r.paidDate || first.paidDate || '',
+      paidAmount: amt,
+      paidTxId: r.paidTxId || first.paidTxId || ''
+    };
+  }
+  /* ---------- v16 · 근무 급여 정산 헬퍼 끝 ---------- */
 
   const now0 = new Date();
   let curYear = now0.getFullYear();
@@ -6285,6 +6536,8 @@ function asc(a, b) { return a - b; }
   function setTxSheetType(type) {
     sheetType = type;
     $$('#txTypeSeg button').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+    const wl = $('#txWorkLinkBtn');
+    if (wl) wl.classList.toggle('hidden', !(txSheetMode === 'edit' && editingId && type === '수입'));
     updateTxFixUI();
   }
   function updateTxFixUI() {
@@ -6384,6 +6637,19 @@ function asc(a, b) { return a - b; }
   $('#txTypeSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-type]');
     if (b) setTxSheetType(b.dataset.type);
+  });
+  /* v16 · 수입 입금 건 상세에서 근무 정산 시트를 입금일·금액·거래 ID가 채워진 상태로 연다 */
+  $('#txWorkLinkBtn').addEventListener('click', () => {
+    if (!editingId) return;
+    const t = getTx().find(x => x.id === editingId);
+    if (!t) { showToast('내역을 찾지 못했어요'); return; }
+    openWorkSettleSheet({
+      txId: t.id,
+      fromTxId: t.id,
+      paidDate: t.date,
+      paidAmount: Math.abs(Math.round(Number(t.amount) || 0)),
+      range: 'all'
+    });
   });
 
   $('#txFixSeg').addEventListener('click', e => {
@@ -7654,7 +7920,9 @@ function asc(a, b) { return a - b; }
      저장: wontae_ledger_work_records_v1 · wontae_ledger_work_sites_v1
      ===================================================== */
   let workSiteFilter = null;       // 현장별 칩 필터 (null = 전체, '' = 현장 미지정)
+  let workUnpaidFilter = false;    // v16 · 미정산 칩 필터
   let workDayCtx = null;           // 열려 있는 날짜 편집 시트 상태
+  let workSettleCtx = null;        // v16 · 열려 있는 근무 정산 시트 상태
   let workColorPick = '';          // 새 현장에 고른 색(비어 있으면 자동)
 
   function workDateLabel(ymd) {
@@ -7683,16 +7951,25 @@ function asc(a, b) { return a - b; }
       $('#workPayVal').textContent = '일당 미설정';
       $('#workPaySub').textContent = '예상 수입에서 일당을 넣으면 계산돼요';
     }
+    const settleSum = $('#workSettleSummary');
+    if (settleSum) {
+      settleSum.innerHTML = `<span class="wsl-paid">✓ 정산 ${fmtDays(st.paidDays)}일</span><span class="wsl-sep">·</span><span class="wsl-unpaid">미정산 ${fmtDays(st.unpaidDays)}일</span>`;
+      settleSum.setAttribute('aria-pressed', workUnpaidFilter ? 'true' : 'false');
+    }
 
-    /* 현장별 집계 칩 (탭해서 필터) */
+    /* 현장별 집계 칩 (탭해서 필터) + v16 미정산 칩 */
     if (workSiteFilter !== null && !st.sites.some(s => s.name === workSiteFilter)) workSiteFilter = null;
+    if (workUnpaidFilter && !st.unpaidDays) workUnpaidFilter = false;
     let chips = `<button type="button" class="chip work-site-chip${workSiteFilter === null ? ' active' : ''}" data-work-site="__all">전체 ${st.days ? fmtDays(st.days) + '일' : ''}</button>`;
     st.sites.forEach(s => {
       const nm = s.name || '현장 미지정';
       const dot = s.name ? `<i class="ws-dot" style="background:${workSiteColor(s.name)}"></i>` : '';
       chips += `<button type="button" class="chip work-site-chip${workSiteFilter === s.name ? ' active' : ''}" data-work-site="${esc(s.name)}">${dot}${esc(nm)} ${fmtDays(s.days)}일</button>`;
     });
+    chips += `<button type="button" class="chip work-site-chip work-unpaid-chip${workUnpaidFilter ? ' active' : ''}" data-work-unpaid="1" aria-pressed="${workUnpaidFilter ? 'true' : 'false'}">미정산 ${st.unpaidDays ? fmtDays(st.unpaidDays) + '일' : '0일'}</button>`;
     $('#workSiteChips').innerHTML = chips;
+    const settleOpenBtn = $('#workSettleOpenBtn');
+    if (settleOpenBtn) settleOpenBtn.textContent = workSiteFilter !== null ? '이 현장 정산 처리' : '근무 정산 처리';
 
     /* 달력 그리드 (일~토) */
     const [y, m] = ym.split('-').map(Number);
@@ -7710,7 +7987,13 @@ function asc(a, b) { return a - b; }
       if (dow === 6) cls.push('sat');
       if (ymd === today) cls.push('today');
       if (rec) cls.push('has-rec');
-      if (workSiteFilter !== null && !(rec && (rec.site || '') === workSiteFilter)) cls.push('dim');
+      const isPayable = workIsPayable(rec);
+      const isUnpaid = isPayable && rec.paid !== true;
+      let dimmed = false;
+      if (workSiteFilter !== null && !(rec && (rec.site || '') === workSiteFilter)) dimmed = true;
+      if (workUnpaidFilter && !isUnpaid) dimmed = true;
+      if (dimmed) cls.push('dim');
+      else if (workUnpaidFilter && isUnpaid) cls.push('unpaid-focus');
       let chip = '', chipStyle = '';
       if (rec && rec.status === 'work') {
         const site = rec.site || '';
@@ -7726,13 +8009,19 @@ function asc(a, b) { return a - b; }
         chip = '<span class="wc-chip sunc">일</span>';
       }
       const dot = rec && rec.note ? '<span class="wc-note-dot" aria-hidden="true"></span>' : '';
-      const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') : (dow === 0 ? '일요일' : '기록 없음'));
-      html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"><span class="wc-day">${d}</span>${chip}${dot}</button>`;
+      const paidBadge = isPayable ? (rec.paid === true
+        ? '<span class="wc-paid" aria-hidden="true">✓</span>'
+        : '<span class="wc-unpaid" aria-hidden="true"></span>') : '';
+      const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'));
+      html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"><span class="wc-day">${d}</span>${chip}${dot}${paidBadge}</button>`;
     }
     $('#workGrid').innerHTML = html;
     const hint = $('#workHint');
-    if (workSiteFilter !== null) {
-      hint.textContent = `${workSiteFilter || '현장 미지정'} 기록만 강조 중 · 칩을 다시 누르면 해제돼요`;
+    if (workSiteFilter !== null || workUnpaidFilter) {
+      const parts = [];
+      if (workSiteFilter !== null) parts.push(`${workSiteFilter || '현장 미지정'} 기록`);
+      if (workUnpaidFilter) parts.push('미정산 근무일');
+      hint.textContent = `${parts.join(' · ')}만 강조 중 · 칩을 다시 누르면 해제돼요`;
     } else if (!st.days && !st.offCnt) {
       hint.textContent = '아직 이 달 근무 기록이 없어요. 날짜를 눌러 현장·반차·휴무를 적어 보세요.';
     } else {
@@ -7769,6 +8058,186 @@ function asc(a, b) { return a - b; }
     }
   }
 
+  /* ---------- v16 · 근무 정산 바텀시트 (#workSettleSheet) ---------- */
+  function workSettleMonthBounds(y, m) {
+    return { start: `${y}-${pad2(m)}-01`, end: `${y}-${pad2(m)}-${pad2(daysInMonth(y, m))}` };
+  }
+  function workSettleRangeFor(mode, site) {
+    let y = curYear, m = curMonth;
+    if (mode === 'prev') { m -= 1; if (m < 1) { m = 12; y -= 1; } }
+    if (mode === 'all') {
+      const un = workSettleYmdList({ unpaid: true, site: site === undefined ? null : site });
+      if (un.dates.length) return { start: un.dates[0], end: un.dates[un.dates.length - 1] };
+    }
+    return workSettleMonthBounds(y, m);
+  }
+  function workSettleSiteNames() {
+    const names = [];
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!workIsPayable(r)) return;
+      const s = r.site || '';
+      if (names.indexOf(s) === -1) names.push(s);
+    });
+    workSites.forEach(s => { if (s.name && names.indexOf(s.name) === -1) names.push(s.name); });
+    return names.sort((a, b) => {
+      if (a === '') return 1;
+      if (b === '') return -1;
+      return a.localeCompare(b);
+    });
+  }
+  function workSettleTxList(c) {
+    const all = getTx().filter(t => t && t.type === '수입');
+    const lo = c.start ? workAddDays(c.start, -14) : '';
+    const hi = c.end ? workAddDays(c.end, 45) : '';
+    const list = all.filter(t => {
+      const d = String(t.date || '');
+      if (lo && d < lo) return false;
+      if (hi && d > hi) return false;
+      return true;
+    }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    if (c.txId && !list.some(t => t.id === c.txId)) {
+      const cur = all.find(t => t.id === c.txId);
+      if (cur) list.unshift(cur);
+    }
+    return list;
+  }
+  function workSettleGroupsIn(start, end, site) {
+    const map = new Map();
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!r || r.paid !== true || !workIsPayable(r)) return;
+      if (start && ymd < start) return;
+      if (end && ymd > end) return;
+      if (site !== null && site !== undefined && (r.site || '') !== site) return;
+      const key = r.paidGroupId ? ('g:' + r.paidGroupId) : ('s:' + ymd);
+      if (!map.has(key)) map.set(key, { key, dates: [], days: 0, site: r.site || '', paidDate: '', paidAmount: null, paidTxId: '' });
+      const g = map.get(key);
+      g.dates.push(ymd);
+      g.days += (r.status === 'half' ? 0.5 : 1);
+      if (!g.paidDate && r.paidDate) g.paidDate = r.paidDate;
+      if (g.paidAmount === null && typeof r.paidAmount === 'number') g.paidAmount = r.paidAmount;
+      if (!g.paidTxId && r.paidTxId) g.paidTxId = r.paidTxId;
+    });
+    return Array.from(map.values())
+      .map(g => Object.assign(g, { days: halfRound(g.days) }))
+      .sort((a, b) => (b.paidDate || b.dates[b.dates.length - 1]).localeCompare(a.paidDate || a.dates[a.dates.length - 1]));
+  }
+  function openWorkSettleSheet(opts) {
+    opts = opts || {};
+    const ctx = {
+      range: opts.range || 'month',
+      site: (opts.site === undefined ? null : opts.site),
+      paidDate: validYmd(opts.paidDate) || todayStr(),
+      amount: (opts.paidAmount !== undefined && opts.paidAmount !== null && isFinite(Number(opts.paidAmount)) && Number(opts.paidAmount) > 0) ? Math.round(Number(opts.paidAmount)) : '',
+      txId: opts.txId || '',
+      start: '',
+      end: '',
+      fromTx: !!opts.fromTxId
+    };
+    if (opts.txId) {
+      const t = getTx().find(x => x.id === opts.txId);
+      if (t) {
+        ctx.paidDate = validYmd(opts.paidDate) || validYmd(t.date) || todayStr();
+        if (!ctx.amount) ctx.amount = Math.abs(Math.round(Number(t.amount) || 0)) || '';
+        ctx.txId = t.id;
+      }
+    }
+    if (opts.start && opts.end) {
+      ctx.start = validYmd(opts.start) || '';
+      ctx.end = validYmd(opts.end) || '';
+      ctx.range = 'custom';
+    } else {
+      const r = workSettleRangeFor(ctx.range, ctx.site);
+      ctx.start = r.start; ctx.end = r.end;
+    }
+    workSettleCtx = ctx;
+    const title = $('#workSettleTitle');
+    if (title) title.textContent = ctx.fromTx ? '입금 내역을 근무 정산으로 연결' : '근무 정산 처리';
+    const pdEl = $('#workSettlePaidDate');
+    if (pdEl) pdEl.value = ctx.paidDate;
+    const amEl = $('#workSettleAmount');
+    if (amEl) amEl.value = ctx.amount ? Number(ctx.amount).toLocaleString('ko-KR') : '';
+    renderWorkSettleSheet();
+    openSheet('workSettle');
+  }
+  function renderWorkSettleSheet() {
+    const c = workSettleCtx;
+    if (!c) return;
+    const stEl = $('#workSettleStart'); if (stEl) stEl.value = c.start || '';
+    const enEl = $('#workSettleEnd'); if (enEl) enEl.value = c.end || '';
+    $$('#workSettleQuick .chip').forEach(b => b.classList.toggle('active', b.dataset.settleRange === c.range));
+
+    /* 현장 선택 */
+    const names = workSettleSiteNames();
+    let sh = `<button type="button" class="work-site-opt${c.site === null ? ' active' : ''}" data-settle-site="__all" aria-pressed="${c.site === null ? 'true' : 'false'}">전체 현장</button>`;
+    names.forEach(n => {
+      const key = n === '' ? '__none' : n;
+      const on = c.site === n;
+      sh += `<button type="button" class="work-site-opt${on ? ' active' : ''}" data-settle-site="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">${n ? `<i style="background:${workSiteColor(n)}"></i>` : ''}<span>${esc(n || '현장 미지정')}</span></button>`;
+    });
+    const sitesEl = $('#workSettleSites'); if (sitesEl) sitesEl.innerHTML = sh;
+
+    /* 미정산 대상 미리보기 */
+    const target = workSettleYmdList({ start: c.start, end: c.end, site: c.site, unpaid: true });
+    const wage = dailyWage();
+    const pv = $('#workSettlePreview');
+    if (pv) {
+      if (target.days > 0) {
+        const exp = Math.round(target.days * wage);
+        const listTxt = target.dates.slice(0, 14).map(d => fmtDateShort(d)).join(' · ') + (target.dates.length > 14 ? ' …' : '');
+        pv.className = 'work-settle-preview';
+        pv.innerHTML = `선택된 미정산 근무 <b>${fmtDays(target.days)}일</b>`
+          + (wage > 0 ? ` · 예상 세전 금액 <span class="wsp-amt num">${fmt(exp)}</span>` : ' · 일당 미설정')
+          + `<span class="wsp-sub">${esc(listTxt)}</span>`;
+      } else {
+        pv.className = 'work-settle-preview empty';
+        pv.innerHTML = '선택한 기간·현장에 미정산 근무일이 없어요.';
+      }
+    }
+    const applyBtn = $('#workSettleApplyBtn');
+    if (applyBtn) {
+      applyBtn.disabled = target.days <= 0;
+      applyBtn.textContent = target.days > 0 ? `정산 완료 처리 (${fmtDays(target.days)}일)` : '정산 완료 처리';
+    }
+    const amEl = $('#workSettleAmount');
+    if (amEl) amEl.placeholder = (wage > 0 && target.days > 0) ? fmtNum(Math.round(target.days * wage)) : '예상 금액 그대로';
+
+    /* 연결할 입금 내역 */
+    const txs = workSettleTxList(c);
+    const sel = $('#workSettleTx');
+    if (sel) {
+      let op = '<option value="">연결 안 함</option>';
+      txs.forEach(t => {
+        const amt = Math.abs(Number(t.amount) || 0);
+        op += `<option value="${esc(t.id)}">${esc(fmtDateDot(t.date))} · ${esc(t.content || t.cat || '입금')} · ${fmtNum(amt)}원</option>`;
+      });
+      sel.innerHTML = op;
+      sel.value = (c.txId && txs.some(t => t.id === c.txId)) ? c.txId : '';
+    }
+
+    /* 이미 정산된 묶음(선택 범위 안) */
+    const groups = workSettleGroupsIn(c.start, c.end, c.site);
+    const gEl = $('#workSettleGroups');
+    if (gEl) {
+      if (!groups.length) {
+        gEl.innerHTML = '<div class="empty">이 범위에 정산 완료된 묶음이 없어요.</div>';
+      } else {
+        gEl.innerHTML = groups.map(g => {
+          const first = g.dates[0], last = g.dates[g.dates.length - 1];
+          const span = first === last ? fmtDateDot(first) : `${fmtDateShort(first)}~${fmtDateShort(last)}`;
+          let sub = `${fmtDays(g.days)}일`;
+          if (g.paidDate) sub += ` · 입금 ${fmtDateDot(g.paidDate)}`;
+          if (typeof g.paidAmount === 'number') sub += ` · ${fmt(g.paidAmount)}`;
+          return `<div class="wsg-row">`
+            + `<div class="wsg-main"><div class="wsg-title">${esc(span)}${g.site ? ' · ' + esc(g.site) : ''}</div><div class="wsg-sub">${esc(sub)}</div></div>`
+            + `<button type="button" class="link-btn wsg-btn" data-settle-release="${esc(g.key)}">해제</button>`
+            + `</div>`;
+        }).join('');
+      }
+    }
+  }
+
   function renderWorkDaySheet() {
     const c = workDayCtx;
     if (!c) return;
@@ -7793,6 +8262,42 @@ function asc(a, b) { return a - b; }
       sw += `<button type="button" class="work-swatch${workColorPick === col ? ' on' : ''}" data-wcolor="${col}" style="background:${col}" aria-label="현장 색상 ${col}"></button>`;
     });
     $('#workColorRow').innerHTML = sw;
+    renderWorkDaySettle();
+  }
+
+  /* v16 · 날짜 편집 시트의 급여 정산 섹션 */
+  function renderWorkDaySettle() {
+    const c = workDayCtx;
+    const sec = $('#workSettleSection');
+    const box = $('#workSettleDay');
+    if (!c || !sec || !box) return;
+    const show = (c.status === 'work' || c.status === 'half');
+    sec.classList.toggle('hidden', !show);
+    if (!show) { box.innerHTML = ''; return; }
+    const saved = workRecords[c.ymd];
+    if (!workIsPayable(saved)) {
+      box.innerHTML = '<div class="wsd-row"><span class="wsd-badge unpaid">미정산</span><span class="wsd-meta muted">저장하면 정산 상태를 바꿀 수 있어요</span></div>';
+      return;
+    }
+    const diff = saved.status !== c.status || (saved.site || '') !== (c.site || '');
+    const diffNote = diff ? '<span class="wsd-meta muted">변경한 내용은 저장을 눌러야 반영돼요</span>' : '';
+    if (saved.paid === true) {
+      const g = workSettleGroupOf(c.ymd) || { dates: [c.ymd], days: 1, paidDate: saved.paidDate || '', paidAmount: (typeof saved.paidAmount === 'number' ? saved.paidAmount : null), paidGroupId: saved.paidGroupId || '' };
+      let meta = '';
+      if (g.paidDate) meta += `<span class="wsd-meta">입금일 ${fmtDateDot(g.paidDate)}</span>`;
+      if (typeof g.paidAmount === 'number') meta += `<span class="wsd-meta">입금액 ${fmt(g.paidAmount)}</span>`;
+      if (g.dates && g.dates.length > 1) meta += `<span class="wsd-meta muted">${fmtDays(g.days)}일 묶음</span>`;
+      else meta += '<span class="wsd-meta muted">개별 정산</span>';
+      if (g.paidTxId) {
+        const tx = getTx().find(x => x.id === g.paidTxId);
+        if (tx) meta += `<span class="wsd-meta muted">입금 내역 연결됨</span>`;
+      }
+      box.innerHTML = `<div class="wsd-row"><span class="wsd-badge">✓ 정산 완료</span>${meta}</div>${diffNote}`
+        + `<div class="wsd-btns single"><button type="button" class="btn-ghost" id="workDayUnsettleBtn">이 날짜 정산 해제</button></div>`;
+    } else {
+      box.innerHTML = `<div class="wsd-row"><span class="wsd-badge unpaid">미정산</span><span class="wsd-meta muted">아직 급여를 받지 않았어요</span></div>${diffNote}`
+        + `<div class="wsd-btns"><button type="button" class="link-btn" id="workDaySettleOneBtn">이 날짜 정산 완료</button><button type="button" class="link-btn" id="workDaySettleOpenBtn">정산 처리 열기</button></div>`;
+    }
   }
 
   function openWorkDaySheet(ymd) {
@@ -7850,15 +8355,139 @@ function asc(a, b) { return a - b; }
     const now = new Date();
     curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
     workSiteFilter = null;
+    workUnpaidFilter = false;
     renderAll();
   });
+  $('#workSettleSummary').addEventListener('click', () => {
+    workUnpaidFilter = !workUnpaidFilter;
+    renderWork();
+  });
+  $('#workSettleOpenBtn').addEventListener('click', () => {
+    openWorkSettleSheet({ site: workSiteFilter, range: 'month' });
+  });
   $('#workSiteChips').addEventListener('click', e => {
+    const u = e.target.closest('[data-work-unpaid]');
+    if (u) { workUnpaidFilter = !workUnpaidFilter; renderWork(); return; }
     const b = e.target.closest('[data-work-site]');
     if (!b) return;
     const v = b.dataset.workSite;
     if (v === '__all') workSiteFilter = null;
     else workSiteFilter = (workSiteFilter === v) ? null : v;
     renderWork();
+  });
+  /* v16 · 정산 시트 이벤트 */
+  $('#workSettleQuick').addEventListener('click', e => {
+    const b = e.target.closest('[data-settle-range]');
+    if (!b || !workSettleCtx) return;
+    const mode = b.dataset.settleRange;
+    workSettleCtx.range = mode;
+    const r = workSettleRangeFor(mode, workSettleCtx.site);
+    workSettleCtx.start = r.start; workSettleCtx.end = r.end;
+    renderWorkSettleSheet();
+  });
+  $('#workSettleStart').addEventListener('change', e => {
+    if (!workSettleCtx) return;
+    const v = validYmd(e.target.value);
+    if (!v) { renderWorkSettleSheet(); return; }
+    workSettleCtx.start = v;
+    if (workSettleCtx.end && workSettleCtx.end < v) workSettleCtx.end = v;
+    workSettleCtx.range = 'custom';
+    renderWorkSettleSheet();
+  });
+  $('#workSettleEnd').addEventListener('change', e => {
+    if (!workSettleCtx) return;
+    const v = validYmd(e.target.value);
+    if (!v) { renderWorkSettleSheet(); return; }
+    workSettleCtx.end = v;
+    if (workSettleCtx.start && workSettleCtx.start > v) workSettleCtx.start = v;
+    workSettleCtx.range = 'custom';
+    renderWorkSettleSheet();
+  });
+  $('#workSettleSites').addEventListener('click', e => {
+    const b = e.target.closest('[data-settle-site]');
+    if (!b || !workSettleCtx) return;
+    const v = b.dataset.settleSite;
+    workSettleCtx.site = v === '__all' ? null : (v === '__none' ? '' : v);
+    if (workSettleCtx.range === 'all') {
+      const r = workSettleRangeFor('all', workSettleCtx.site);
+      workSettleCtx.start = r.start; workSettleCtx.end = r.end;
+    }
+    renderWorkSettleSheet();
+  });
+  $('#workSettlePaidDate').addEventListener('change', e => {
+    if (!workSettleCtx) return;
+    workSettleCtx.paidDate = validYmd(e.target.value) || todayStr();
+  });
+  $('#workSettleAmount').addEventListener('input', e => {
+    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 11);
+    e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    if (workSettleCtx) workSettleCtx.amount = digits ? Number(digits) : '';
+  });
+  $('#workSettleTx').addEventListener('change', e => {
+    if (!workSettleCtx) return;
+    const id = e.target.value;
+    workSettleCtx.txId = id;
+    if (id) {
+      const t = getTx().find(x => x.id === id);
+      if (t) {
+        const pd = validYmd(t.date);
+        if (pd) { workSettleCtx.paidDate = pd; const p = $('#workSettlePaidDate'); if (p) p.value = pd; }
+        const amt = Math.abs(Math.round(Number(t.amount) || 0));
+        if (amt > 0) {
+          workSettleCtx.amount = amt;
+          const a = $('#workSettleAmount'); if (a) a.value = Number(amt).toLocaleString('ko-KR');
+        }
+      }
+    }
+    renderWorkSettleSheet();
+  });
+  $('#workSettleApplyBtn').addEventListener('click', () => {
+    const c = workSettleCtx;
+    if (!c) return;
+    const target = workSettleYmdList({ start: c.start, end: c.end, site: c.site, unpaid: true });
+    if (!target.days) { showToast('정산할 미정산 근무일이 없어요'); return; }
+    const paidDate = validYmd($('#workSettlePaidDate').value) || c.paidDate || todayStr();
+    const amtDigits = String($('#workSettleAmount').value || '').replace(/[^\d]/g, '');
+    const paidAmount = amtDigits ? Number(amtDigits) : null;
+    const txId = $('#workSettleTx').value || '';
+    const res = workSettleApply(target.dates, { paidDate, paidAmount, paidTxId: txId });
+    const last = target.dates[target.dates.length - 1];
+    if (last) { curYear = Number(last.slice(0, 4)); curMonth = Number(last.slice(5, 7)); }
+    workSettleCtx = null;
+    closeSheetsThen(() => { setView('work'); renderAll(); });
+    showToast(`정산 완료 처리했어요 (${fmtDays(res.days)}일 · 입금일 ${fmtDateDot(paidDate)}${paidAmount ? ' · ' + fmt(paidAmount) : ''})`);
+  });
+  $('#workSettleGroups').addEventListener('click', e => {
+    const b = e.target.closest('[data-settle-release]');
+    if (!b || !workSettleCtx) return;
+    const key = b.dataset.settleRelease;
+    const g = workSettleGroupsIn(workSettleCtx.start, workSettleCtx.end, workSettleCtx.site).find(x => x.key === key);
+    if (!g) return;
+    const res = workSettleRelease(g.dates);
+    if (res.n) {
+      renderWorkSettleSheet();
+      renderAll();
+      showToast(`정산을 해제했어요 (${fmtDays(res.days)}일)`);
+    }
+  });
+  $('#workSettleDay').addEventListener('click', e => {
+    const c = workDayCtx;
+    if (!c) return;
+    if (e.target.closest('#workDayUnsettleBtn')) {
+      const res = workSettleRelease([c.ymd]);
+      if (res.n) { renderWorkDaySheet(); renderAll(); showToast('이 날짜의 정산을 해제했어요'); }
+      return;
+    }
+    if (e.target.closest('#workDaySettleOneBtn')) {
+      const res = workSettleApply([c.ymd], { paidDate: todayStr() });
+      if (res.n) { renderWorkDaySheet(); renderAll(); showToast(`이 날짜를 정산 완료로 표시했어요 (입금일 ${fmtDateDot(todayStr())})`); }
+      return;
+    }
+    if (e.target.closest('#workDaySettleOpenBtn')) {
+      const r = workRecords[c.ymd];
+      openWorkSettleSheet({ site: (r && (r.site || '')) || null, range: 'month' });
+      return;
+    }
   });
   $('#workGrid').addEventListener('click', e => {
     const b = e.target.closest('[data-work-day]');
@@ -7906,7 +8535,15 @@ function asc(a, b) { return a - b; }
       c.site = typed;
     }
     if (c.status && c.status !== 'off' && c.site) workEnsureSite(c.site);
-    const rec = workRecordForSave(c);
+    let rec = workRecordForSave(c);
+    if (rec) {
+      /* v16 · 이미 정산된 날짜는 상태·현장을 고쳐 저장해도 정산 기록을 유지한다 */
+      if (rec.status === 'work' || rec.status === 'half') {
+        const sf = workSettleFields(workRecords[c.ymd]);
+        if (sf) rec = Object.assign({}, rec, sf);
+      }
+      rec = normWorkRecord(rec);
+    }
     if (rec) workRecords[c.ymd] = rec; else delete workRecords[c.ymd];
     saveWorkStore();
     closeSheets();
@@ -7935,8 +8572,14 @@ function asc(a, b) { return a - b; }
       const ymd = `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`;
       const apply = !(skipSun && cur.getDay() === 0);
       if (apply) {
-        if (rec) workRecords[ymd] = Object.assign({}, rec, { updatedAt: Date.now() });
-        else delete workRecords[ymd];
+        if (rec) {
+          let nr = rec;
+          if (rec.status === 'work' || rec.status === 'half') {
+            const sf = workSettleFields(workRecords[ymd]);
+            if (sf) nr = Object.assign({}, rec, sf);
+          }
+          workRecords[ymd] = normWorkRecord(Object.assign({}, nr, { updatedAt: Date.now() }));
+        } else delete workRecords[ymd];
         n++;
       }
       cur.setDate(cur.getDate() + 1);
@@ -7993,7 +8636,10 @@ function asc(a, b) { return a - b; }
     const records = {};
     Object.keys(workRecords).sort().forEach(ymd => {
       const r = workRecords[ymd];
-      records[ymd] = { status: r.status, site: r.site || '', note: r.note || '' };
+      const o = { status: r.status, site: r.site || '', note: r.note || '' };
+      const sf = workSettleFields(r);
+      if (sf) Object.assign(o, sf);
+      records[ymd] = o;
     });
     return {
       version: 1,
@@ -8039,7 +8685,11 @@ function asc(a, b) { return a - b; }
       const site = String(raw.site || raw.siteName || '').trim().slice(0, 30);
       if (!status) status = site ? 'work' : '';
       if (!status) { skipped++; return; }
-      const rec = normWorkRecord({ status, site, note: raw.note || raw.memo || '' });
+      const rec = normWorkRecord({
+        status, site, note: raw.note || raw.memo || '',
+        paid: raw.paid, paidDate: raw.paidDate, paidAmount: raw.paidAmount,
+        paidGroupId: raw.paidGroupId, paidTxId: raw.paidTxId, paidMemo: raw.paidMemo
+      });
       if (!rec) { skipped++; return; }
       workRecords[ymd] = rec;
       if (rec.site) workEnsureSite(rec.site);
@@ -8115,15 +8765,21 @@ function asc(a, b) { return a - b; }
       const next = plan[day];
       const cur = workRecords[ymd];
       if (cur && cur.src !== 'calendar') return;     // 수동 입력한 현장 기록은 보존
-      const merged = {
+      let merged = {
         status: next.status,
         site: next.status === 'off' ? '' : (next.site || (cur && cur.site) || ''),
         note: next.note || (cur && cur.note) || '',
         src: 'calendar',
         updatedAt: Date.now()
       };
-      if (cur && cur.status === merged.status && cur.site === merged.site && cur.note === merged.note) return;
-      workRecords[ymd] = merged;
+      /* v16 · 캘린더로 다시 합쳐도 이미 정산된 날짜의 정산 기록은 유지 */
+      if (merged.status === 'work' || merged.status === 'half') {
+        const sf = workSettleFields(cur);
+        if (sf) merged = Object.assign({}, merged, sf);
+      }
+      if (cur && cur.status === merged.status && cur.site === merged.site && cur.note === merged.note
+          && JSON.stringify(workSettleFields(cur)) === JSON.stringify(workSettleFields(merged))) return;
+      workRecords[ymd] = normWorkRecord(merged);
       if (merged.site) workEnsureSite(merged.site);
       changed++;
     });
@@ -8822,6 +9478,7 @@ function asc(a, b) { return a - b; }
     if (listFilter.method !== 'all') listFilter.method = 'all';
     if (listFilter.fix !== 'all') listFilter.fix = 'all';
     workSiteFilter = null;
+    workUnpaidFilter = false;
     renderAll();
   }
   $('#prevMonth').addEventListener('click', () => shiftMonth(-1));
