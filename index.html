@@ -1254,6 +1254,20 @@
   .work-site-chip { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; }
   .ws-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 8px; }
   .work-site-chip.active .ws-dot { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+  /* v19 · 지역별/업체별 전환 토글 · 업체명 서브텍스트·칩 */
+  .work-mode-seg { background: var(--surface-2); }
+  .work-mode-seg button { font-size: 11.5px; padding: 5px 10px; }
+  .work-chip-hint { font-size: 11px; font-weight: 600; color: var(--muted); margin: -2px 0 8px; line-height: 1.4; }
+  .wc-comp {
+    display: block; max-width: 100%; margin-top: -1px;
+    font-size: 8px; font-weight: 700; line-height: 1.15; letter-spacing: -0.05em;
+    color: var(--muted); text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .work-company-chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .work-settle-opt-label { flex: 1 0 100%; font-size: 11px; font-weight: 800; color: var(--muted); margin: 2px 0 -1px; }
+  .work-company-field { margin-top: 14px; }
+  .work-company-chips { margin-top: 8px; }
 
   .work-cal-card { padding: 14px 12px 12px; }
   /* v18 · 달력 카드 안 현재 월 표시 */
@@ -1858,9 +1872,13 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">현장별</h2>
-          <span class="card-hint">현장을 누르면 그날만 강조해요</span>
+          <h2 class="card-title" id="workSiteCardTitle">지역별</h2>
+          <div class="seg-mini work-mode-seg" id="workChipMode" role="group" aria-label="지역별·업체별 전환">
+            <button type="button" data-wmode="site" class="active" aria-pressed="true">지역별</button>
+            <button type="button" data-wmode="company" aria-pressed="false">업체별</button>
+          </div>
         </div>
+        <div class="work-chip-hint" id="workSiteCardHint">지역을 누르면 그날만 강조해요</div>
         <div class="work-site-chips" id="workSiteChips"></div>
         <button type="button" class="link-btn work-settle-open" id="workSettleOpenBtn">근무 정산 처리</button>
       </div> 
@@ -2310,6 +2328,13 @@
         <button type="button" class="link-btn" id="workAddSiteBtn">추가</button>
       </div>
       <div class="work-swatches" id="workColorRow" role="group" aria-label="새 현장 색상"></div>
+      <div class="work-company-field">
+        <div class="section-label">업체명 <span class="section-hint">선택 · 같은 현장 다른 날짜에도 적용</span></div>
+        <div class="field">
+          <input id="workCompanyInput" type="text" maxlength="30" autocomplete="off" placeholder="예: OO건설" aria-label="업체명">
+        </div>
+        <div class="work-site-opts work-company-chips" id="workCompanyChips"></div>
+      </div>
     </div>
 
     <div class="section-label">메모 <span class="section-hint">한 줄 · 작업 구간 / 특이사항</span></div>
@@ -3124,6 +3149,9 @@ function asc(a, b) { return a - b; }
       site: st === 'off' ? '' : String(r.site || '').trim().slice(0, 30),
       note: String(r.note || '').trim().slice(0, 80)
     };
+    /* v19 · 기록에 직접 붙은 업체명(선택) — 없으면 현장의 업체명을 쓴다 */
+    const recCompany = (st === 'off') ? '' : String(r.company || '').trim().slice(0, 30);
+    if (recCompany) out.company = recCompany;
     if (r.src === 'calendar') out.src = 'calendar';
     if (typeof r.updatedAt === 'number' && isFinite(r.updatedAt)) out.updatedAt = r.updatedAt;
     /* v16 · 급여 정산 필드(근무·반차 날짜에만 유지, paid=true일 때만 보존) */
@@ -3164,7 +3192,11 @@ function asc(a, b) { return a - b; }
       const name = String((s && s.name) || '').trim().slice(0, 30);
       if (!name || seen[name]) return;
       seen[name] = true;
-      out.push({ name, color: workHexColor(s && s.color) || WORK_COLORS[out.length % WORK_COLORS.length] });
+      const site = { name, color: workHexColor(s && s.color) || WORK_COLORS[out.length % WORK_COLORS.length] };
+      /* v19 · 현장에 연결된 업체명(company, 선택) */
+      const company = String((s && s.company) || '').trim().slice(0, 30);
+      if (company) site.company = company;
+      out.push(site);
     });
     return out;
   }
@@ -3175,17 +3207,71 @@ function asc(a, b) { return a - b; }
     const hit = workSites.find(s => s.name === name);
     return (hit && hit.color) || WORK_COLORS[0];
   }
-  function workEnsureSite(name, color) {
+  /* v19 · 현장에 연결된 업체명 · 기록별 업체명(기록 우선, 없으면 현장) */
+  function workSiteCompany(name) {
+    if (!name) return '';
+    const hit = workSites.find(s => s.name === name);
+    return (hit && hit.company) ? String(hit.company) : '';
+  }
+  function workRecordCompany(r) {
+    if (!r) return '';
+    const rc = String(r.company || '').trim();
+    if (rc) return rc;
+    return r.site ? workSiteCompany(r.site) : '';
+  }
+  function workCompanyColor(company) {
+    if (!company) return 'var(--muted)';
+    const cols = [];
+    workSites.forEach(s => {
+      if ((s.company || '') === company && s.name) {
+        const c = workHexColor(s.color) || WORK_COLORS[0];
+        if (cols.indexOf(c) === -1) cols.push(c);
+      }
+    });
+    if (!cols.length) return WORK_COLORS[0];
+    return cols.length === 1 ? cols[0] : `linear-gradient(90deg, ${cols.slice(0, 3).join(', ')})`;
+  }
+  /* 현장의 업체명을 바꾸고, 같은 현장 기록에 업체명이 직접 적혀 있으면 함께 맞춘다 */
+  function workSetSiteCompany(name, company, opts) {
+    const n = String(name || '').trim().slice(0, 30);
+    if (!n) return false;
+    const co = String(company || '').trim().slice(0, 30);
+    const hit = workSites.find(s => s.name === n);
+    if (!hit) {
+      if (!co) return false;
+      workEnsureSite(n, opts && opts.color, co);
+      return true;
+    }
+    let changed = false;
+    if ((hit.company || '') !== co) {
+      if (co) hit.company = co; else delete hit.company;
+      changed = true;
+    }
+    if (!opts || opts.propagate !== false) {
+      Object.keys(workRecords).forEach(ymd => {
+        const r = workRecords[ymd];
+        if (!r || (r.site || '') !== n || r.company === undefined) return;
+        if (co) { if (r.company !== co) { r.company = co; changed = true; } }
+        else { delete r.company; changed = true; }
+      });
+    }
+    return changed;
+  }
+  function workEnsureSite(name, color, company) {
     const n = String(name || '').trim().slice(0, 30);
     if (!n) return '';
     if (workSites.some(s => s.name === n)) return n;
-    workSites.push({ name: n, color: workHexColor(color) || WORK_COLORS[workSites.length % WORK_COLORS.length] });
+    const site = { name: n, color: workHexColor(color) || WORK_COLORS[workSites.length % WORK_COLORS.length] };
+    const co = String(company || '').trim().slice(0, 30);
+    if (co) site.company = co;
+    workSites.push(site);
     return n;
   }
   /* 저장된 근무 기록으로 이 달의 집계를 만든다 */
   function workMonthStats(ym) {
     const dates = [], halfs = [], offs = [];
     const siteMap = new Map();
+    const companyMap = new Map();
     let workCnt = 0, halfCnt = 0, paidDays = 0, unpaidDays = 0;
     Object.keys(workRecords).sort().forEach(ymd => {
       if (!ymd.startsWith(ym + '-')) return;
@@ -3198,13 +3284,27 @@ function asc(a, b) { return a - b; }
         if (r.paid === true) paidDays += w; else unpaidDays += w;
         const key = r.site || '';
         siteMap.set(key, (siteMap.get(key) || 0) + w);
+        /* v19 · 업체별 집계 (같은 업체의 여러 지역을 합산) */
+        const ckey = workRecordCompany(r);
+        if (!companyMap.has(ckey)) companyMap.set(ckey, { days: 0, sites: [] });
+        const ce = companyMap.get(ckey);
+        ce.days += w;
+        if (ce.sites.indexOf(key) === -1) ce.sites.push(key);
       }
     });
     const days = workCnt + halfCnt * 0.5;
     const sites = Array.from(siteMap.entries())
       .map(([name, n]) => ({ name, days: n }))
       .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
-    return { ym, days, workCnt, halfCnt, offCnt: offs.length, dates, halfs, offs, sites, paidDays: halfRound(paidDays), unpaidDays: halfRound(unpaidDays) };
+    const companies = Array.from(companyMap.entries())
+      .map(([name, v]) => ({ name, days: halfRound(v.days), sites: v.sites.slice().sort() }))
+      .sort((a, b) => {
+        if (b.days !== a.days) return b.days - a.days;
+        if (a.name === '') return 1;
+        if (b.name === '') return -1;
+        return a.name.localeCompare(b.name);
+      });
+    return { ym, days, workCnt, halfCnt, offCnt: offs.length, dates, halfs, offs, sites, companies, paidDays: halfRound(paidDays), unpaidDays: halfRound(unpaidDays) };
   }
   function workSundayCount(ym) {
     const [y, m] = String(ym).split('-').map(Number);
@@ -3241,10 +3341,11 @@ function asc(a, b) { return a - b; }
     d.setUTCDate(d.getUTCDate() + delta);
     return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
   }
-  /* 조건에 맞는 근무·반차 날짜 목록 (site: null = 전체, '' = 현장 미지정) */
+  /* 조건에 맞는 근무·반차 날짜 목록 (site: null = 전체, '' = 현장 미지정 / company: null = 전체, '' = 업체 미지정) */
   function workSettleYmdList(opts) {
     const o = opts || {};
     const site = (o.site === undefined) ? null : o.site;
+    const company = (o.company === undefined || o.company === null) ? null : o.company;
     const start = o.start || '';
     const end = o.end || '';
     const dates = [];
@@ -3255,6 +3356,7 @@ function asc(a, b) { return a - b; }
       if (start && ymd < start) return;
       if (end && ymd > end) return;
       if (site !== null && (r.site || '') !== site) return;
+      if (company !== null && workRecordCompany(r) !== company) return;
       if (o.unpaid === true && r.paid === true) return;
       if (o.paid === true && r.paid !== true) return;
       dates.push(ymd);
@@ -7935,6 +8037,8 @@ function asc(a, b) { return a - b; }
      저장: wontae_ledger_work_records_v1 · wontae_ledger_work_sites_v1
      ===================================================== */
   let workSiteFilter = null;       // 현장별 칩 필터 (null = 전체, '' = 현장 미지정)
+  let workCompanyFilter = null;    // v19 · 업체별 칩 필터 (null = 전체, '' = 업체 미지정)
+  let workChipMode = 'site';       // v19 · 지역별('site') / 업체별('company') 전환
   let workUnpaidFilter = false;    // v16 · 미정산 칩 필터
   let workDayCtx = null;           // 열려 있는 날짜 편집 시트 상태
   let workSettleCtx = null;        // v16 · 열려 있는 근무 정산 시트 상태
@@ -7980,19 +8084,45 @@ function asc(a, b) { return a - b; }
       settleSum.setAttribute('aria-pressed', workUnpaidFilter ? 'true' : 'false');
     }
 
-    /* 현장별 집계 칩 (탭해서 필터) + v16 미정산 칩 */
+    /* v19 · 지역별 / 업체별 집계 칩 (탭해서 필터) + v16 미정산 칩 */
+    if (workChipMode !== 'company') workChipMode = 'site';
     if (workSiteFilter !== null && !st.sites.some(s => s.name === workSiteFilter)) workSiteFilter = null;
+    if (workCompanyFilter !== null && !st.companies.some(c => c.name === workCompanyFilter)) workCompanyFilter = null;
     if (workUnpaidFilter && !st.unpaidDays) workUnpaidFilter = false;
-    let chips = `<button type="button" class="chip work-site-chip${workSiteFilter === null ? ' active' : ''}" data-work-site="__all">전체 ${st.days ? fmtDays(st.days) + '일' : ''}</button>`;
-    st.sites.forEach(s => {
-      const nm = s.name || '현장 미지정';
-      const dot = s.name ? `<i class="ws-dot" style="background:${workSiteColor(s.name)}"></i>` : '';
-      chips += `<button type="button" class="chip work-site-chip${workSiteFilter === s.name ? ' active' : ''}" data-work-site="${esc(s.name)}">${dot}${esc(nm)} ${fmtDays(s.days)}일</button>`;
+    $$('#workChipMode button').forEach(b => {
+      const on = b.dataset.wmode === workChipMode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    const cardTitle = $('#workSiteCardTitle');
+    if (cardTitle) cardTitle.textContent = workChipMode === 'company' ? '업체별' : '지역별';
+    const cardHint = $('#workSiteCardHint');
+    if (cardHint) cardHint.textContent = workChipMode === 'company'
+      ? '업체를 누르면 그 업체의 모든 현장 날짜를 강조해요'
+      : '지역을 누르면 그날만 강조해요';
+    let chips = '';
+    if (workChipMode === 'company') {
+      chips += `<button type="button" class="chip work-site-chip${workCompanyFilter === null ? ' active' : ''}" data-work-company="__all">전체 ${st.days ? fmtDays(st.days) + '일' : ''}</button>`;
+      st.companies.forEach(c => {
+        const nm = c.name || '업체 미지정';
+        const dot = `<i class="ws-dot" style="background:${workCompanyColor(c.name)}"></i>`;
+        const tip = (c.sites && c.sites.length) ? ` title="${esc(c.sites.filter(Boolean).join(', '))}"` : '';
+        chips += `<button type="button" class="chip work-site-chip work-company-chip${workCompanyFilter === c.name ? ' active' : ''}" data-work-company="${esc(c.name)}"${tip}>${dot}${esc(nm)} ${fmtDays(c.days)}일</button>`;
+      });
+    } else {
+      chips += `<button type="button" class="chip work-site-chip${workSiteFilter === null ? ' active' : ''}" data-work-site="__all">전체 ${st.days ? fmtDays(st.days) + '일' : ''}</button>`;
+      st.sites.forEach(s => {
+        const nm = s.name || '현장 미지정';
+        const dot = s.name ? `<i class="ws-dot" style="background:${workSiteColor(s.name)}"></i>` : '';
+        chips += `<button type="button" class="chip work-site-chip${workSiteFilter === s.name ? ' active' : ''}" data-work-site="${esc(s.name)}">${dot}${esc(nm)} ${fmtDays(s.days)}일</button>`;
+      });
+    }
     chips += `<button type="button" class="chip work-site-chip work-unpaid-chip${workUnpaidFilter ? ' active' : ''}" data-work-unpaid="1" aria-pressed="${workUnpaidFilter ? 'true' : 'false'}">미정산 ${st.unpaidDays ? fmtDays(st.unpaidDays) + '일' : '0일'}</button>`;
     $('#workSiteChips').innerHTML = chips;
     const settleOpenBtn = $('#workSettleOpenBtn');
-    if (settleOpenBtn) settleOpenBtn.textContent = workSiteFilter !== null ? '이 현장 정산 처리' : '근무 정산 처리';
+    if (settleOpenBtn) settleOpenBtn.textContent = (workChipMode === 'company' && workCompanyFilter !== null)
+      ? '이 업체 정산 처리'
+      : (workChipMode === 'site' && workSiteFilter !== null ? '이 현장 정산 처리' : '근무 정산 처리');
 
     /* 달력 그리드 (일~토) */
     const [y, m] = ym.split('-').map(Number);
@@ -8012,20 +8142,26 @@ function asc(a, b) { return a - b; }
       if (rec) cls.push('has-rec');
       const isPayable = workIsPayable(rec);
       const isUnpaid = isPayable && rec.paid !== true;
+      const recCompany = (rec && (rec.status === 'work' || rec.status === 'half')) ? workRecordCompany(rec) : '';
       let dimmed = false;
-      if (workSiteFilter !== null && !(rec && (rec.site || '') === workSiteFilter)) dimmed = true;
+      if (workChipMode === 'company') {
+        if (workCompanyFilter !== null && !(rec && (rec.status === 'work' || rec.status === 'half') && workRecordCompany(rec) === workCompanyFilter)) dimmed = true;
+      } else if (workSiteFilter !== null && !(rec && (rec.site || '') === workSiteFilter)) dimmed = true;
       if (workUnpaidFilter && !isUnpaid) dimmed = true;
       if (dimmed) cls.push('dim');
       else if (workUnpaidFilter && isUnpaid) cls.push('unpaid-focus');
       let chip = '', chipStyle = '';
+      const compSub = recCompany ? `<span class="wc-comp" aria-hidden="true">${esc(recCompany)}</span>` : '';
       if (rec && rec.status === 'work') {
         const site = rec.site || '';
         const txt = site ? workShortSite(site) : '근무';
         chipStyle = site ? ` style="background:${workSiteColor(site)};color:#fff"` : '';
-        chip = `<span class="wc-chip work"${chipStyle}>${esc(txt)}</span>`;
+        const cTitle = site ? ` title="${esc(site + (recCompany ? ' · ' + recCompany : ''))}"` : '';
+        chip = `<span class="wc-chip work"${chipStyle}${cTitle}>${esc(txt)}</span>${compSub}`;
       } else if (rec && rec.status === 'half') {
         const txt = rec.site ? workShortSite(rec.site) + '½' : '반차';
-        chip = `<span class="wc-chip half">${esc(txt)}</span>`;
+        const cTitle = rec.site ? ` title="${esc(rec.site + (recCompany ? ' · ' + recCompany : ''))}"` : '';
+        chip = `<span class="wc-chip half"${cTitle}>${esc(txt)}</span>${compSub}`;
       } else if (rec && rec.status === 'off') {
         chip = '<span class="wc-chip off">휴무</span>';
       } else if (dow === 0) {
@@ -8035,14 +8171,15 @@ function asc(a, b) { return a - b; }
       const paidBadge = isPayable ? (rec.paid === true
         ? '<span class="wc-paid" aria-hidden="true">✓</span>'
         : '<span class="wc-unpaid" aria-hidden="true"></span>') : '';
-      const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'));
+      const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (recCompany ? ' ' + recCompany : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'));
       html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"><span class="wc-day">${d}</span>${chip}${dot}${paidBadge}</button>`;
     }
     $('#workGrid').innerHTML = html;
     const hint = $('#workHint');
-    if (workSiteFilter !== null || workUnpaidFilter) {
+    if (workSiteFilter !== null || workCompanyFilter !== null || workUnpaidFilter) {
       const parts = [];
-      if (workSiteFilter !== null) parts.push(`${workSiteFilter || '현장 미지정'} 기록`);
+      if (workChipMode === 'company' && workCompanyFilter !== null) parts.push(`${workCompanyFilter || '업체 미지정'} 업체 기록`);
+      if (workChipMode === 'site' && workSiteFilter !== null) parts.push(`${workSiteFilter || '현장 미지정'} 기록`);
       if (workUnpaidFilter) parts.push('미정산 근무일');
       hint.textContent = `${parts.join(' · ')}만 강조 중 · 칩을 다시 누르면 해제돼요`;
     } else if (!st.days && !st.offCnt) {
@@ -8085,11 +8222,15 @@ function asc(a, b) { return a - b; }
   function workSettleMonthBounds(y, m) {
     return { start: `${y}-${pad2(m)}-01`, end: `${y}-${pad2(m)}-${pad2(daysInMonth(y, m))}` };
   }
-  function workSettleRangeFor(mode, site) {
+  function workSettleRangeFor(mode, site, company) {
     let y = curYear, m = curMonth;
     if (mode === 'prev') { m -= 1; if (m < 1) { m = 12; y -= 1; } }
     if (mode === 'all') {
-      const un = workSettleYmdList({ unpaid: true, site: site === undefined ? null : site });
+      const un = workSettleYmdList({
+        unpaid: true,
+        site: site === undefined ? null : site,
+        company: (company === undefined || company === null) ? null : company
+      });
       if (un.dates.length) return { start: un.dates[0], end: un.dates[un.dates.length - 1] };
     }
     return workSettleMonthBounds(y, m);
@@ -8103,6 +8244,22 @@ function asc(a, b) { return a - b; }
       if (names.indexOf(s) === -1) names.push(s);
     });
     workSites.forEach(s => { if (s.name && names.indexOf(s.name) === -1) names.push(s.name); });
+    return names.sort((a, b) => {
+      if (a === '') return 1;
+      if (b === '') return -1;
+      return a.localeCompare(b);
+    });
+  }
+  /* v19 · 정산 시트의 업체별 선택지 (근무 기록 + 현장에 등록된 업체명) */
+  function workSettleCompanyNames() {
+    const names = [];
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!workIsPayable(r)) return;
+      const c = workRecordCompany(r);
+      if (names.indexOf(c) === -1) names.push(c);
+    });
+    workSites.forEach(s => { const c = s.company || ''; if (c && names.indexOf(c) === -1) names.push(c); });
     return names.sort((a, b) => {
       if (a === '') return 1;
       if (b === '') return -1;
@@ -8125,7 +8282,8 @@ function asc(a, b) { return a - b; }
     }
     return list;
   }
-  function workSettleGroupsIn(start, end, site) {
+  function workSettleGroupsIn(start, end, site, company) {
+    const co = (company === undefined) ? null : company;
     const map = new Map();
     Object.keys(workRecords).sort().forEach(ymd => {
       const r = workRecords[ymd];
@@ -8133,6 +8291,7 @@ function asc(a, b) { return a - b; }
       if (start && ymd < start) return;
       if (end && ymd > end) return;
       if (site !== null && site !== undefined && (r.site || '') !== site) return;
+      if (co !== null && workRecordCompany(r) !== co) return;
       const key = r.paidGroupId ? ('g:' + r.paidGroupId) : ('s:' + ymd);
       if (!map.has(key)) map.set(key, { key, dates: [], days: 0, site: r.site || '', paidDate: '', paidAmount: null, paidTxId: '' });
       const g = map.get(key);
@@ -8151,6 +8310,7 @@ function asc(a, b) { return a - b; }
     const ctx = {
       range: opts.range || 'month',
       site: (opts.site === undefined ? null : opts.site),
+      company: (opts.company === undefined || opts.company === null) ? null : opts.company,
       paidDate: validYmd(opts.paidDate) || todayStr(),
       amount: (opts.paidAmount !== undefined && opts.paidAmount !== null && isFinite(Number(opts.paidAmount)) && Number(opts.paidAmount) > 0) ? Math.round(Number(opts.paidAmount)) : '',
       txId: opts.txId || '',
@@ -8158,6 +8318,8 @@ function asc(a, b) { return a - b; }
       end: '',
       fromTx: !!opts.fromTxId
     };
+    if (ctx.company !== null) ctx.site = null;
+    if (ctx.site !== null) ctx.company = null;
     if (opts.txId) {
       const t = getTx().find(x => x.id === opts.txId);
       if (t) {
@@ -8171,7 +8333,7 @@ function asc(a, b) { return a - b; }
       ctx.end = validYmd(opts.end) || '';
       ctx.range = 'custom';
     } else {
-      const r = workSettleRangeFor(ctx.range, ctx.site);
+      const r = workSettleRangeFor(ctx.range, ctx.site, ctx.company);
       ctx.start = r.start; ctx.end = r.end;
     }
     workSettleCtx = ctx;
@@ -8191,18 +8353,29 @@ function asc(a, b) { return a - b; }
     const enEl = $('#workSettleEnd'); if (enEl) enEl.value = c.end || '';
     $$('#workSettleQuick .chip').forEach(b => b.classList.toggle('active', b.dataset.settleRange === c.range));
 
-    /* 현장 선택 */
+    /* v19 · 업체별 / 현장별 선택 */
     const names = workSettleSiteNames();
-    let sh = `<button type="button" class="work-site-opt${c.site === null ? ' active' : ''}" data-settle-site="__all" aria-pressed="${c.site === null ? 'true' : 'false'}">전체 현장</button>`;
+    const compNames = workSettleCompanyNames();
+    const allOn = c.site === null && c.company === null;
+    let sh = `<button type="button" class="work-site-opt${allOn ? ' active' : ''}" data-settle-site="__all" aria-pressed="${allOn ? 'true' : 'false'}">전체</button>`;
+    if (compNames.length) {
+      sh += '<span class="work-settle-opt-label">업체별</span>';
+      compNames.forEach(n => {
+        const key = n === '' ? '__none' : n;
+        const on = c.company !== null && c.company === n;
+        sh += `<button type="button" class="work-site-opt work-company-opt${on ? ' active' : ''}" data-settle-company="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}"><i style="background:${workCompanyColor(n)}"></i><span>${esc(n || '업체 미지정')}</span></button>`;
+      });
+      sh += '<span class="work-settle-opt-label">현장별</span>';
+    }
     names.forEach(n => {
       const key = n === '' ? '__none' : n;
-      const on = c.site === n;
+      const on = c.company === null && c.site === n;
       sh += `<button type="button" class="work-site-opt${on ? ' active' : ''}" data-settle-site="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">${n ? `<i style="background:${workSiteColor(n)}"></i>` : ''}<span>${esc(n || '현장 미지정')}</span></button>`;
     });
     const sitesEl = $('#workSettleSites'); if (sitesEl) sitesEl.innerHTML = sh;
 
     /* 미정산 대상 미리보기 */
-    const target = workSettleYmdList({ start: c.start, end: c.end, site: c.site, unpaid: true });
+    const target = workSettleYmdList({ start: c.start, end: c.end, site: c.site, company: c.company, unpaid: true });
     const wage = dailyWage();
     const pv = $('#workSettlePreview');
     if (pv) {
@@ -8240,7 +8413,7 @@ function asc(a, b) { return a - b; }
     }
 
     /* 이미 정산된 묶음(선택 범위 안) */
-    const groups = workSettleGroupsIn(c.start, c.end, c.site);
+    const groups = workSettleGroupsIn(c.start, c.end, c.site, c.company);
     const gEl = $('#workSettleGroups');
     if (gEl) {
       if (!groups.length) {
@@ -8276,10 +8449,25 @@ function asc(a, b) { return a - b; }
     let chips = '';
     names.forEach(n => {
       const on = c.site === n;
-      chips += `<button type="button" class="work-site-opt${on ? ' active' : ''}" data-wsite="${esc(n)}" aria-pressed="${on ? 'true' : 'false'}"><i style="background:${workSiteColor(n)}"></i><span>${esc(n)}</span></button>`;
+      const co = workSiteCompany(n);
+      chips += `<button type="button" class="work-site-opt${on ? ' active' : ''}" data-wsite="${esc(n)}" aria-pressed="${on ? 'true' : 'false'}"${co ? ` title="${esc(n + ' · ' + co)}"` : ''}><i style="background:${workSiteColor(n)}"></i><span>${esc(n)}</span></button>`;
     });
     if (!names.length) chips = '<span class="work-empty-sites">아직 저장된 현장이 없어요. 아래에서 새 현장을 추가해 보세요.</span>';
     $('#workSheetSites').innerHTML = chips;
+    /* v19 · 업체명 입력란 + 등록된 업체 빠른 선택 칩 */
+    const compInput = $('#workCompanyInput');
+    if (compInput) compInput.value = c.company || '';
+    const comps = [];
+    workSites.forEach(s => { if (s.company && comps.indexOf(s.company) === -1) comps.push(s.company); });
+    Object.keys(workRecords).forEach(k => { const v = workRecordCompany(workRecords[k]); if (v && comps.indexOf(v) === -1) comps.push(v); });
+    const curComp = String(c.company || '').trim();
+    let compChips = '';
+    comps.forEach(cn => {
+      const on = curComp === cn;
+      compChips += `<button type="button" class="chip work-company-chip${on ? ' active' : ''}" data-wcompany="${esc(cn)}" aria-pressed="${on ? 'true' : 'false'}">${esc(cn)}</button>`;
+    });
+    const compEl = $('#workCompanyChips');
+    if (compEl) compEl.innerHTML = compChips;
     let sw = '';
     WORK_COLORS.forEach(col => {
       sw += `<button type="button" class="work-swatch${workColorPick === col ? ' on' : ''}" data-wcolor="${col}" style="background:${col}" aria-label="현장 색상 ${col}"></button>`;
@@ -8329,6 +8517,7 @@ function asc(a, b) { return a - b; }
       ymd,
       status: rec ? rec.status : null,
       site: rec ? rec.site : '',
+      company: rec ? (rec.company || (rec.site ? workSiteCompany(rec.site) : '')) : '',
       note: rec ? rec.note : ''
     };
     workColorPick = '';
@@ -8355,6 +8544,7 @@ function asc(a, b) { return a - b; }
     workColorPick = '';
     if (workDayCtx) {
       workDayCtx.site = name;
+      workDayCtx.company = workSiteCompany(name);
       if (workDayCtx.status !== 'work' && workDayCtx.status !== 'half') workDayCtx.status = 'work';
       renderWorkDaySheet();
     }
@@ -8363,13 +8553,17 @@ function asc(a, b) { return a - b; }
 
   function workRecordForSave(c) {
     if (!c || !c.status) return null;
-    return {
+    const out = {
       status: c.status,
       site: c.status === 'off' ? '' : (c.site || ''),
       note: String(c.note || '').trim(),
       src: 'manual',
       updatedAt: Date.now()
     };
+    /* v19 · 현장이 없는 날에 입력한 업체명만 기록 자체에 보관한다(현장이 있으면 workSites.company로 저장) */
+    const comp = c.status === 'off' ? '' : String(c.company || '').trim().slice(0, 30);
+    if (comp && !out.site) out.company = comp;
+    return out;
   }
 
   /* ---------- v17 · 근무 달력 좌우 스와이프(및 화살표) 월 이동 ---------- */
@@ -8499,6 +8693,7 @@ function asc(a, b) { return a - b; }
     const now = new Date();
     curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
     workSiteFilter = null;
+    workCompanyFilter = null;
     workUnpaidFilter = false;
     renderAll();
   });
@@ -8507,6 +8702,7 @@ function asc(a, b) { return a - b; }
     if (curYear === now.getFullYear() && curMonth === now.getMonth() + 1) return;
     curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
     workSiteFilter = null;
+    workCompanyFilter = null;
     workUnpaidFilter = false;
     renderAll();
   });
@@ -8515,16 +8711,39 @@ function asc(a, b) { return a - b; }
     renderWork();
   });
   $('#workSettleOpenBtn').addEventListener('click', () => {
-    openWorkSettleSheet({ site: workSiteFilter, range: 'month' });
+    if (workChipMode === 'company' && workCompanyFilter !== null) openWorkSettleSheet({ company: workCompanyFilter, range: 'month' });
+    else openWorkSettleSheet({ site: workSiteFilter, range: 'month' });
+  });
+  $('#workChipMode').addEventListener('click', e => {
+    const b = e.target.closest('[data-wmode]');
+    if (!b) return;
+    const m = b.dataset.wmode === 'company' ? 'company' : 'site';
+    if (m === workChipMode) return;
+    workChipMode = m;
+    workSiteFilter = null;
+    workCompanyFilter = null;
+    renderWork();
   });
   $('#workSiteChips').addEventListener('click', e => {
     const u = e.target.closest('[data-work-unpaid]');
     if (u) { workUnpaidFilter = !workUnpaidFilter; renderWork(); return; }
+    const cb = e.target.closest('[data-work-company]');
+    if (cb) {
+      const v = cb.dataset.workCompany;
+      workChipMode = 'company';
+      if (v === '__all') workCompanyFilter = null;
+      else workCompanyFilter = (workCompanyFilter === v) ? null : v;
+      workSiteFilter = null;
+      renderWork();
+      return;
+    }
     const b = e.target.closest('[data-work-site]');
     if (!b) return;
     const v = b.dataset.workSite;
+    workChipMode = 'site';
     if (v === '__all') workSiteFilter = null;
     else workSiteFilter = (workSiteFilter === v) ? null : v;
+    workCompanyFilter = null;
     renderWork();
   });
   /* v16 · 정산 시트 이벤트 */
@@ -8533,7 +8752,7 @@ function asc(a, b) { return a - b; }
     if (!b || !workSettleCtx) return;
     const mode = b.dataset.settleRange;
     workSettleCtx.range = mode;
-    const r = workSettleRangeFor(mode, workSettleCtx.site);
+    const r = workSettleRangeFor(mode, workSettleCtx.site, workSettleCtx.company);
     workSettleCtx.start = r.start; workSettleCtx.end = r.end;
     renderWorkSettleSheet();
   });
@@ -8556,12 +8775,26 @@ function asc(a, b) { return a - b; }
     renderWorkSettleSheet();
   });
   $('#workSettleSites').addEventListener('click', e => {
+    if (!workSettleCtx) return;
+    const cb = e.target.closest('[data-settle-company]');
+    if (cb) {
+      const v = cb.dataset.settleCompany;
+      workSettleCtx.company = v === '__none' ? '' : v;
+      workSettleCtx.site = null;
+      if (workSettleCtx.range === 'all') {
+        const r = workSettleRangeFor('all', null, workSettleCtx.company);
+        workSettleCtx.start = r.start; workSettleCtx.end = r.end;
+      }
+      renderWorkSettleSheet();
+      return;
+    }
     const b = e.target.closest('[data-settle-site]');
-    if (!b || !workSettleCtx) return;
+    if (!b) return;
     const v = b.dataset.settleSite;
+    workSettleCtx.company = null;
     workSettleCtx.site = v === '__all' ? null : (v === '__none' ? '' : v);
     if (workSettleCtx.range === 'all') {
-      const r = workSettleRangeFor('all', workSettleCtx.site);
+      const r = workSettleRangeFor('all', workSettleCtx.site, null);
       workSettleCtx.start = r.start; workSettleCtx.end = r.end;
     }
     renderWorkSettleSheet();
@@ -8596,7 +8829,7 @@ function asc(a, b) { return a - b; }
   $('#workSettleApplyBtn').addEventListener('click', () => {
     const c = workSettleCtx;
     if (!c) return;
-    const target = workSettleYmdList({ start: c.start, end: c.end, site: c.site, unpaid: true });
+    const target = workSettleYmdList({ start: c.start, end: c.end, site: c.site, company: c.company, unpaid: true });
     if (!target.days) { showToast('정산할 미정산 근무일이 없어요'); return; }
     const paidDate = validYmd($('#workSettlePaidDate').value) || c.paidDate || todayStr();
     const amtDigits = String($('#workSettleAmount').value || '').replace(/[^\d]/g, '');
@@ -8613,7 +8846,7 @@ function asc(a, b) { return a - b; }
     const b = e.target.closest('[data-settle-release]');
     if (!b || !workSettleCtx) return;
     const key = b.dataset.settleRelease;
-    const g = workSettleGroupsIn(workSettleCtx.start, workSettleCtx.end, workSettleCtx.site).find(x => x.key === key);
+    const g = workSettleGroupsIn(workSettleCtx.start, workSettleCtx.end, workSettleCtx.site, workSettleCtx.company).find(x => x.key === key);
     if (!g) return;
     const res = workSettleRelease(g.dates);
     if (res.n) {
@@ -8657,8 +8890,8 @@ function asc(a, b) { return a - b; }
     const b = e.target.closest('[data-wstatus]');
     if (!b || !workDayCtx) return;
     const w = b.dataset.wstatus;
-    if (w === 'clear') { workDayCtx.status = null; workDayCtx.site = ''; }
-    else { workDayCtx.status = w; if (w === 'off') workDayCtx.site = ''; }
+    if (w === 'clear') { workDayCtx.status = null; workDayCtx.site = ''; workDayCtx.company = ''; }
+    else { workDayCtx.status = w; if (w === 'off') { workDayCtx.site = ''; workDayCtx.company = ''; } }
     renderWorkDaySheet();
   });
   $('#workSheetSites').addEventListener('click', e => {
@@ -8669,8 +8902,24 @@ function asc(a, b) { return a - b; }
       workDayCtx.site = '';
     } else {
       workDayCtx.site = n;
+      /* v19 · 현장을 고르면 그 현장에 연결된 업체명을 자동으로 채운다 */
+      workDayCtx.company = workSiteCompany(n);
       if (workDayCtx.status !== 'work' && workDayCtx.status !== 'half') workDayCtx.status = 'work';
     }
+    renderWorkDaySheet();
+  });
+  /* v19 · 업체명 입력 · 빠른 선택 칩 */
+  $('#workCompanyInput').addEventListener('input', e => {
+    if (!workDayCtx) return;
+    workDayCtx.company = String(e.target.value || '').slice(0, 30);
+    const cur = workDayCtx.company.trim();
+    $$('#workCompanyChips [data-wcompany]').forEach(b => b.classList.toggle('active', b.dataset.wcompany === cur));
+  });
+  $('#workCompanyChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-wcompany]');
+    if (!b || !workDayCtx) return;
+    const cn = b.dataset.wcompany;
+    workDayCtx.company = (String(workDayCtx.company || '').trim() === cn) ? '' : cn;
     renderWorkDaySheet();
   });
   $('#workColorRow').addEventListener('click', e => {
@@ -8693,7 +8942,13 @@ function asc(a, b) { return a - b; }
       workEnsureSite(typed, workColorPick);
       c.site = typed;
     }
-    if (c.status && c.status !== 'off' && c.site) workEnsureSite(c.site);
+    if (c.status && c.status !== 'off') {
+      if (c.site) {
+        workEnsureSite(c.site);
+        /* v19 · 입력·수정한 업체명을 현장에도 저장해 같은 지역 다른 날짜에 자동 반영 */
+        workSetSiteCompany(c.site, c.company);
+      }
+    }
     let rec = workRecordForSave(c);
     if (rec) {
       /* v16 · 이미 정산된 날짜는 상태·현장을 고쳐 저장해도 정산 기록을 유지한다 */
@@ -8707,7 +8962,10 @@ function asc(a, b) { return a - b; }
     saveWorkStore();
     closeSheets();
     renderAll();
-    if (rec) showToast(`${workDateLabel(c.ymd).replace(/^\d{4}년 /, '')} · ${WORK_STATUS_LABEL[rec.status]}${rec.site ? ' · ' + rec.site : ''} 저장했어요`);
+    if (rec) {
+      const compTxt = rec.site ? workSiteCompany(rec.site) : (rec.company || '');
+      showToast(`${workDateLabel(c.ymd).replace(/^\d{4}년 /, '')} · ${WORK_STATUS_LABEL[rec.status]}${rec.site ? ' · ' + rec.site : ''}${compTxt ? ' · ' + compTxt : ''} 저장했어요`);
+    }
     else showToast('기록을 지웠어요');
   });
 
@@ -8721,7 +8979,10 @@ function asc(a, b) { return a - b; }
     const skipSun = $('#workBulkSkipSun').checked;
     const typed = String($('#workNewSiteInput').value || '').trim().slice(0, 30);
     if (typed && c.status !== 'off') { workEnsureSite(typed, workColorPick); c.site = typed; }
-    if (c.site && c.status !== 'off') workEnsureSite(c.site);
+    if (c.site && c.status !== 'off') {
+      workEnsureSite(c.site);
+      workSetSiteCompany(c.site, c.company);
+    }
     const rec = workRecordForSave(c);
     let n = 0;
     const cur = new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1, Number(start.slice(8, 10)));
@@ -8796,6 +9057,7 @@ function asc(a, b) { return a - b; }
     Object.keys(workRecords).sort().forEach(ymd => {
       const r = workRecords[ymd];
       const o = { status: r.status, site: r.site || '', note: r.note || '' };
+      if (r.company) o.company = r.company;
       const sf = workSettleFields(r);
       if (sf) Object.assign(o, sf);
       records[ymd] = o;
@@ -8803,7 +9065,7 @@ function asc(a, b) { return a - b; }
     return {
       version: 1,
       exportedAt: new Date().toISOString(),
-      sites: workSites.map(s => ({ name: s.name, color: s.color })),
+      sites: workSites.map(s => { const o = { name: s.name, color: s.color }; if (s.company) o.company = s.company; return o; }),
       records
     };
   }
@@ -8832,7 +9094,10 @@ function asc(a, b) { return a - b; }
     if (!recRaw) throw new Error('records 항목을 찾지 못했어요. { "records": { "YYYY-MM-DD": {...} } } 형식이어야 해요.');
     sitesRaw.forEach(s => {
       const name = String((s && s.name) || '').trim();
-      if (name) workEnsureSite(name, s && s.color);
+      if (!name) return;
+      const co = String((s && s.company) || '').trim().slice(0, 30);
+      workEnsureSite(name, s && s.color, co);
+      if (co && workSiteCompany(name) !== co) workSetSiteCompany(name, co);
     });
     let n = 0, skipped = 0;
     Object.keys(recRaw).forEach(k => {
@@ -8845,13 +9110,16 @@ function asc(a, b) { return a - b; }
       if (!status) status = site ? 'work' : '';
       if (!status) { skipped++; return; }
       const rec = normWorkRecord({
-        status, site, note: raw.note || raw.memo || '',
+        status, site, note: raw.note || raw.memo || '', company: raw.company,
         paid: raw.paid, paidDate: raw.paidDate, paidAmount: raw.paidAmount,
         paidGroupId: raw.paidGroupId, paidTxId: raw.paidTxId, paidMemo: raw.paidMemo
       });
       if (!rec) { skipped++; return; }
       workRecords[ymd] = rec;
-      if (rec.site) workEnsureSite(rec.site);
+      if (rec.site) {
+        workEnsureSite(rec.site);
+        if (rec.company && !workSiteCompany(rec.site)) workSetSiteCompany(rec.site, rec.company);
+      }
       n++;
     });
     saveWorkStore();
@@ -9022,7 +9290,7 @@ function asc(a, b) { return a - b; }
         workSites = [];
         obj.workSites.forEach(s => {
           const n = String((s && s.name) || '').trim();
-          if (n) workEnsureSite(n, s && s.color);
+          if (n) workEnsureSite(n, s && s.color, s && s.company);
         });
       }
       Object.keys(workRecords).forEach(k => { if (workRecords[k].site) workEnsureSite(workRecords[k].site); });
@@ -9063,6 +9331,7 @@ function asc(a, b) { return a - b; }
   const SYNC_LAST_AT_KEY = 'wontae_ledger_sync_last_at_v1';
   const SYNC_DIRTY_KEY = 'wontae_ledger_sync_dirty_v1';
   const SYNC_CFG_SNAP_KEY = 'wontae_ledger_sync_cfg_snap_v1';
+  const SYNC_SITES_SNAP_KEY = 'wontae_ledger_sync_sites_snap_v1';
   const SYNC_PULL_COOLDOWN_MS = 20 * 1000;
   const SYNC_PUSH_DEBOUNCE_MS = 2500;
 
@@ -9084,7 +9353,12 @@ function asc(a, b) { return a - b; }
   function syncAutoActive() { return syncEnabled() && syncReady(); }
   function syncLastAt() { return String(syncG(SYNC_LAST_AT_KEY, '') || ''); }
   function syncSetLastAt(v) { syncS(SYNC_LAST_AT_KEY, v || ''); }
-  function syncSaveCfgSnapshot() { try { syncS(SYNC_CFG_SNAP_KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function syncSaveCfgSnapshot() {
+    try { syncS(SYNC_CFG_SNAP_KEY, JSON.stringify(cfg)); } catch (e) {}
+    try {
+      syncS(SYNC_SITES_SNAP_KEY, JSON.stringify(workSites.map(s => ({ name: s.name, company: s.company || '' }))));
+    } catch (e) {}
+  }
   function syncStampText(iso) {
     const t = Date.parse(String(iso || ''));
     if (!isFinite(t) || t <= 0) return '';
@@ -9153,7 +9427,7 @@ function asc(a, b) { return a - b; }
       schemaVersion: 1,
       updatedAt: new Date().toISOString(),
       updatedBy: 'app',
-      workSites: workSites.map(s => ({ name: s.name, color: s.color })),
+      workSites: workSites.map(s => { const o = { name: s.name, color: s.color }; if (s.company) o.company = s.company; return o; }),
       workRecords: wrec,
       cfg: cfgCopy,
       transactions: tx,
@@ -9248,15 +9522,44 @@ function asc(a, b) { return a - b; }
     const out = { changed: false, work: false, cfg: false, tx: false, localNewer: false, serverSparse: false };
     syncApplying = true;
     try {
-      /* 1) 현장 */
+      /* 1) 현장 — 서버에 없는 현장은 더하고, 있으면 업체명(company)을 병합한다 */
       let sitesChanged = false;
       const srvSiteNames = new Set(Array.isArray(server.workSites) ? server.workSites.map(s => String((s && s.name) || '').trim()).filter(Boolean) : []);
       if (Array.isArray(server.workSites)) {
+        let snapMap = null;
+        try {
+          const snapRaw = JSON.parse(syncG(SYNC_SITES_SNAP_KEY, '') || 'null');
+          if (Array.isArray(snapRaw)) {
+            snapMap = new Map();
+            snapRaw.forEach(x => { const sn = String((x && x.name) || '').trim(); if (sn) snapMap.set(sn, String((x && x.company) || '').trim()); });
+          }
+        } catch (e) { snapMap = null; }
         server.workSites.forEach(s => {
           const n = String((s && s.name) || '').trim().slice(0, 30);
-          if (!n || workSites.some(x => x.name === n)) return;
-          workSites.push({ name: n, color: workHexColor(s && s.color) || WORK_COLORS[workSites.length % WORK_COLORS.length] });
-          sitesChanged = true;
+          if (!n) return;
+          const srvCompany = String((s && s.company) || '').trim().slice(0, 30);
+          const hit = workSites.find(x => x.name === n);
+          if (!hit) {
+            const site = { name: n, color: workHexColor(s && s.color) || WORK_COLORS[workSites.length % WORK_COLORS.length] };
+            if (srvCompany) site.company = srvCompany;
+            workSites.push(site);
+            sitesChanged = true;
+            return;
+          }
+          const localCompany = hit.company || '';
+          /* 이번 동기화 뒤에 폰에서 업체명을 바꿨다면 폰 우선, 아니면 서버 문서를 따른다 */
+          const localChanged = !!(snapMap && snapMap.has(n) && (snapMap.get(n) || '') !== localCompany);
+          if (localChanged) {
+            if (srvCompany !== localCompany) out.localNewer = true;
+            return;
+          }
+          if (srvCompany && srvCompany !== localCompany) {
+            workSetSiteCompany(n, srvCompany);
+            sitesChanged = true;
+          } else if (localCompany && !srvCompany) {
+            /* 서버에 없는 폰의 업체명은 지우지 않고 올려서 보존한다 */
+            out.localNewer = true;
+          }
         });
       }
       if (workSites.some(x => x.name && !srvSiteNames.has(x.name))) out.localNewer = true;
@@ -9554,6 +9857,7 @@ function asc(a, b) { return a - b; }
       /* 토큰을 비우면 이 기기의 동기화 상태(마지막 시각·설정 스냅샷·올릴 변경)도 함께 초기화한다 */
       syncS(SYNC_LAST_AT_KEY, null);
       syncS(SYNC_CFG_SNAP_KEY, null);
+      syncS(SYNC_SITES_SNAP_KEY, null);
       syncS(SYNC_DIRTY_KEY, null);
       syncDirty = false;
       clearTimeout(syncPushTimer); syncPushTimer = null;
@@ -9640,6 +9944,7 @@ function asc(a, b) { return a - b; }
     if (listFilter.method !== 'all') listFilter.method = 'all';
     if (listFilter.fix !== 'all') listFilter.fix = 'all';
     workSiteFilter = null;
+    workCompanyFilter = null;
     workUnpaidFilter = false;
     renderAll();
   }
@@ -9649,6 +9954,7 @@ function asc(a, b) { return a - b; }
     const now = new Date();
     curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
     workSiteFilter = null;
+    workCompanyFilter = null;
     renderAll();
   });
 
