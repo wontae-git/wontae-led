@@ -1259,7 +1259,10 @@
   .work-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
   .work-dow span:first-child { color: var(--red); }
   .work-dow span:last-child { color: var(--blue-dark); }
-  .work-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  /* v17 · 좌우 스와이프 월 이동: 그리드만 감싸는 뷰포트 */
+  .work-swipe { overflow: hidden; padding: 1px; margin: -1px; touch-action: pan-y; }
+  .work-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .work-grid.swiping { transition: none !important; }
   .work-cell {
     position: relative; min-width: 0; min-height: 54px; padding: 4px 2px 5px;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -1858,7 +1861,9 @@
 
       <div class="card work-cal-card">
         <div class="work-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
-        <div class="work-grid" id="workGrid"></div>
+        <div class="work-swipe">
+          <div class="work-grid" id="workGrid"></div>
+        </div>
         <div class="work-legend" aria-hidden="true">
           <i><b class="lg-work"></b>근무</i><i><b class="lg-half"></b>반차</i><i><b class="lg-off"></b>휴무</i><i><b class="lg-sun"></b>일요일</i><i><b class="lg-paid"></b>정산 완료</i>
         </div>
@@ -8349,8 +8354,129 @@ function asc(a, b) { return a - b; }
     };
   }
 
-  $('#workPrevMonth').addEventListener('click', () => shiftMonth(-1));
-  $('#workNextMonth').addEventListener('click', () => shiftMonth(1));
+  /* ---------- v17 · 근무 달력 좌우 스와이프(및 화살표) 월 이동 ---------- */
+  let workSwipe = null;
+  let workSwipeAnimating = false;
+  let workSwipeBlockClickUntil = 0;
+
+  function workGridWidth(grid) { return grid.clientWidth || 320; }
+
+  function workSlideMonth(step) {
+    const grid = $('#workGrid');
+    if (!grid || workSwipeAnimating) return;
+    workSwipeAnimating = true;
+    const w = workGridWidth(grid);
+    let entered = false;
+    grid.classList.remove('swiping');
+    grid.style.willChange = 'transform';
+    grid.style.transition = 'transform 0.16s cubic-bezier(.22,.7,.3,1)';
+    grid.style.transform = `translateX(${-step * w}px)`;
+    const enter = () => {
+      if (entered) return;
+      entered = true;
+      grid.removeEventListener('transitionend', onOut);
+      clearTimeout(outFallback);
+      shiftMonth(step); // 새 달로 다시 그린 뒤 반대쪽에서 들어오게 한다
+      grid.classList.add('swiping');
+      grid.style.transition = '';
+      grid.style.transform = `translateX(${step * w}px)`;
+      void grid.offsetWidth;
+      grid.classList.remove('swiping');
+      grid.style.transition = 'transform 0.2s cubic-bezier(.22,.7,.3,1)';
+      grid.style.transform = 'translateX(0)';
+      const done = () => {
+        grid.removeEventListener('transitionend', onIn);
+        clearTimeout(inFallback);
+        grid.style.transition = '';
+        grid.style.transform = '';
+        grid.style.willChange = '';
+        workSwipeAnimating = false;
+      };
+      const onIn = ev => { if (ev.target === grid && ev.propertyName === 'transform') done(); };
+      grid.addEventListener('transitionend', onIn);
+      const inFallback = setTimeout(done, 360);
+    };
+    const onOut = ev => { if (ev.target === grid && ev.propertyName === 'transform') enter(); };
+    grid.addEventListener('transitionend', onOut);
+    const outFallback = setTimeout(enter, 300);
+  }
+
+  function workSwipeSnapBack() {
+    const grid = $('#workGrid');
+    if (!grid) return;
+    grid.classList.remove('swiping');
+    grid.style.willChange = 'transform';
+    grid.style.transition = 'transform 0.18s cubic-bezier(.22,.7,.3,1)';
+    grid.style.transform = 'translateX(0)';
+    const done = () => {
+      grid.removeEventListener('transitionend', onDone);
+      clearTimeout(fallback);
+      grid.style.transition = '';
+      grid.style.transform = '';
+      grid.style.willChange = '';
+    };
+    const onDone = ev => { if (ev.target === grid && ev.propertyName === 'transform') done(); };
+    grid.addEventListener('transitionend', onDone);
+    const fallback = setTimeout(done, 320);
+  }
+
+  (function wireWorkCalendarSwipe() {
+    const grid = $('#workGrid');
+    if (!grid) return;
+    grid.addEventListener('pointerdown', e => {
+      if (workSwipeAnimating || workSwipe) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      workSwipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, horizontal: false, vertical: false, captured: false };
+    });
+    grid.addEventListener('pointermove', e => {
+      const s = workSwipe;
+      if (!s || s.id !== e.pointerId) return;
+      const dx = e.clientX - s.x0;
+      const dy = e.clientY - s.y0;
+      if (!s.horizontal && !s.vertical) {
+        const ax = Math.abs(dx), ay = Math.abs(dy);
+        if (ax < 6 && ay < 6) return;
+        if (ax > ay * 1.15) {
+          s.horizontal = true;
+          try { grid.setPointerCapture(e.pointerId); s.captured = true; } catch (_) {}
+          grid.classList.add('swiping');
+          workSwipeBlockClickUntil = Date.now() + 450;
+        } else {
+          s.vertical = true; // 세로 스크롤은 그대로 브라우저에 맡긴다
+          return;
+        }
+      }
+      if (!s.horizontal) return;
+      if (e.cancelable) e.preventDefault();
+      const w = workGridWidth(grid);
+      let x = dx * 0.72;
+      if (Math.abs(x) > w) x = Math.sign(x) * (w + (Math.abs(x) - w) * 0.25);
+      grid.classList.add('swiping');
+      grid.style.transition = '';
+      grid.style.transform = `translateX(${x}px)`;
+      grid.style.willChange = 'transform';
+    });
+    const endSwipe = (e, cancelled) => {
+      const s = workSwipe;
+      if (!s || s.id !== e.pointerId) return;
+      workSwipe = null;
+      if (!s.horizontal) return;
+      try {
+        if (s.captured && grid.hasPointerCapture && grid.hasPointerCapture(e.pointerId)) grid.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      workSwipeBlockClickUntil = Date.now() + 450;
+      const dx = e.clientX - s.x0;
+      const dy = e.clientY - s.y0;
+      const step = (!cancelled && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) ? (dx < 0 ? 1 : -1) : 0;
+      if (step) workSlideMonth(step);
+      else workSwipeSnapBack();
+    };
+    grid.addEventListener('pointerup', e => endSwipe(e, false));
+    grid.addEventListener('pointercancel', e => endSwipe(e, true));
+  })();
+
+  $('#workPrevMonth').addEventListener('click', () => workSlideMonth(-1));
+  $('#workNextMonth').addEventListener('click', () => workSlideMonth(1));
   $('#workMonthLabelBtn').addEventListener('click', () => {
     const now = new Date();
     curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
@@ -8490,10 +8616,17 @@ function asc(a, b) { return a - b; }
     }
   });
   $('#workGrid').addEventListener('click', e => {
+    /* v17 · 스와이프 직후 생기는 ghost click으로 날짜 시트가 열리지 않게 막는다 */
+    if (Date.now() < workSwipeBlockClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+      workSwipeBlockClickUntil = 0;
+      return;
+    }
     const b = e.target.closest('[data-work-day]');
     if (!b) return;
     openWorkDaySheet(b.dataset.workDay);
-  });
+  }, true);
   $('#workStatusSeg').addEventListener('click', e => {
     const b = e.target.closest('[data-wstatus]');
     if (!b || !workDayCtx) return;
@@ -8765,9 +8898,12 @@ function asc(a, b) { return a - b; }
       const next = plan[day];
       const cur = workRecords[ymd];
       if (cur && cur.src !== 'calendar') return;     // 수동 입력한 현장 기록은 보존
+      /* v17 · 캘린더에 현장 힌트가 비어 있어도 이미 채워진 현장명은 빈 값으로 덮어쓰지 않는다(src가 calendar여도 유지) */
+      const keptSite = (cur && cur.site) ? String(cur.site).trim() : '';
+      const nextSite = String(next.site || '').trim();
       let merged = {
         status: next.status,
-        site: next.status === 'off' ? '' : (next.site || (cur && cur.site) || ''),
+        site: next.status === 'off' ? '' : (nextSite || keptSite || ''),
         note: next.note || (cur && cur.note) || '',
         src: 'calendar',
         updatedAt: Date.now()
