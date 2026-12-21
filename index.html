@@ -1275,8 +1275,8 @@
   .work-cell.dim.today { opacity: 0.55; }
   .wc-day { font-size: 11px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .wc-chip {
-    display: block; width: 100%; max-width: 100%; padding: 2px 3px; border-radius: 6px;
-    font-size: 9.5px; font-weight: 800; line-height: 1.25; letter-spacing: -0.03em;
+    display: block; width: 100%; max-width: 100%; padding: 2px 2px; border-radius: 6px;
+    font-size: 9.5px; font-weight: 800; line-height: 1.25; letter-spacing: -0.04em;
     text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     background: var(--blue-bg); color: var(--blue-dark);
   }
@@ -8038,6 +8038,7 @@ function asc(a, b) { return a - b; }
       Object.keys(workRecords).forEach(k => { if (workRecords[k].site) workEnsureSite(workRecords[k].site); });
       saveWorkStore();
     }
+    workImportMsg = '';
     renderAll();
     return { tx: Array.isArray(obj.transactions) ? obj.transactions.length : 0, work: Object.keys(workRecords).length };
   }
