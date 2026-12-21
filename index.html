@@ -8732,8 +8732,18 @@ function asc(a, b) { return a - b; }
     const val = String(inp ? inp.value : '').trim();
     if (val) syncS(SYNC_TOKEN_KEY, val); else syncS(SYNC_TOKEN_KEY, null);
     syncClearError();
+    if (!val) {
+      /* 토큰을 비우면 이 기기의 동기화 상태(마지막 시각·설정 스냅샷·올릴 변경)도 함께 초기화한다 */
+      syncS(SYNC_LAST_AT_KEY, null);
+      syncS(SYNC_CFG_SNAP_KEY, null);
+      syncS(SYNC_DIRTY_KEY, null);
+      syncDirty = false;
+      clearTimeout(syncPushTimer); syncPushTimer = null;
+      syncRenderUi();
+      showToast('동기화 토큰을 비웠어요');
+      return;
+    }
     syncRenderUi();
-    if (!val) { showToast('동기화 토큰을 비웠어요'); return; }
     if (!syncUrl()) {
       showToast('토큰을 저장했어요. 위 캘린더 연동 카드에 웹앱 주소도 저장해 주세요');
       return;
