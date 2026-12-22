@@ -1,4 +1,4 @@
-const CACHE = 'wontae-ledger-v21-20261222';
+const CACHE = 'wontae-ledger-v22-20261222';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

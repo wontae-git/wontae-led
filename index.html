@@ -1485,11 +1485,38 @@
   .wpb-bottom { display: flex; align-items: center; gap: 8px; }
   .wpb-count-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; }
   .wpb-count { font-size: 15px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; white-space: nowrap; }
-  .wpb-hint { font-size: 10.5px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+  .wpb-hint { font-size: 10.5px; font-weight: 700; color: var(--amber); white-space: nowrap; margin-left: 2px; }
   .wpb-cancel, .wpb-apply { flex: 0 0 auto; height: 42px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
   .wpb-apply { background: var(--green); min-width: 92px; }
   .wpb-apply:disabled { opacity: 0.4; cursor: default; }
   .wpb-apply.wpb-release { background: var(--amber); }
+
+  /* ---------- v22 · 입금액 일수 환산(≈ N일치) 표시 ---------- */
+  .wpb-sub-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .wpb-sub-line .wpb-sub { margin-top: 0; white-space: nowrap; }
+  .wpb-est {
+    display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px;
+    background: var(--green-bg); border: 1px solid var(--green); color: var(--green);
+    font-size: 10.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap;
+  }
+  .wpb-est[hidden] { display: none; }
+  .wpb-count.has-est { font-size: 13.5px; letter-spacing: -0.03em; }
+  .wpb-count.est-over { color: var(--amber); }
+  .wpb-hint.ok { color: var(--green); }
+  .wpb-hint.calm { color: var(--muted); }
+  .wp-est { margin-top: 3px; font-size: 10.5px; font-weight: 700; color: var(--green); letter-spacing: -0.01em; line-height: 1.3; }
+  /* v22 · 일당 변경 이력 리스트 */
+  .ww-hist { display: flex; flex-direction: column; gap: 6px; }
+  .ww-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+  .ww-row.is-now { border-color: var(--green); background: var(--green-bg); }
+  .ww-main { flex: 1 1 auto; min-width: 0; }
+  .ww-from { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .ww-wage { font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+  .ww-row.is-now .ww-wage { color: var(--green); }
+  .ww-now { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: var(--green); color: #fff; white-space: nowrap; }
+  .ww-del { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+  .ww-del:active { background: var(--surface-3); }
+  .ww-empty { font-size: 11.5px; color: var(--muted); padding: 4px 2px; }
   body.work-pick-open .fab { display: none; }
   body.work-pick-open .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
   body.work-pick-open .toast { bottom: calc(184px + env(safe-area-inset-bottom)); }
@@ -2059,6 +2086,33 @@
         </div>
       </div>
 
+      <div class="card" id="workWageCard">
+        <div class="card-head">
+          <h2 class="card-title">근무 기본 일당</h2>
+          <span class="card-hint">입금액 → 일수 환산</span>
+        </div>
+        <p class="card-desc">
+          급여가 입금되면 <b>며칠치</b>인지 계산할 때 쓰는 하루 일당이에요.
+          <b>적용 시작일</b>부터 그 일당으로 계산해서, 나중에 일당을 올려도 <b>이전 날짜 입금은 그대로</b> 남아요.
+          정산한 근무일은 정산할 때 일당을 따로 박제해 두어 이력을 고쳐도 바뀌지 않아요.
+        </p>
+        <div class="field">
+          <label for="workDailyWageInput">새 기본 일당 (원)</label>
+          <input id="workDailyWageInput" type="text" inputmode="numeric" autocomplete="off" placeholder="80000" aria-label="새 기본 일당 (원)">
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label for="workWageFromInput">적용 시작일</label>
+          <input id="workWageFromInput" type="date" aria-label="적용 시작일">
+        </div>
+        <div class="manage-actions" style="margin-top:10px;">
+          <button type="button" class="link-btn" id="workDailyWageSaveBtn" style="width:100%;">추가 / 저장</button>
+        </div>
+        <div class="import-status" id="workDailyWageStatus"></div>
+        <div class="section-label" style="margin-top:8px;">일당 변경 이력 <span class="section-hint">적용 시작일부터 이 일당</span></div>
+        <div class="ww-hist" id="workWageHistoryList"></div>
+        <div class="privacy-note">🔒 이 기기 브라우저에만 저장되고, 구글 드라이브 동기화·전체 백업에 함께 담겨요.</div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">구글 캘린더 연동</h2>
@@ -2144,7 +2198,10 @@
   <div class="wpb-top">
     <div class="wpb-info">
       <div class="wpb-title" id="workPickTitle"></div>
-      <div class="wpb-sub" id="workPickSub"></div>
+      <div class="wpb-sub-line">
+        <span class="wpb-sub" id="workPickSub"></span>
+        <span class="wpb-est" id="workPickEst" hidden></span>
+      </div>
     </div>
     <button type="button" class="wpb-reset" id="workPickResetBtn">선택 초기화</button>
   </div>
@@ -3157,6 +3214,35 @@ function asc(a, b) { return a - b; }
   const DEFAULT_FIXED_BY_ID = {};
   (function () { for (const f of DEFAULT_FIXED()) DEFAULT_FIXED_BY_ID[f.id] = f; })();
 
+  /* 기본 설정값 */
+  const DEFAULT_CFG = {
+    workDailyWage: 80000
+  };
+  const WORK_WAGE_BASE_DATE = '2000-01-01';
+  function normWorkDailyWage(v) {
+    const n = Math.round(Number(v));
+    if (!Number.isFinite(n) || n <= 0) return DEFAULT_CFG.workDailyWage;
+    return Math.max(10000, n);
+  }
+  /* v22 · 일당 이력 [{ from:'YYYY-MM-DD', wage:N }, ...] 시행일 오름차순.
+     이력이 없으면 기존 단일 workDailyWage 값을 기본 일당으로 호환 로드한다. */
+  function normWorkWageHistory(raw, fallbackWage) {
+    const map = {};
+    if (Array.isArray(raw)) {
+      raw.forEach(it => {
+        if (!it || typeof it !== 'object') return;
+        const from = validYmd(String(it.from || '').trim());
+        const w = Math.round(Number(it.wage));
+        if (!from || !Number.isFinite(w) || w < 10000) return;
+        map[from] = w;
+      });
+    }
+    const keys = Object.keys(map).sort();
+    if (!keys.length) return [{ from: WORK_WAGE_BASE_DATE, wage: normWorkDailyWage(fallbackWage) }];
+    const out = keys.map(k => ({ from: k, wage: map[k] }));
+    if (out[0].from > WORK_WAGE_BASE_DATE) out.unshift({ from: WORK_WAGE_BASE_DATE, wage: normWorkDailyWage(fallbackWage) });
+    return out;
+  }
   let cfg = loadCfg();
   function loadCfg() {
     let c = {};
@@ -3208,6 +3294,7 @@ function asc(a, b) { return a - b; }
     } else {
       fixedCosts = normFixed(c.fixedCosts);
     }
+    const workWageHistory = normWorkWageHistory(c.workWageHistory, c.workDailyWage);
     const out = {
       mainAccIdx: (typeof c.mainAccIdx === 'number' && isFinite(c.mainAccIdx)) ? c.mainAccIdx : null,
       mainAccount: typeof c.mainAccount === 'string' ? c.mainAccount : '',
@@ -3224,6 +3311,8 @@ function asc(a, b) { return a - b; }
       extraExpect: (c.extraExpect && typeof c.extraExpect === 'object' && !Array.isArray(c.extraExpect)) ? c.extraExpect : {},
       autoDup: c.autoDup !== false,
       dailyWage: Math.max(0, Math.round(Number(c.dailyWage) || 0)),
+      workDailyWage: workWageHistory[workWageHistory.length - 1].wage,
+      workWageHistory,
       expectedIncome: (c.expectedIncome && typeof c.expectedIncome === 'object' && !Array.isArray(c.expectedIncome)) ? c.expectedIncome : {},
       calSyncUrl: typeof c.calSyncUrl === 'string' ? c.calSyncUrl.trim() : '',
       calSyncAt: (c.calSyncAt && typeof c.calSyncAt === 'object' && !Array.isArray(c.calSyncAt)) ? c.calSyncAt : {},
@@ -3277,6 +3366,11 @@ function asc(a, b) { return a - b; }
       if (r.paidGroupId) out.paidGroupId = String(r.paidGroupId).trim().slice(0, 40);
       if (r.paidTxId) out.paidTxId = String(r.paidTxId).trim().slice(0, 80);
       if (r.paidMemo) out.paidMemo = String(r.paidMemo).trim().slice(0, 60);
+      /* v22 · 정산 저장 시점 일당 스냅샷 (나중에 일당 이력을 바꿔도 과거 장부 불변) */
+      if (r.paidDailyWage !== undefined && r.paidDailyWage !== null && r.paidDailyWage !== '' && isFinite(Number(r.paidDailyWage))) {
+        const pw = Math.round(Number(r.paidDailyWage));
+        if (pw >= 10000) out.paidDailyWage = pw;
+      }
     }
     return out;
   }
@@ -3443,6 +3537,7 @@ function asc(a, b) { return a - b; }
     if (r.paidGroupId) o.paidGroupId = r.paidGroupId;
     if (r.paidTxId) o.paidTxId = r.paidTxId;
     if (r.paidMemo) o.paidMemo = r.paidMemo;
+    if (typeof r.paidDailyWage === 'number' && isFinite(r.paidDailyWage)) o.paidDailyWage = Math.round(r.paidDailyWage);
     return o;
   }
   function workAddDays(ymd, delta) {
@@ -3484,6 +3579,8 @@ function asc(a, b) { return a - b; }
     const now = Date.now();
     const paidDate = validYmd(o.paidDate) || todayStr();
     const hasAmount = o.paidAmount !== undefined && o.paidAmount !== null && o.paidAmount !== '' && isFinite(Number(o.paidAmount)) && Number(o.paidAmount) > 0;
+    /* v22 · 정산 시점 일당 스냅샷 — 입금일 기준 이력 일당(또는 호출자가 넘긴 값) */
+    const snapWage = (Number(o.paidDailyWage) >= 10000) ? Math.round(Number(o.paidDailyWage)) : getWorkDailyWageForDate(paidDate);
     let n = 0, days = 0;
     list.forEach(ymd => {
       const r = workRecords[ymd];
@@ -3494,6 +3591,7 @@ function asc(a, b) { return a - b; }
       next.paidGroupId = groupId;
       if (o.paidTxId) next.paidTxId = String(o.paidTxId).slice(0, 80); else delete next.paidTxId;
       if (o.paidMemo) next.paidMemo = String(o.paidMemo).slice(0, 60); else delete next.paidMemo;
+      next.paidDailyWage = snapWage;
       next.updatedAt = now;
       workRecords[ymd] = normWorkRecord(next);
       n++; days += (r.status === 'half' ? 0.5 : 1);
@@ -3511,7 +3609,7 @@ function asc(a, b) { return a - b; }
       if (!r || r.paid !== true) return;
       const next = Object.assign({}, r);
       delete next.paid; delete next.paidDate; delete next.paidAmount;
-      delete next.paidGroupId; delete next.paidTxId; delete next.paidMemo;
+      delete next.paidGroupId; delete next.paidTxId; delete next.paidMemo; delete next.paidDailyWage;
       next.updatedAt = now;
       workRecords[ymd] = normWorkRecord(next);
       n++; days += (r.status === 'half' ? 0.5 : 1);
@@ -3577,6 +3675,105 @@ function asc(a, b) { return a - b; }
     if (v >= 1000) return '₩' + Math.round(v / 1000) + '천';
     return '₩' + v;
   }
+  /* ---------- v22 · 입금액 일수 환산 헬퍼 ----------
+     입금액을 그 입금일의 일당으로 나눠 '몇 일치'인지 추정한다.
+     - 일당은 cfg.workWageHistory(시행일 오름차순)에서 그 날짜 이하의 가장 최근 시행일 일당을 쓴다.
+     - 이미 정산 연결된 근무일의 paidDailyWage 스냅샷이 있으면 그 스냅샷을 최우선으로 쓴다.
+     - 정확히 나눠떨어지면(또는 공제율이 0~11% 이내면) 올림 일수를 정수 일수로 본다(inferred).
+     - 그 밖에는 0.5일 단위 반올림으로 단순 나눗셈한다. */
+  function workWageHistoryList() {
+    return normWorkWageHistory(cfg.workWageHistory, cfg.workDailyWage);
+  }
+  /* 그 날짜(ymd) 이하인 from 중 가장 최근 항목의 wage */
+  function getWorkDailyWageForDate(ymd) {
+    const list = workWageHistoryList();
+    const d = validYmd(String(ymd || '').trim()) || todayStr();
+    let w = list.length ? list[0].wage : DEFAULT_CFG.workDailyWage;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].from <= d) w = list[i].wage; else break;
+    }
+    return w;
+  }
+  /* 오늘 기준으로 유효한 일당 */
+  function workDailyWage() {
+    return getWorkDailyWageForDate(todayStr());
+  }
+  /* 이력의 가장 마지막(최신 시행일) 일당 */
+  function workLatestDailyWage() {
+    const list = workWageHistoryList();
+    return list.length ? list[list.length - 1].wage : DEFAULT_CFG.workDailyWage;
+  }
+  /* 입금 건(이벤트)의 기준 일당 — 연결된 근무일의 paidDailyWage 스냅샷 최우선, 없으면 입금일의 이력 일당 */
+  function workPayEventWage(ev) {
+    if (!ev) return workDailyWage();
+    const dates = (ev.linkedDates && ev.linkedDates.length) ? ev.linkedDates : (ev.txId ? workPayTxLinkedDates(ev.txId) : []);
+    for (let i = 0; i < dates.length; i++) {
+      const r = workRecords[dates[i]];
+      if (r && r.paid === true && typeof r.paidDailyWage === 'number' && isFinite(r.paidDailyWage) && r.paidDailyWage > 0) {
+        return Math.round(r.paidDailyWage);
+      }
+    }
+    return getWorkDailyWageForDate(ev.date || ev.paidDate || todayStr());
+  }
+  /* 입금 건의 일수 환산 결과 { wage, est, snapshot } */
+  function workPayEventEst(ev) {
+    const wage = (ev && typeof ev.wage === 'number' && isFinite(ev.wage) && ev.wage > 0) ? Math.round(ev.wage) : workPayEventWage(ev);
+    const dates = ev ? ((ev.linkedDates && ev.linkedDates.length) ? ev.linkedDates : (ev.txId ? workPayTxLinkedDates(ev.txId) : [])) : [];
+    let snapshot = false;
+    for (let i = 0; i < dates.length; i++) {
+      const r = workRecords[dates[i]];
+      if (r && r.paid === true && typeof r.paidDailyWage === 'number' && r.paidDailyWage > 0) { snapshot = true; break; }
+    }
+    return { wage, est: ev ? workEstDays(ev.amount, wage) : null, snapshot };
+  }
+  function workEstDays(amount, dailyWage) {
+    const amt = Number(amount), wage = Number(dailyWage);
+    if (!isFinite(amt) || amt <= 0 || !isFinite(wage) || wage <= 0) return null;
+    const raw = amt / wage;
+    const ceilD = Math.ceil(raw - 1e-9);
+    const ceilGross = ceilD * wage;
+    const ceilDed = ceilGross - amt;
+    const ceilRate = ceilGross > 0 ? ceilDed / ceilGross : 0;
+    if (ceilRate >= -0.005 && ceilRate <= 0.11) {
+      return {
+        days: ceilD, gross: ceilGross, deduction: Math.max(0, ceilDed),
+        ratePct: Math.max(0, ceilRate * 100), inferred: true
+      };
+    }
+    const d = Math.max(0.5, Math.round(raw * 2) / 2);
+    const gross = d * wage;
+    const ded = gross - amt;
+    const ratePct = gross > 0 ? ded / gross * 100 : 0;
+    return { days: d, gross, deduction: ded, ratePct, inferred: false };
+  }
+  /* 일수 짧은 표기: 정수면 16, 소수면 15.5 */
+  function workFmtDays(n) {
+    const v = Number(n);
+    if (!isFinite(v)) return '';
+    return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10);
+  }
+  /* 일당 짧은 표기: 80000 → 8만원 · 100000 → 10만원 · 85000 → 8.5만원 */
+  function workWageShort(w) {
+    const v = Math.round(Number(w) || 0);
+    if (v >= 10000 && v % 1000 === 0) {
+      const m = v / 10000;
+      return (Number.isInteger(m) ? String(m) : String(Math.round(m * 10) / 10)) + '만원';
+    }
+    return fmtNum(v) + '원';
+  }
+  /* 날짜 시트·툴팁용 한 줄 서브텍스트: 약 16일치 (일당 8만원 기준 · 공제 약 5.2%) */
+  function workEstSub(est, wage) {
+    if (!est) return '';
+    let ded;
+    if (!est.inferred) ded = '단순 나눗셈';
+    else if (est.deduction <= 0) ded = '공제 없음';
+    else {
+      const rp = est.ratePct >= 0.05 ? est.ratePct.toFixed(1) : est.ratePct.toFixed(2);
+      ded = `공제 약 ${rp}%`;
+    }
+    return `약 ${workFmtDays(est.days)}일치 (일당 ${workWageShort(wage)} 기준 · ${ded})`;
+  }
+
   function workPayTxText(t) {
     return String((t && t.content) || '') + ' ' + String((t && t.memo) || '');
   }
@@ -3659,6 +3856,8 @@ function asc(a, b) { return a - b; }
       g.linkedDates.sort();
       if (g.amount > 0) events.push(g);
     });
+    /* v22 · 각 입금 건에 기준 일당(스냅샷 최우선 → 입금일 이력 일당)을 붙인다 */
+    events.forEach(e => { e.wage = workPayEventWage(e); });
     events.sort((a, b) => {
       if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
       if (b.amount !== a.amount) return b.amount - a.amount;
@@ -3728,6 +3927,8 @@ function asc(a, b) { return a - b; }
       paidDate: validYmd(ev.date) || todayStr(),
       paidAmount: (typeof ev.amount === 'number' && isFinite(ev.amount) && ev.amount > 0) ? Math.round(ev.amount) : null,
       label: ev.label || '급여 입금',
+      /* v22 · 이 입금 건의 기준 일당(스냅샷 최우선 → 입금일 이력 일당) — 정산 저장 시 paidDailyWage로 박제된다 */
+      wage: workPayEventWage({ date: ev.date, txId: ev.txId, linkedDates: (ev.linkedDates || []) }),
       selected: new Set(linked),
       initialLinked: linked
     };
@@ -3792,7 +3993,7 @@ function asc(a, b) { return a - b; }
   function workPickClearPaid(r, now) {
     const next = Object.assign({}, r);
     delete next.paid; delete next.paidDate; delete next.paidAmount;
-    delete next.paidGroupId; delete next.paidTxId; delete next.paidMemo;
+    delete next.paidGroupId; delete next.paidTxId; delete next.paidMemo; delete next.paidDailyWage;
     next.updatedAt = now;
     return normWorkRecord(next);
   }
@@ -3819,6 +4020,8 @@ function asc(a, b) { return a - b; }
     const groupId = st.groupId || ('pg_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6));
     const paidDate = validYmd(st.paidDate) || todayStr();
     const hasAmount = typeof st.paidAmount === 'number' && isFinite(st.paidAmount) && st.paidAmount > 0;
+    /* v22 · 정산 저장 시점 일당 스냅샷 */
+    const snapWage = (typeof st.wage === 'number' && isFinite(st.wage) && st.wage >= 10000) ? Math.round(st.wage) : getWorkDailyWageForDate(paidDate);
     let days = 0;
     selected.forEach(ymd => {
       const r = workRecords[ymd];
@@ -3830,6 +4033,7 @@ function asc(a, b) { return a - b; }
       next.paidGroupId = groupId;
       if (st.txId) next.paidTxId = String(st.txId).slice(0, 80); else delete next.paidTxId;
       if (!wasOurs) delete next.paidMemo;
+      next.paidDailyWage = snapWage;
       next.updatedAt = now;
       workRecords[ymd] = normWorkRecord(next);
       days += (r.status === 'half' ? 0.5 : 1);
@@ -5534,6 +5738,14 @@ function asc(a, b) { return a - b; }
       </div>`;
 
     $('#autoDupToggle').checked = cfg.autoDup;
+
+    /* v22 · 근무 기본 일당 이력 (입금액 → 일수 환산) */
+    const wwInput = $('#workDailyWageInput');
+    if (wwInput && document.activeElement !== wwInput) wwInput.value = workLatestDailyWage().toLocaleString('ko-KR');
+    const wwFrom = $('#workWageFromInput');
+    if (wwFrom && document.activeElement !== wwFrom) wwFrom.value = todayStr();
+    renderWorkWageHistory();
+    renderWorkWageStatus();
 
     const urlInput = $('#calSyncUrlInput');
     if (urlInput && document.activeElement !== urlInput) urlInput.value = cfg.calSyncUrl || '';
@@ -8278,6 +8490,110 @@ function asc(a, b) { return a - b; }
     return true;
   }
   $('#calSyncSaveBtn').addEventListener('click', () => calSaveUrlFromInput(false));
+
+  /* ---------- v22 · 근무 기본 일당 이력 설정 (입금액 → 일수 환산) ----------
+     일당은 시행일 이력(cfg.workWageHistory)으로 관리해서, 나중에 일당을 올려도
+     이전 날짜 입금의 환산은 그대로 남는다. 같은 날짜를 다시 저장하면 그 날짜 값만 갱신한다. */
+  function workWagePreviewText(wage, fromYmd) {
+    let w;
+    if (Number(wage) >= 10000) w = Math.round(Number(wage));
+    else if (validYmd(fromYmd)) w = getWorkDailyWageForDate(fromYmd);
+    else w = workDailyWage();
+    const ex = workEstDays(1000000, w);
+    let exTxt = '';
+    if (ex) {
+      exTxt = `예: 1,000,000원 → 약 ${workFmtDays(ex.days)}일치`;
+      if (ex.inferred && ex.deduction > 0) exTxt += ` (공제 약 ${ex.ratePct.toFixed(1)}%)`;
+    }
+    const from = validYmd(fromYmd) || todayStr();
+    const todayW = getWorkDailyWageForDate(todayStr());
+    return `${from}부터 일당 ${fmtNum(w)}원 · ${exTxt} · 오늘 적용 일당 ${fmtNum(todayW)}원`;
+  }
+  function renderWorkWageStatus(wage) {
+    const el = $('#workDailyWageStatus');
+    if (!el) return;
+    const fromEl = $('#workWageFromInput');
+    el.textContent = workWagePreviewText(wage, fromEl ? fromEl.value : '');
+  }
+  function renderWorkWageHistory() {
+    const el = $('#workWageHistoryList');
+    if (!el) return;
+    const list = workWageHistoryList();
+    const today = todayStr();
+    const curWage = getWorkDailyWageForDate(today);
+    let curFrom = list.length ? list[0].from : WORK_WAGE_BASE_DATE;
+    list.forEach(e => { if (e.from <= today) curFrom = e.from; });
+    el.innerHTML = list.slice().reverse().map(e => {
+      const isBase = e.from === WORK_WAGE_BASE_DATE;
+      const isNow = (e.from === curFrom && e.wage === curWage);
+      const label = isBase ? '기본' : `${e.from}부터`;
+      const del = isBase ? '' : `<button type="button" class="ww-del" data-ww-del="${esc(e.from)}" aria-label="${esc(e.from)} 일당 이력 삭제">삭제</button>`;
+      return `<div class="ww-row${isNow ? ' is-now' : ''}" data-ww-from="${esc(e.from)}">`
+        + `<div class="ww-main"><div class="ww-wage num">${esc(label)} · ${esc(fmtNum(e.wage))}원</div>`
+        + (isNow ? '<div class="ww-from">오늘 적용 중</div>' : '') + `</div>`
+        + del + `</div>`;
+    }).join('');
+  }
+  function workWageHistoryCommit(list, toastMsg) {
+    cfg.workWageHistory = list;
+    cfg.workDailyWage = list[list.length - 1].wage;
+    saveCfg();
+    renderAll();
+    if (toastMsg) showToast(toastMsg);
+  }
+  function workWageAddOrUpdate(rawWage, rawFrom) {
+    const n = Math.round(Number(rawWage) || 0);
+    if (n < 10000) { showToast('근무 기본 일당은 10,000원 이상으로 넣어 주세요'); return false; }
+    const from = validYmd(String(rawFrom || '').trim()) || todayStr();
+    const list = workWageHistoryList().map(e => ({ from: e.from, wage: e.wage }));
+    const idx = list.findIndex(e => e.from === from);
+    if (idx !== -1) {
+      if (list[idx].wage === n) { showToast(`${from}은 이미 ${fmtNum(n)}원으로 저장돼 있어요`); renderWorkWageHistory(); renderWorkWageStatus(); return false; }
+      list[idx].wage = n;
+      workWageHistoryCommit(list, `${from}부터 일당을 ${fmtNum(n)}원으로 고쳤어요`);
+      return true;
+    }
+    if (getWorkDailyWageForDate(from) === n) {
+      showToast(`${from}부터는 이미 ${fmtNum(n)}원이에요 (이력은 그대로)`);
+      renderWorkWageHistory(); renderWorkWageStatus();
+      return false;
+    }
+    list.push({ from, wage: n });
+    list.sort((a, b) => String(a.from).localeCompare(String(b.from)));
+    workWageHistoryCommit(list, `${from}부터 일당 ${fmtNum(n)}원을 추가했어요 (이전 날짜 입금은 그대로)`);
+    return true;
+  }
+  $('#workDailyWageInput').addEventListener('input', e => {
+    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 9);
+    e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    const n = digits ? Number(digits) : 0;
+    const el = $('#workDailyWageStatus');
+    if (el) {
+      const fromEl = $('#workWageFromInput');
+      el.textContent = n >= 10000 ? workWagePreviewText(n, fromEl ? fromEl.value : '')
+        : '10,000원 이상 넣어 주세요 (기본 80,000원)';
+    }
+  });
+  $('#workWageFromInput').addEventListener('change', () => {
+    const el = $('#workDailyWageStatus');
+    if (!el) return;
+    const n = Number(String($('#workDailyWageInput').value).replace(/[^\d]/g, '')) || 0;
+    if (n >= 10000) el.textContent = workWagePreviewText(n, $('#workWageFromInput').value);
+  });
+  $('#workDailyWageSaveBtn').addEventListener('click', () => {
+    const n = Number(String($('#workDailyWageInput').value).replace(/[^\d]/g, '')) || 0;
+    const from = validYmd($('#workWageFromInput').value) || todayStr();
+    workWageAddOrUpdate(n, from);
+  });
+  $('#workWageHistoryList').addEventListener('click', e => {
+    const b = e.target.closest('[data-ww-del]');
+    if (!b) return;
+    const from = b.dataset.wwDel;
+    if (!from || from === WORK_WAGE_BASE_DATE) return;
+    const list = workWageHistoryList().filter(x => x.from !== from).map(x => ({ from: x.from, wage: x.wage }));
+    if (!list.length) list.push({ from: WORK_WAGE_BASE_DATE, wage: DEFAULT_CFG.workDailyWage });
+    workWageHistoryCommit(list, `${from}부터의 일당 이력을 삭제했어요 (이미 정산된 날짜는 그대로)`);
+  });
   $('#calSyncUrlInput').addEventListener('input', () => {
     if (calStatusKind === 'err') calSetStatus('', '');
   });
@@ -8621,9 +8937,14 @@ function asc(a, b) { return a - b; }
         : '<span class="wc-unpaid" aria-hidden="true"></span>') : '';
       const paySum = hasPay ? dayPays.reduce((s, e) => s + e.amount, 0) : 0;
       const payBadge = hasPay ? `<span class="wc-pay" aria-hidden="true">${esc(workPayShort(paySum))}</span>` : '';
-      const payTitle = hasPay ? `급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' (' + dayPays.length + '건)' : ''}${dayPays.length ? ' · ' + dayPays.map(e => e.label).join(', ') : ''}` : '';
+      /* v22 · 입금액 일수 환산 — 배지 글자는 그대로 두고 title·aria-label에 약 N일치를 넣는다
+         (입금 건마다 그 입금일의 이력 일당, 이미 정산된 건은 paidDailyWage 스냅샷 기준) */
+      const payDayEsts = hasPay ? dayPays.map(e => { const r = workPayEventEst(e); return r.est ? { est: r.est, wage: r.wage } : null; }).filter(Boolean) : [];
+      const payEstShort = payDayEsts.length ? payDayEsts.map(x => `약 ${workFmtDays(x.est.days)}일치`).join(' + ') : '';
+      const payEstFull = payDayEsts.length === 1 ? workEstSub(payDayEsts[0].est, payDayEsts[0].wage) : payEstShort;
+      const payTitle = hasPay ? `급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' (' + dayPays.length + '건)' : ''}${dayPays.length ? ' · ' + dayPays.map(e => e.label).join(', ') : ''}${payEstFull ? ' · ' + payEstFull : ''}` : '';
       const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (recCompany ? ' ' + recCompany : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'))
-        + (hasPay ? ` 급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' ' + dayPays.length + '건' : ''}` : '')
+        + (hasPay ? ` 급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' ' + dayPays.length + '건' : ''}${payEstShort ? ' ' + payEstShort : ''}` : '')
         + (pickSel ? ' 선택됨' : (pickOther ? ' 다른 입금 건 정산 연결됨' : ''))
         + (hasPay ? ' · 배지를 누르면 정산 선택' : '');
       html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"${hasPay ? ` title="${esc(payTitle)}"` : ''}><span class="wc-day">${d}</span>${chip}${payBadge}${dot}${paidBadge}</button>`;
@@ -8671,11 +8992,48 @@ function asc(a, b) { return a - b; }
     if (tEl) tEl.textContent = `💰 ${pm.label || '급여 입금'} · ${fmt(pm.paidAmount || 0)}`;
     const sEl = $('#workPickSub');
     if (sEl) sEl.textContent = `입금일 ${pm.paidDate}`;
+    /* v22 · 입금액 기준 ≈ N일치 칩 + 선택 일수 비교 (이 입금 건의 기준 일당: 스냅샷 → 입금일 이력) */
+    const wageEst = (typeof pm.wage === 'number' && isFinite(pm.wage) && pm.wage >= 10000) ? Math.round(pm.wage)
+      : workPayEventWage({ date: pm.paidDate, txId: pm.txId, linkedDates: Array.from(pm.initialLinked || []) });
+    const est = (typeof pm.paidAmount === 'number' && pm.paidAmount > 0) ? workEstDays(pm.paidAmount, wageEst) : null;
+    const estEl = $('#workPickEst');
+    if (estEl) {
+      if (est) {
+        estEl.hidden = false;
+        estEl.textContent = `≈ ${workFmtDays(est.days)}일치`;
+        estEl.title = workEstSub(est, wageEst);
+      } else {
+        estEl.hidden = true;
+        estEl.textContent = '';
+        estEl.removeAttribute('title');
+      }
+    }
     const sum = workPickSummary(pm);
     const cEl = $('#workPickCount');
-    if (cEl) cEl.textContent = `선택 ${fmtDays(sum.days)}일`;
+    if (cEl) {
+      if (est) {
+        cEl.textContent = `선택 ${fmtDays(sum.days)}일 / 약 ${workFmtDays(est.days)}일`;
+        cEl.classList.add('has-est');
+        cEl.classList.toggle('est-eq', sum.days === est.days);
+        cEl.classList.toggle('est-over', sum.days > est.days);
+      } else {
+        cEl.textContent = `선택 ${fmtDays(sum.days)}일`;
+        cEl.classList.remove('has-est', 'est-eq', 'est-over');
+      }
+    }
     const hEl = $('#workPickHint');
-    if (hEl) hEl.textContent = sum.otherMonth ? ' · 다른 달 포함' : (sum.count ? '' : ' · 날짜를 눌러 선택');
+    if (hEl) {
+      let hintTxt = '', hintCls = '';
+      if (!sum.count) { hintTxt = '· 날짜를 눌러 선택'; hintCls = 'calm'; }
+      else if (est) {
+        if (sum.days === est.days) { hintTxt = '· 딱 맞아요!'; hintCls = 'ok'; }
+        else if (sum.days > est.days) { hintTxt = '· 초과'; hintCls = 'over'; }
+        else { hintTxt = `· ${fmtDays(halfRound(est.days - sum.days))}일 더 선택`; hintCls = 'calm'; }
+      }
+      if (sum.otherMonth) hintTxt += (hintTxt ? ' · ' : '· ') + '다른 달 포함';
+      hEl.textContent = hintTxt;
+      hEl.className = 'wpb-hint' + (hintCls ? ' ' + hintCls : '');
+    }
     const ap = $('#workPickApplyBtn');
     if (ap) {
       if (sum.count > 0) {
@@ -9048,17 +9406,25 @@ function asc(a, b) { return a - b; }
     card.hidden = false;
     box.innerHTML = list.map(ev => {
       const nDates = ev.linkedDates ? ev.linkedDates.length : 0;
+      let linkedDays = 0;
+      (ev.linkedDates || []).forEach(d => {
+        const r = workRecords[d];
+        if (workIsPayable(r)) linkedDays += (r.status === 'half' ? 0.5 : 1);
+      });
       const stateTxt = ev.linked
-        ? ('정산 연결됨' + (nDates > 1 ? ' · ' + nDates + '일' : ''))
+        ? ('정산 연결됨' + (nDates ? ' · ' + fmtDays(halfRound(linkedDays)) + '일' : ''))
         : '미연결';
       const datesTxt = (ev.linked && nDates)
         ? `<span class="wp-dates">${esc(ev.linkedDates.slice(0, 8).map(d => fmtDateShort(d)).join(' · '))}${nDates > 8 ? ' …' : ''}</span>`
         : '';
+      /* v22 · 금액 아래/옆에 약 N일치 서브텍스트 (그 입금 건의 기준 일당: 스냅샷 → 입금일 이력) */
+      const evEst = workPayEventEst(ev);
+      const estTxt = evEst.est ? `<div class="wp-est">${esc(workEstSub(evEst.est, evEst.wage))}</div>` : '';
       const btn = `<button type="button" class="link-btn wp-link-btn" data-pay-pick="${esc(ev.key)}">달력에서 날짜 선택해 정산</button>`;
       return `<div class="wp-item${ev.linked ? ' linked' : ''}" data-pay-key="${esc(ev.key)}">`
         + `<div class="wp-main"><div class="wp-title">${esc(ev.label || '급여 입금')}</div>`
         + `<div class="wp-sub"><span class="wp-amt num">${esc(fmt(ev.amount))}</span>`
-        + `<span class="wp-state ${ev.linked ? 'ok' : 'wait'}">${esc(stateTxt)}</span></div>${datesTxt}</div>`
+        + `<span class="wp-state ${ev.linked ? 'ok' : 'wait'}">${esc(stateTxt)}</span></div>${estTxt}${datesTxt}</div>`
         + btn + `</div>`;
     }).join('');
   }
@@ -9743,7 +10109,8 @@ function asc(a, b) { return a - b; }
       const rec = normWorkRecord({
         status, site, note: raw.note || raw.memo || '', company: raw.company,
         paid: raw.paid, paidDate: raw.paidDate, paidAmount: raw.paidAmount,
-        paidGroupId: raw.paidGroupId, paidTxId: raw.paidTxId, paidMemo: raw.paidMemo
+        paidGroupId: raw.paidGroupId, paidTxId: raw.paidTxId, paidMemo: raw.paidMemo,
+        paidDailyWage: raw.paidDailyWage
       });
       if (!rec) { skipped++; return; }
       workRecords[ymd] = rec;
