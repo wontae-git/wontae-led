@@ -1276,6 +1276,17 @@
   .work-cal-now { border: 1px solid var(--border); background: var(--surface-2); color: var(--blue-dark); font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; cursor: pointer; line-height: 1.2; }
   .work-cal-now:active { background: var(--surface-3); }
   .work-cal-now[hidden] { display: none; }
+  /* v24 · 달력 카드 헤더 출근 일수 배지 + 현장별(업체별) 출근 일수 요약 칩 */
+  .work-cal-head-l { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .work-cal-days { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 3px 9px; border-radius: 999px; background: var(--blue-bg); color: var(--blue-dark); font-size: 12px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; }
+  .work-cal-breakdown { display: flex; flex-wrap: wrap; gap: 5px; margin: -3px 2px 8px; }
+  .work-cal-breakdown[hidden] { display: none; }
+  .work-brk-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+  .work-brk-chip:active { background: var(--surface-3); }
+  .work-brk-chip.active { border-color: var(--blue); background: var(--blue-bg); color: var(--blue-dark); }
+  .work-brk-chip .ws-dot { width: 7px; height: 7px; flex: 0 0 7px; }
+  .work-brk-name { overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+  .work-brk-days { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
   .work-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
   .work-dow span:first-child { color: var(--red); }
   .work-dow span:last-child { color: var(--blue-dark); }
@@ -2030,9 +2041,13 @@
 
       <div class="card work-cal-card">
         <div class="work-cal-head">
-          <span class="work-cal-title num" id="workCalTitle" aria-live="polite">2026년 12월</span>
+          <span class="work-cal-head-l">
+            <span class="work-cal-title num" id="workCalTitle" aria-live="polite">2026년 12월</span>
+            <span class="work-cal-days num" id="workCalDays">출근 0일</span>
+          </span>
           <button type="button" class="work-cal-now" id="workCalNowBtn" hidden>이번 달로</button>
         </div>
+        <div class="work-cal-breakdown" id="workCalBreakdown" aria-label="현장별 출근 일수" hidden></div>
         <div class="work-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div class="work-swipe">
           <div class="work-grid" id="workGrid"></div>
@@ -8955,6 +8970,9 @@ function asc(a, b) { return a - b; }
       const now = new Date();
       calNow.hidden = (curYear === now.getFullYear() && curMonth === now.getMonth() + 1);
     }
+    /* v24 · 달력 카드 헤더 출근 일수 배지 (월 요약과 같은 기준: 근무 1 · 반차 0.5) */
+    const calDays = $('#workCalDays');
+    if (calDays) calDays.textContent = `출근 ${workFmtDays(st.days)}일`;
     const badge = $('#workSumBadge');
     if (badge) badge.textContent = `${curYear}.${pad2(curMonth)}`;
     $('#workDaysVal').textContent = st.days ? fmtDays(st.days) + '일' : '0일';
@@ -9023,6 +9041,32 @@ function asc(a, b) { return a - b; }
     }
     chips += `<button type="button" class="chip work-site-chip work-unpaid-chip${workUnpaidFilter ? ' active' : ''}" data-work-unpaid="1" aria-pressed="${workUnpaidFilter ? 'true' : 'false'}">미정산 ${st.unpaidDays ? fmtDays(st.unpaidDays) + '일' : '0일'}</button>`;
     $('#workSiteChips').innerHTML = chips;
+    /* v24 · 달력 카드 헤더 아래 현장별(업체별) 출근 일수 요약 칩 — 탭하면 위 필터와 같은 강조 토글 */
+    const brkEl = $('#workCalBreakdown');
+    if (brkEl) {
+      let bhtml = '';
+      if (st.days) {
+        if (workChipMode === 'company') {
+          st.companies.forEach(c => {
+            const on = workCompanyFilter === c.name;
+            const nm = c.name || '업체 미지정';
+            const dot = `<i class="ws-dot" style="background:${workCompanyColor(c.name)}"></i>`;
+            const tip = (c.sites && c.sites.length) ? ` title="${esc(c.sites.filter(Boolean).join(', '))}"` : '';
+            bhtml += `<button type="button" class="work-brk-chip${on ? ' active' : ''}" data-work-company="${esc(c.name)}" aria-pressed="${on ? 'true' : 'false'}"${tip}>${dot}<span class="work-brk-name">${esc(nm)}</span><span class="work-brk-days num">${workFmtDays(c.days)}일</span></button>`;
+          });
+        } else {
+          st.sites.forEach(s => {
+            const on = workSiteFilter === s.name;
+            const nm = s.name || '현장 미지정';
+            const dot = s.name ? `<i class="ws-dot" style="background:${workSiteColor(s.name)}"></i>` : '';
+            bhtml += `<button type="button" class="work-brk-chip${on ? ' active' : ''}" data-work-site="${esc(s.name)}" aria-pressed="${on ? 'true' : 'false'}">${dot}<span class="work-brk-name">${esc(nm)}</span><span class="work-brk-days num">${workFmtDays(s.days)}일</span></button>`;
+          });
+        }
+      }
+      brkEl.innerHTML = bhtml;
+      brkEl.hidden = !bhtml;
+      brkEl.setAttribute('aria-label', workChipMode === 'company' ? '업체별 출근 일수' : '현장별 출근 일수');
+    }
     const settleOpenBtn = $('#workSettleOpenBtn');
     if (settleOpenBtn) settleOpenBtn.textContent = (workChipMode === 'company' && workCompanyFilter !== null)
       ? '이 업체 정산 처리'
@@ -9843,6 +9887,25 @@ function asc(a, b) { return a - b; }
     if (m === workChipMode) return;
     workChipMode = m;
     workSiteFilter = null;
+    workCompanyFilter = null;
+    renderWork();
+  });
+  /* v24 · 달력 헤더 아래 현장별/업체별 요약 칩 → 위 필터와 같은 강조 토글 (정산 선택 모드는 건드리지 않음) */
+  $('#workCalBreakdown').addEventListener('click', e => {
+    const cb = e.target.closest('[data-work-company]');
+    if (cb) {
+      const v = cb.dataset.workCompany;
+      workChipMode = 'company';
+      workCompanyFilter = (workCompanyFilter === v) ? null : v;
+      workSiteFilter = null;
+      renderWork();
+      return;
+    }
+    const b = e.target.closest('[data-work-site]');
+    if (!b) return;
+    const v = b.dataset.workSite;
+    workChipMode = 'site';
+    workSiteFilter = (workSiteFilter === v) ? null : v;
     workCompanyFilter = null;
     renderWork();
   });
