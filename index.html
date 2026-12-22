@@ -1520,6 +1520,36 @@
   body.work-pick-open .fab { display: none; }
   body.work-pick-open .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
   body.work-pick-open .toast { bottom: calc(184px + env(safe-area-inset-bottom)); }
+
+  /* ---------- v23 · 한국 공휴일 표시 ---------- */
+  .work-cell.wc-hol .wc-day { color: var(--red); }
+  .wc-hol-lbl {
+    display: block; max-width: 100%; flex: 0 0 auto;
+    font-size: 7.5px; font-weight: 800; line-height: 1; letter-spacing: -0.04em;
+    color: var(--red); text-align: center; white-space: nowrap;
+    pointer-events: none;
+  }
+  /* 공휴일 칸은 라벨 한 줄이 들어가도 54px 안에 남도록 여백·줄간격을 살짝 압축한다 */
+  .work-cell.wc-hol { padding-top: 2px; padding-bottom: 3px; gap: 0.5px; }
+  .work-cell.wc-hol .wc-chip { padding: 1px 2px; line-height: 1.2; }
+  .work-cell.wc-hol .wc-comp { font-size: 7.5px; line-height: 1.05; margin-top: 0; }
+  .work-cell.wc-hol.wc-hol-long .wc-hol-lbl { font-size: 7px; letter-spacing: -0.06em; }
+  .work-cell.wc-hol.has-pay { padding-top: 1px; padding-bottom: 2px; gap: 0; }
+  .work-cell.wc-hol.has-pay .wc-day { font-size: 10px; }
+  .work-cell.wc-hol.has-pay .wc-chip { padding: 0 2px; line-height: 1.15; }
+  .work-cell.wc-hol.has-pay .wc-comp { line-height: 1; }
+  .work-cell.wc-hol.has-pay .wc-pay { line-height: 1.3; }
+  /* 정산 완료 ✓ 배지(오른쪽 위)와 공휴일 라벨이 겹치지 않게 라벨을 왼쪽으로 살짝 비킨다 */
+  .work-cell.wc-hol:has(.wc-paid) .wc-hol-lbl { transform: translateX(-3px); }
+  .work-cell.wc-hol.wc-hol-long:has(.wc-paid) .wc-hol-lbl { transform: translateX(-4px); }
+  /* 날짜 편집 시트 공휴일 배지 */
+  .work-day-head { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .work-day-hol {
+    display: inline-flex; align-items: center; flex: 0 0 auto;
+    padding: 3px 8px; border-radius: 999px; background: var(--red-bg); color: var(--red);
+    font-size: 11.5px; font-weight: 800; white-space: nowrap; line-height: 1.2;
+  }
+  .work-day-hol[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -2471,7 +2501,10 @@
 <section class="sheet" id="workDaySheet" role="dialog" aria-modal="true" aria-labelledby="workDayTitle">
   <div class="sheet-head">
     <span class="sheet-grip" aria-hidden="true"></span>
-    <h3 id="workDayTitle">근무 기록</h3>
+    <div class="work-day-head">
+      <h3 id="workDayTitle">근무 기록</h3>
+      <span class="work-day-hol" id="workDayHoliday" hidden></span>
+    </div>
     <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
   </div>
   <div class="sheet-body">
@@ -3521,6 +3554,124 @@ function asc(a, b) { return a - b; }
   function workShortSite(name) {
     const s = String(name || '').trim();
     if (!s) return '';
+    return s.length > 4 ? s.slice(0, 4) : s;
+  }
+
+  /* ---------- v23 · 한국 법정공휴일·대체공휴일·임시공휴일 내장 맵 ----------
+     2025~2028년. 날짜별 전체 이름을 담고, 달력 칸에는 짧은 이름을 쓴다.
+     공휴일은 표시만 한다 — 근무·휴무 기록을 자동으로 바꾸지 않는다. */
+  const KR_HOLIDAYS = {
+    /* 2025 */
+    '2025-01-01': '신정',
+    '2025-01-27': '임시공휴일',
+    '2025-01-28': '설날 연휴',
+    '2025-01-29': '설날',
+    '2025-01-30': '설날 연휴',
+    '2025-03-01': '삼일절',
+    '2025-03-03': '대체공휴일(삼일절)',
+    '2025-05-05': '어린이날·부처님오신날',
+    '2025-05-06': '대체공휴일(부처님오신날)',
+    '2025-06-03': '대통령선거',
+    '2025-06-06': '현충일',
+    '2025-08-15': '광복절',
+    '2025-10-03': '개천절',
+    '2025-10-05': '추석 연휴',
+    '2025-10-06': '추석',
+    '2025-10-07': '추석 연휴',
+    '2025-10-08': '대체공휴일(추석)',
+    '2025-10-09': '한글날',
+    '2025-12-25': '성탄절',
+    /* 2026 */
+    '2026-01-01': '신정',
+    '2026-02-16': '설날 연휴',
+    '2026-02-17': '설날',
+    '2026-02-18': '설날 연휴',
+    '2026-03-01': '삼일절',
+    '2026-03-02': '대체공휴일(삼일절)',
+    '2026-05-01': '노동절',
+    '2026-05-05': '어린이날',
+    '2026-05-24': '부처님오신날',
+    '2026-05-25': '대체공휴일(부처님오신날)',
+    '2026-06-03': '지방선거',
+    '2026-06-06': '현충일',
+    '2026-07-17': '제헌절',
+    '2026-08-15': '광복절',
+    '2026-08-17': '대체공휴일(광복절)',
+    '2026-09-24': '추석 연휴',
+    '2026-09-25': '추석',
+    '2026-09-26': '추석 연휴',
+    '2026-10-03': '개천절',
+    '2026-10-05': '대체공휴일(개천절)',
+    '2026-10-09': '한글날',
+    '2026-12-25': '성탄절',
+    /* 2027 */
+    '2027-01-01': '신정',
+    '2027-02-06': '설날 연휴',
+    '2027-02-07': '설날',
+    '2027-02-08': '설날 연휴',
+    '2027-02-09': '대체공휴일(설날)',
+    '2027-03-01': '삼일절',
+    '2027-05-01': '노동절',
+    '2027-05-03': '대체공휴일(노동절)',
+    '2027-05-05': '어린이날',
+    '2027-05-13': '부처님오신날',
+    '2027-06-06': '현충일',
+    '2027-07-17': '제헌절',
+    '2027-07-19': '대체공휴일(제헌절)',
+    '2027-08-15': '광복절',
+    '2027-08-16': '대체공휴일(광복절)',
+    '2027-09-14': '추석 연휴',
+    '2027-09-15': '추석',
+    '2027-09-16': '추석 연휴',
+    '2027-10-03': '개천절',
+    '2027-10-04': '대체공휴일(개천절)',
+    '2027-10-09': '한글날',
+    '2027-10-11': '대체공휴일(한글날)',
+    '2027-12-25': '성탄절',
+    '2027-12-27': '대체공휴일(성탄절)',
+    /* 2028 */
+    '2028-01-01': '신정',
+    '2028-01-26': '설날 연휴',
+    '2028-01-27': '설날',
+    '2028-01-28': '설날 연휴',
+    '2028-03-01': '삼일절',
+    '2028-04-12': '국회의원선거',
+    '2028-05-01': '노동절',
+    '2028-05-02': '부처님오신날',
+    '2028-05-05': '어린이날',
+    '2028-06-06': '현충일',
+    '2028-07-17': '제헌절',
+    '2028-08-15': '광복절',
+    '2028-10-02': '추석 연휴',
+    '2028-10-03': '추석·개천절',
+    '2028-10-04': '추석 연휴',
+    '2028-10-05': '대체공휴일(추석)',
+    '2028-10-09': '한글날',
+    '2028-12-25': '성탄절'
+  };
+  function workHolidayName(ymd) {
+    const k = String(ymd || '').slice(0, 10);
+    return Object.prototype.hasOwnProperty.call(KR_HOLIDAYS, k) ? KR_HOLIDAYS[k] : '';
+  }
+  function workHolidayShort(name) {
+    const s = String(name || '').trim();
+    if (!s) return '';
+    if (s.indexOf('대체공휴일') === 0) return '대체';
+    if (s.indexOf('임시공휴일') === 0) return '임시';
+    if (s.indexOf('추석') !== -1) return '추석';
+    if (s.indexOf('설날') !== -1) return '설날';
+    if (s.indexOf('부처님오신날') !== -1) return s.indexOf('어린이') !== -1 ? '어린이' : '석탄일';
+    if (s.indexOf('성탄') !== -1) return '성탄';
+    if (s.indexOf('어린이') !== -1) return '어린이';
+    if (s.indexOf('선거') !== -1) return '선거';
+    if (s.indexOf('삼일') !== -1) return '삼일절';
+    if (s.indexOf('개천') !== -1) return '개천절';
+    if (s.indexOf('한글') !== -1) return '한글날';
+    if (s.indexOf('광복') !== -1) return '광복절';
+    if (s.indexOf('현충') !== -1) return '현충일';
+    if (s.indexOf('제헌') !== -1) return '제헌절';
+    if (s.indexOf('노동') !== -1) return '노동절';
+    if (s.indexOf('신정') !== -1) return '신정';
     return s.length > 4 ? s.slice(0, 4) : s;
   }
 
@@ -8888,7 +9039,12 @@ function asc(a, b) { return a - b; }
       const ymd = `${y}-${pad2(m)}-${pad2(d)}`;
       const dow = (firstDow + d - 1) % 7;
       const rec = workRecords[ymd] || null;
+      /* v23 · 한국 공휴일 (표시만 — 근무/휴무 기록은 건드리지 않는다) */
+      const holName = workHolidayName(ymd);
+      const holShort = holName ? workHolidayShort(holName) : '';
       const cls = ['work-cell'];
+      if (holName) cls.push('wc-hol');
+      if (holShort.length >= 3) cls.push('wc-hol-long');
       if (dow === 0) cls.push('sun');
       if (dow === 6) cls.push('sat');
       if (ymd === today) cls.push('today');
@@ -8915,6 +9071,7 @@ function asc(a, b) { return a - b; }
       else if (workUnpaidFilter && isUnpaid) cls.push('unpaid-focus');
       else if (workPayFilter && hasPay) cls.push('pay-focus');
       let chip = '', chipStyle = '';
+      const holLbl = holName ? `<span class="wc-hol-lbl" aria-hidden="true">${esc(holShort)}</span>` : '';
       const compSub = recCompany ? `<span class="wc-comp" aria-hidden="true">${esc(recCompany)}</span>` : '';
       if (rec && rec.status === 'work') {
         const site = rec.site || '';
@@ -8943,11 +9100,14 @@ function asc(a, b) { return a - b; }
       const payEstShort = payDayEsts.length ? payDayEsts.map(x => `약 ${workFmtDays(x.est.days)}일치`).join(' + ') : '';
       const payEstFull = payDayEsts.length === 1 ? workEstSub(payDayEsts[0].est, payDayEsts[0].wage) : payEstShort;
       const payTitle = hasPay ? `급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' (' + dayPays.length + '건)' : ''}${dayPays.length ? ' · ' + dayPays.map(e => e.label).join(', ') : ''}${payEstFull ? ' · ' + payEstFull : ''}` : '';
+      /* v23 · 공휴일이면 title에도 전체 공휴일명을 넣는다 */
+      const cellTitle = (holName ? `공휴일 · ${holName}` : '') + (holName && payTitle ? ' · ' : '') + payTitle;
       const aria = `${m}월 ${d}일 ` + (rec ? (WORK_STATUS_LABEL[rec.status] || '') + (rec.site ? ' ' + rec.site : '') + (recCompany ? ' ' + recCompany : '') + (isPayable ? (rec.paid === true ? ' 정산 완료' : ' 미정산') : '') : (dow === 0 ? '일요일' : '기록 없음'))
         + (hasPay ? ` 급여 입금 ${fmt(paySum)}${dayPays.length > 1 ? ' ' + dayPays.length + '건' : ''}${payEstShort ? ' ' + payEstShort : ''}` : '')
         + (pickSel ? ' 선택됨' : (pickOther ? ' 다른 입금 건 정산 연결됨' : ''))
-        + (hasPay ? ' · 배지를 누르면 정산 선택' : '');
-      html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"${hasPay ? ` title="${esc(payTitle)}"` : ''}><span class="wc-day">${d}</span>${chip}${payBadge}${dot}${paidBadge}</button>`;
+        + (hasPay ? ' · 배지를 누르면 정산 선택' : '')
+        + (holName ? ` · 공휴일 ${holName}` : '');
+      html += `<button type="button" class="${cls.join(' ')}" data-work-day="${ymd}" aria-label="${esc(aria)}"${cellTitle ? ` title="${esc(cellTitle)}"` : ''}><span class="wc-day">${d}</span>${holLbl}${chip}${payBadge}${dot}${paidBadge}</button>`;
     }
     $('#workGrid').innerHTML = html;
     const hint = $('#workHint');
@@ -9475,6 +9635,9 @@ function asc(a, b) { return a - b; }
     };
     workColorPick = '';
     $('#workDayTitle').textContent = workDateLabel(ymd);
+    const hol = workHolidayName(ymd);
+    const holEl = $('#workDayHoliday');
+    if (holEl) { holEl.textContent = hol; holEl.hidden = !hol; }
     $('#workNewSiteInput').value = '';
     $('#workNoteInput').value = workDayCtx.note;
     $('#workBulkStart').value = ymd;
