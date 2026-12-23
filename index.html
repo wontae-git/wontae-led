@@ -4842,8 +4842,9 @@ function asc(a, b) { return a - b; }
       const method = iMethod >= 0 ? String(row[iMethod] === undefined || row[iMethod] === null ? '' : row[iMethod]).trim() : '';
       const memo = iMemo >= 0 ? String(row[iMemo] === undefined || row[iMemo] === null ? '' : row[iMemo]).trim() : '';
 
-      /* 뱅크샐러드 원본 그대로 저장하고, 청소싹싹 240만 원 제외 규칙은 저장 뒤 applyCheongssoRule()이 모든 내역에 한 번에 적용한다 */
-      const finalType = type, finalCat = cat, finalSub = sub;
+      /* 뱅크샐러드 원본 그대로 저장하되, 대분류 '금융' + 소분류 '보험'은 대분류 '보험'으로 옮긴다.
+         청소싹싹 240만 원 제외 규칙은 저장 뒤 applyCheongssoRule()이 모든 내역에 한 번에 적용한다 */
+      const finalType = type, finalCat = (cat === '금융' && sub === '보험') ? INSURANCE_CAT : cat, finalSub = sub;
       const finalAmt = numAmt;
 
       const sig = `${date}|${rawTime}|${type}|${numAmt}|${content}|${method}`;
@@ -4991,6 +4992,41 @@ function asc(a, b) { return a - b; }
     return changed;
   }
 
+  /* =====================================================
+     v25 · 보험 대분류 분리 규칙
+     - 대분류 '금융' + 소분류 '보험'으로 저장돼 있던 건을 대분류 '보험'으로 옮긴다.
+     - 대분류가 '금융'이 아니면(사용자가 직접 다른 분류로 바꾼 건) 건드리지 않는다.
+     - 앱 시작·뱅크샐러드 가져오기·드라이브 동기화·백업 복원 뒤에 적용된다.
+     ===================================================== */
+  const INSURANCE_CAT = '보험';
+  function isLegacyInsuranceTx(t) {
+    return !!t && t.cat === '금융' && t.sub === '보험';
+  }
+  function normalizeInsuranceInStore() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('tx_') && !k.startsWith('tx_del_')) keys.push(k);
+    }
+    let changed = 0;
+    for (const k of keys) {
+      let t = null;
+      try { t = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+      if (!isLegacyInsuranceTx(t)) continue;
+      const next = Object.assign({}, t, { cat: INSURANCE_CAT, updatedAt: Date.now() });
+      try { localStorage.setItem(k, JSON.stringify(next)); changed++; } catch (e) {}
+    }
+    return changed;
+  }
+  function applyInsuranceRule() {
+    const changed = normalizeInsuranceInStore();
+    if (!changed) return 0;
+    invalidate();
+    if (syncStateReady) syncOnLocalChange('tx');
+    else { try { syncSetDirtyFlag(); } catch (e) {} }
+    return changed;
+  }
+
   $('#bsFile').addEventListener('change', async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -5013,6 +5049,7 @@ function asc(a, b) { return a - b; }
       const fileDate = parseDateFromFileName(file.name);
       const { added, skipped, latestYm } = importTxRows(parsed.txRows);
       applyCheongssoRule();
+      applyInsuranceRule();
 
       let balMsg = '';
       let hasBal = false;
@@ -5070,7 +5107,7 @@ function asc(a, b) { return a - b; }
      ===================================================== */
   function populateDatalists() {
     const all = getTx();
-    const cats = Array.from(new Set(all.map(t => t.cat).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko'));
+    const cats = Array.from(new Set([...CAT_NAMES, ...all.map(t => t.cat).filter(Boolean)])).sort((a, b) => a.localeCompare(b, 'ko'));
     const methods = Array.from(new Set(all.map(t => t.method).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko'));
     $('#catOptions').innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join('');
     $('#methodOptions').innerHTML = methods.map(m => `<option value="${esc(m)}"></option>`).join('');
@@ -5636,7 +5673,7 @@ function asc(a, b) { return a - b; }
     const month = getTx().filter(t => (t.date || '').startsWith(ym));
 
     /* Filters options */
-    const cats = Array.from(new Set(month.map(t => t.cat || '기타'))).sort((a, b) => a.localeCompare(b, 'ko'));
+    const cats = Array.from(new Set([...CAT_NAMES, ...month.map(t => t.cat || '기타')])).sort((a, b) => a.localeCompare(b, 'ko'));
     const methods = Array.from(new Set(month.map(t => t.method || '미지정'))).sort((a, b) => a.localeCompare(b, 'ko'));
     const cf = $('#catFilter');
     cf.innerHTML = '<option value="all">전체 분류</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
@@ -5706,6 +5743,41 @@ function asc(a, b) { return a - b; }
      ===================================================== */
   const CHART_COLORS = ['#3182F6', '#00B386', '#FF8A00', '#F04452', '#7C5CFF', '#00A8C6', '#F7B500', '#FF6B81', '#5B8DEF', '#8B95A1', '#2AC769', '#D97706'];
 
+  /* v25 · 대분류 정의(고정 색 포함) — '보험'을 '금융'에서 떼어 별도 대분류로 추가.
+     정의된 대분류는 순위와 상관없이 같은 색을 쓰고, 정의에 없는 분류는 팔레트에서 겹치지 않는 색을 고른다. */
+  const CAT_DEFS = [
+    { name: '금융', color: '#3182F6' },
+    { name: '온라인쇼핑', color: '#00B386' },
+    { name: '패션/쇼핑', color: '#FF8A00' },
+    { name: '여행/숙박', color: '#F04452' },
+    { name: '생활', color: '#7C5CFF' },
+    { name: '식비', color: '#00A8C6' },
+    { name: '자동차', color: '#F7B500' },
+    { name: '카페/간식', color: '#FF6B81' },
+    { name: '의료/건강', color: '#5B8DEF' },
+    { name: '보험', color: '#2AC769' }
+  ];
+  const CAT_NAMES = CAT_DEFS.map(d => d.name);
+  const CAT_COLOR_BY_NAME = CAT_DEFS.reduce((m, d) => { m[d.name] = d.color; return m; }, {});
+  function catColorMap(entries) {
+    const used = new Set();
+    const map = new Map();
+    (entries || []).forEach(([name]) => {
+      const c = CAT_COLOR_BY_NAME[name];
+      if (c) { map.set(name, c); used.add(c); }
+    });
+    let k = 0;
+    (entries || []).forEach(([name]) => {
+      if (map.has(name)) return;
+      let c = CHART_COLORS[k % CHART_COLORS.length];
+      for (let g = 0; g < CHART_COLORS.length && used.has(c); g++) { k++; c = CHART_COLORS[k % CHART_COLORS.length]; }
+      k++;
+      used.add(c);
+      map.set(name, c);
+    });
+    return map;
+  }
+
   function renderAnalysis(animate) {
     const ym = ymKey();
     const dup = getDupInfo();
@@ -5732,10 +5804,11 @@ function asc(a, b) { return a - b; }
     } else {
       let acc = 0;
       let segHtml = '';
+      const catColors = catColorMap(st.catEntries);
       st.catEntries.forEach(([name, val], i) => {
         const len = total > 0 ? (val / total) * C : 0;
         const off = acc; acc += len;
-        const color = CHART_COLORS[i % CHART_COLORS.length];
+        const color = catColors.get(name) || CHART_COLORS[i % CHART_COLORS.length];
         const sel = chartFilter.cat === name;
         const dim = !!chartFilter.cat && !sel;
         const gap = Math.min(2.5, len * 0.12);
@@ -5761,7 +5834,7 @@ function asc(a, b) { return a - b; }
         const dim = !!chartFilter.cat && !sel;
         const pct = total > 0 ? Math.round((val / total) * 100) : 0;
         return `<button type="button" class="legend-item${sel ? ' active' : ''}${dim ? ' dim' : ''}" data-chart-cat="${esc(name)}">
-          <span class="legend-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span>
+          <span class="legend-dot" style="background:${catColors.get(name) || CHART_COLORS[i % CHART_COLORS.length]}"></span>
           <span class="legend-name">${esc(name)}</span>
           <span class="legend-val num">${fmt(val)}</span>
           <span class="legend-pct num">${pct}%</span>
@@ -10499,6 +10572,7 @@ function asc(a, b) { return a - b; }
       baseTx.forEach(item => {
         if (!localStorage.getItem(item.id) && !localStorage.getItem('tx_del_' + item.id)) localStorage.setItem('tx_del_' + item.id, '1');
       });
+      normalizeInsuranceInStore();
       invalidate();
     }
     if (obj.workRecords && typeof obj.workRecords === 'object' && !Array.isArray(obj.workRecords)) {
@@ -10889,6 +10963,8 @@ function asc(a, b) { return a - b; }
               if (!localStorage.getItem(item.id) && !localStorage.getItem('tx_del_' + item.id) && !finalMap.has(item.id)) localStorage.setItem('tx_del_' + item.id, '1');
             });
           } catch (e) {}
+          /* v25 · 서버에서 받은 내역에도 보험 대분류 분리 규칙을 적용하고, 바뀌면 서버로 다시 올린다 */
+          if (normalizeInsuranceInStore() > 0) out.localNewer = true;
           invalidate();
           out.tx = true;
           out.changed = true;
@@ -11431,6 +11507,8 @@ function asc(a, b) { return a - b; }
 
   /* 이미 저장돼 있는 내역에도 청소싹싹 규칙을 다시 적용한다 (새 파일을 올리지 않아도 반영) */
   applyCheongssoRule();
+  /* v25 · 예전에 '금융/보험'으로 저장된 건을 '보험' 대분류로 옮긴다 */
+  applyInsuranceRule();
 
   histInit();
   renderAll();
