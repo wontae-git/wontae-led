@@ -261,6 +261,8 @@
   }
   .cash-flag.hidden { display: none; }
   .cash-part-sub { font-size: 10px; font-weight: 600; opacity: 0.76; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cash-part-sub.two { white-space: normal; line-height: 1.35; }
+  .cash-part-sub .cps-l { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ref-box.cash-ref-btn {
     display: block; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer;
   }
@@ -1820,7 +1822,7 @@
                   <button type="button" class="cash-part" id="cashNextPartCost" data-dt-home="cashNextExpense">
                     <span class="cash-part-label">다음 달 나갈 비용</span>
                     <span class="cash-part-val num" id="cashNextCostVal">—</span>
-                    <span class="cash-part-sub" id="cashNextCostSub"></span>
+                    <span class="cash-part-sub two" id="cashNextCostSub"></span>
                   </button>
                 </div>
                 <button type="button" class="ref-box cash-ref-btn" id="cashNextRef" data-dt-home="cashNextSalary">
@@ -4573,6 +4575,12 @@ function asc(a, b) { return a - b; }
     if (CASH_METHOD_RE.test(m)) return false;
     return /카드|페이|pay/i.test(m);
   }
+  /* v27 · 신용카드(다음 달 중순 카드값에 잡히는 결제) — 체크카드는 통장에서 바로 빠지므로 제외 */
+  const CHECK_CARD_RE = /체크|check|debit|직불|선불/i;
+  function isCreditCardMethod(method) {
+    if (!isCardMethod(method)) return false;
+    return !CHECK_CARD_RE.test(String(method || ''));
+  }
   const FIXED_KEYWORD_BY_ID = {
     f_grok: /grok|그록/i,
     f_wow: /와우\s*멤버십|와우멤버십|쿠팡\(와우/i,
@@ -5512,6 +5520,78 @@ function asc(a, b) { return a - b; }
     return { fixedSum: plan.allTotal, fixedRemain: plan.remain, fixedRemainCount: plan.remainCnt, balance, avail, allowance: cfg.allowBalance, plan };
   }
 
+  /* ---------- v27 · 다음 달 나갈 비용 = 다음 달 현금 고정 + 다음 달 중순 카드값(이번 달 신용카드 지출) ----------
+     - 카드로 긁은 고정지출(카드 고정)은 이번 달 신용카드 지출에 이미 들어 있으므로 다음 달 고정에서 따로 더하지 않는다(이중 합산 방지).
+     - 체크카드·계좌이체·합계 제외 내역은 카드값에서 뺀다.
+     - 이번 달 남은 고정은 실제 통장에서 더 빠지는 '현금·계좌' 고정만 센다. */
+  function currentCashFixedRemain(ym) {
+    const key = ym || currentYmKey();
+    let sum = 0, cnt = 0;
+    for (const f of (cfg.fixedCosts || [])) {
+      if (f.payType !== 'cash') continue;
+      if (fixedDoneState(f, key)) continue;
+      sum += Number(f.amount) || 0; cnt++;
+    }
+    return { sum, cnt };
+  }
+  function nextMonthCardBill(nowYm) {
+    const key = nowYm || currentYmKey();
+    const dup = getDupInfo();
+    const month = getTx().filter(t => (t.date || '').startsWith(key) && t.type === '지출');
+    const list = month.filter(t => isCreditCardMethod(t.method) && !isExcluded(t, dup));
+    let total = 0, fixedSum = 0, fixedCnt = 0, onceSum = 0, onceCnt = 0;
+    const byMethod = new Map();
+    for (const t of list) {
+      const a = Math.abs(Number(t.amount) || 0);
+      total += a;
+      if (txFixKind(t) === 'fixed') { fixedSum += a; fixedCnt++; } else { onceSum += a; onceCnt++; }
+      const k = t.method || '카드';
+      const o = byMethod.get(k) || { sum: 0, n: 0 };
+      o.sum += a; o.n++;
+      byMethod.set(k, o);
+    }
+    /* 카드값에서 빠진 결제: 체크카드(즉시 출금)·합계 제외 */
+    const checkList = month.filter(t => !isExcluded(t, dup) && isCardMethod(t.method) && !isCreditCardMethod(t.method));
+    const checkSum = checkList.reduce((s2, t) => s2 + Math.abs(Number(t.amount) || 0), 0);
+    const exclList = month.filter(t => t.excluded && isCardMethod(t.method));
+    const exclSum = exclList.reduce((s2, t) => s2 + Math.abs(Number(t.amount) || 0), 0);
+    /* 이번 달 카드지출에 이미 찍힌 카드 고정(목록 8건)과, 아직 카드 내역에 안 찍힌 카드 고정(안내용) */
+    let listedFixedCnt = 0, listedFixedSum = 0;
+    const unbilled = [];
+    for (const f of (cfg.fixedCosts || [])) {
+      if (f.payType === 'cash') continue;
+      const kw = FIXED_KEYWORD_BY_ID[f.id];
+      const amt = Number(f.amount) || 0;
+      const meth = String(f.method || '');
+      const hits = list.filter(t => {
+        const c = String(t.content || '');
+        if (kw && kw.test(c)) return true;
+        return amt > 0 && Math.abs(Number(t.amount) || 0) === amt && meth && String(t.method || '') === meth;
+      });
+      if (hits.length) { listedFixedCnt++; listedFixedSum += hits.reduce((s2, t) => s2 + Math.abs(Number(t.amount) || 0), 0); }
+      else unbilled.push(f);
+    }
+    return {
+      nowYm: key,
+      total, cnt: list.length, list, fixedSum, fixedCnt, onceSum, onceCnt,
+      byMethod: Array.from(byMethod.entries()).sort((a, b) => b[1].sum - a[1].sum),
+      checkSum, checkCnt: checkList.length, exclSum, exclCnt: exclList.length,
+      listedFixedCnt, listedFixedSum,
+      unbilled, unbilledSum: unbilled.reduce((s2, f) => s2 + (Number(f.amount) || 0), 0)
+    };
+  }
+  function nextMonthCostPlan(nowYm) {
+    const key = nowYm || currentYmKey();
+    const nextYm = shiftYm(key, 1);
+    const plan = fixedPlan(nextYm);
+    const extra = extraExpected(nextYm);
+    const remainNow = currentCashFixedRemain(key);
+    const bill = nextMonthCardBill(key);
+    const cashTotal = plan.cashTotal;
+    const total = cashTotal + bill.total + extra;
+    return { nowYm: key, nextYm, plan, extra, remainNow, bill, cashTotal, cashCnt: plan.cashCnt, total };
+  }
+
   function cardSplitHtml(s, active) {
     const total = s.fixedSum + s.onceSum;
     const fixPct = total > 0 ? Math.round((s.fixedSum / total) * 100) : 0;
@@ -5687,13 +5767,15 @@ function asc(a, b) { return a - b; }
     $('#cashPrevNote').textContent = '지난 달 통장 잔액은 따로 저장돼 있지 않아 실제 입금·지출 흐름으로 보여 줘요.'
       + (prevSt.trfN ? ` 이체 ${fmt(prevSt.trf)}(${prevSt.trfN}건)은 합계에서 빠져요.` : '');
 
-    /* 다음 달: 현 잔액 − 이번 달 남은 고정지출 − 다음 달 나갈 비용(고정 전체 + 추가 예상) */
-    const nextPlanCash = fixedPlan(cashNextYm);
-    const nextExtraCash = extraExpected(cashNextYm);
-    const nextCostCash = nextPlanCash.allTotal + nextExtraCash;
+    /* v27 · 다음 달: 현 잔액 − 이번 달 남은 현금 고정 − 다음 달 나갈 비용(다음 달 현금 고정 + 다음 달 중순 카드값 + 추가 예상) */
+    const nc = nextMonthCostPlan(cashNowYm);
+    const nextPlanCash = nc.plan;
+    const nextExtraCash = nc.extra;
+    const nextBillCash = nc.bill;
+    const nextCostCash = nc.total;
     const nextDepCash = depositIncome(cashNextYm);
-    const remainNowCash = balance === null ? null : balance - fixedRemain;
-    const nextAvailCash = balance === null ? null : balance - fixedRemain - nextCostCash;
+    const remainNowCash = balance === null ? null : balance - nc.remainNow.sum;
+    const nextAvailCash = balance === null ? null : balance - nc.remainNow.sum - nextCostCash;
     const afterSalaryCash = nextAvailCash === null ? null : nextAvailCash + nextDepCash.amount;
     const shortNextCash = nextAvailCash !== null && nextAvailCash < 0;
     const nCardEl = $('#cashCardNext');
@@ -5708,14 +5790,17 @@ function asc(a, b) { return a - b; }
     nextFlagEl.textContent = shortNextCash ? '부족' : '남음';
     setAnimatedNumber($('#cashNextAvail'), 'cashNextAvail', nextAvailCash, fmt);
     $('#cashNextCaption').textContent = balance === null ? '' : (shortNextCash
-      ? '지금 통장 잔액으로는 이번 달 남은 고정지출과 다음 달 나갈 돈을 다 채우지 못해요'
-      : '지금 통장 잔액에서 이번 달 남은 고정지출과 다음 달 나갈 돈을 빼고 남는 금액이에요');
+      ? '지금 통장 잔액으로는 이번 달 남은 고정지출과 다음 달 나갈 돈(현금 고정 + 카드값)을 다 채우지 못해요'
+      : '지금 통장 잔액에서 이번 달 남은 고정지출과 다음 달 나갈 돈(현금 고정 + 카드값)을 빼고 남는 금액이에요');
     $('#cashNextRemainVal').textContent = remainNowCash === null ? '—' : fmt(remainNowCash);
-    $('#cashNextRemainSub').textContent = `− 이번 달 남은 고정 ${fmt(fixedRemain)}`;
+    $('#cashNextRemainSub').textContent = `− 이번 달 남은 현금 고정 ${fmt(nc.remainNow.sum)}`;
     $('#cashNextCostVal').textContent = fmt(nextCostCash);
-    $('#cashNextCostSub').textContent = `고정 ${nextPlanCash.allCnt}건${nextExtraCash ? ` + 추가 ${fmt(nextExtraCash)}` : ''}`;
+    $('#cashNextCostSub').innerHTML =
+      `<span class="cps-l">현금고정 ${nextPlanCash.cashCnt}건 ${fmt(nextPlanCash.cashTotal)}</span>`
+      + `<span class="cps-l">${cashNextMo}월 중순 카드값 ${fmt(nextBillCash.total)}</span>`
+      + (nextExtraCash ? `<span class="cps-l">+ 추가 예상 ${fmt(nextExtraCash)}</span>` : '');
     let nextCoverPct = 0, nextGapPct = 0;
-    const needCash = fixedRemain + nextCostCash;
+    const needCash = nc.remainNow.sum + nextCostCash;
     if (balance !== null && needCash > 0) {
       nextCoverPct = Math.max(0, Math.min(100, (Math.max(0, balance) / needCash) * 100));
       nextGapPct = 100 - nextCoverPct;
@@ -5747,9 +5832,10 @@ function asc(a, b) { return a - b; }
     }
     $('#cashNextNote').textContent = balance === null
       ? '메인 통장 잔액을 넣으면 다음 달에 나갈 돈을 미리 빼서 부족분을 계산해요.'
-      : `= 잔액 ${fmt(balance)} − 이번 달 남은 고정 ${fmt(fixedRemain)}(${fixedRemainCount}건) − 다음 달 고정 ${fmt(nextPlanCash.allTotal)}(${nextPlanCash.allCnt}건)`
+      : `= 잔액 ${fmt(balance)} − 이번 달 남은 현금 고정 ${fmt(nc.remainNow.sum)}(${nc.remainNow.cnt}건) − 다음 달 현금 고정 ${fmt(nextPlanCash.cashTotal)}(${nextPlanCash.cashCnt}건)`
+        + ` − ${cashNextMo}월 중순 카드값 ${fmt(nextBillCash.total)}(${cashNowMo}월 카드 ${nextBillCash.cnt}건)`
         + (nextExtraCash ? ` − 추가 예상 ${fmt(nextExtraCash)}` : '')
-        + ' · 다음 달 변동 지출은 뺀 계산이에요.';
+        + ' · 카드 고정은 카드값에 이미 포함돼 두 번 빼지 않았고, 다음 달 변동 지출은 뺀 계산이에요.';
 
     /* Card split (고정 vs 일회성) */
     $('#homeCardSplit').innerHTML = cardSplitHtml(cardSplitStats(month, dup), null);
@@ -7111,7 +7197,7 @@ function asc(a, b) { return a - b; }
     }, keep);
   }
 
-  /* 다음 달: 현 잔액 − 이번 달 남은 고정지출 − 다음 달 나갈 비용 */
+  /* v27 · 다음 달: 현 잔액 − 이번 달 남은 현금 고정 − 다음 달 나갈 비용(현금 고정 + 다음 달 중순 카드값) */
   function dCashNext(keep) {
     const nowYm = currentYmKey();
     const nextYm = shiftYm(nowYm, 1);
@@ -7119,28 +7205,31 @@ function asc(a, b) { return a - b; }
     const nextMo = Number(nextYm.slice(5, 7));
     openDetail(monthLabelKo(nextYm) + ' 나갈 돈 빼고', () => {
       const c = cashNumbers();
-      const plan = fixedPlan(nextYm);
-      const extra = extraExpected(nextYm);
-      const nextCost = plan.allTotal + extra;
+      const nc = nextMonthCostPlan(nowYm);
+      const plan = nc.plan;
+      const extra = nc.extra;
+      const bill = nc.bill;
+      const nextCost = nc.total;
       const dep = depositIncome(nextYm);
-      const availNext = c.balance === null ? null : c.balance - c.fixedRemain - nextCost;
+      const availNext = c.balance === null ? null : c.balance - nc.remainNow.sum - nextCost;
       const after = availNext === null ? null : availNext + dep.amount;
       const short = availNext !== null && availNext < 0;
       let html = dtHero(short ? '급여 전 부족분' : '급여 전 남는 돈', availNext === null ? '—' : fmt(availNext),
         c.balance === null ? '메인 통장 잔액을 먼저 넣어 주세요'
-          : (cfg.mainAccount || '메인 통장') + ' 잔액에서 이번 달 남은 고정지출과 다음 달 나갈 비용을 빼고 남은 금액',
+          : (cfg.mainAccount || '메인 통장') + ' 잔액에서 이번 달 남은 현금 고정지출과 다음 달 나갈 비용(현금 고정 + ' + nextMo + '월 중순 카드값)을 빼고 남은 금액',
         short ? 'neg' : '');
       html += dtSec('계산', dtCalc([
         { k: '메인 통장 잔액' + (cfg.balanceDate ? ' (' + fmtDateDot(cfg.balanceDate) + ')' : ''), v: c.balance === null ? '—' : fmt(c.balance) },
-        { k: '이번 달(' + thisMo + '월) 남은 고정지출 ' + c.fixedRemainCount + '건', v: '− ' + fmt(c.fixedRemain) },
-        { k: '다음 달(' + nextMo + '월) 고정지출 ' + plan.allCnt + '건', v: '− ' + fmt(plan.allTotal) },
+        { k: '이번 달(' + thisMo + '월) 남은 현금 고정 ' + nc.remainNow.cnt + '건', v: '− ' + fmt(nc.remainNow.sum) },
+        { k: '다음 달(' + nextMo + '월) 현금·계좌 고정 ' + plan.cashCnt + '건', v: '− ' + fmt(plan.cashTotal) },
+        { k: nextMo + '월 중순 카드값 (' + thisMo + '월 신용카드 ' + bill.cnt + '건)', v: '− ' + fmt(bill.total) },
         { k: '다음 달 추가 예상 지출', v: extra ? '− ' + fmt(extra) : '0원', cls: extra ? '' : 'sub' },
         { k: short ? '급여 전 부족분' : '급여 전 남는 돈', v: availNext === null ? '—' : fmt(availNext), cls: 'total' + (short ? ' neg' : '') }
       ]));
       html += dtSec('구성', dtRows([
         dtRow({ name: '메인 통장 잔액', sub: cfg.balanceDate ? fmtDateDot(cfg.balanceDate) + ' 기준' : '잔액 미입력', val: c.balance === null ? '—' : fmt(c.balance), act: dtAct(() => dCashBalance(true)) }),
-        dtRow({ name: '이번 달 남은 고정지출', sub: c.fixedRemainCount + '건 · ' + thisMo + '월', val: '− ' + fmt(c.fixedRemain), act: dtAct(() => dCashFixed(true)) }),
-        dtRow({ name: '다음 달 나갈 비용', sub: '고정 ' + plan.allCnt + '건' + (extra ? ' + 추가 예상' : ''), val: '− ' + fmt(nextCost), act: dtAct(() => dCashNextExpense(true)) })
+        dtRow({ name: '이번 달 남은 현금 고정지출', sub: nc.remainNow.cnt + '건 · ' + thisMo + '월 · 통장에서 바로 빠지는 몫', val: '− ' + fmt(nc.remainNow.sum), act: dtAct(() => dCashFixed(true)) }),
+        dtRow({ name: '다음 달 나갈 비용', sub: '현금 고정 ' + plan.cashCnt + '건 ' + fmt(plan.cashTotal) + ' + ' + nextMo + '월 중순 카드값 ' + fmt(bill.total) + (extra ? ' + 추가 예상' : ''), val: '− ' + fmt(nextCost), act: dtAct(() => dCashNextExpense(true)) })
       ]));
       html += dtSec('다음 달 급여 반영', dtRows([
         dtRow({
@@ -7152,9 +7241,9 @@ function asc(a, b) { return a - b; }
           act: dtAct(() => dCashNextSalary(true))
         })
       ]));
-      html += dtNote('지금 통장 잔액에서 이번 달 남은 고정지출과 다음 달에 나갈 고정지출 전액을 먼저 빼 봤어요. 다음 달에 실제로 쓸 변동 지출(식비·교통 등)은 들어 있지 않아요.');
+      html += dtNote('지금 통장 잔액에서 이번 달 남은 현금 고정지출과 다음 달 현금 고정, ' + nextMo + '월 중순에 나갈 카드값(' + thisMo + '월 신용카드 지출)을 먼저 빼 봤어요. 카드로 긁은 고정지출은 이번 달 카드값에 이미 들어 있어 두 번 빼지 않았고, 다음 달에 실제로 쓸 변동 지출(식비·교통 등)은 들어 있지 않아요.');
       html += dtActions([
-        { label: '급여 반영 계산 보기', cls: 'btn-primary', act: dtAct(() => dCashNextSalary(true)) },
+        { label: nextMo + '월 급여 반영 계산 보기', cls: 'btn-primary', act: dtAct(() => dCashNextSalary(true)) },
         { label: '다음 달 나갈 비용 보기', act: dtAct(() => dCashNextExpense(true)) }
       ]);
       return html;
@@ -7162,29 +7251,89 @@ function asc(a, b) { return a - b; }
   }
 
   function dCashNextExpense(keep) {
-    const nextYm = shiftYm(currentYmKey(), 1);
+    const nowYm = currentYmKey();
+    const nextYm = shiftYm(nowYm, 1);
+    const thisMo = Number(nowYm.slice(5, 7));
+    const nextMo = Number(nextYm.slice(5, 7));
+    const afterNextMo = Number(shiftYm(nextYm, 1).slice(5, 7));
     openDetail(monthLabelKo(nextYm) + ' 나갈 비용', () => {
-      const plan = fixedPlan(nextYm);
-      const extra = extraExpected(nextYm);
+      const nc = nextMonthCostPlan(nowYm);
+      const plan = nc.plan;
+      const extra = nc.extra;
+      const bill = nc.bill;
       const list = (cfg.fixedCosts || []).slice().sort(cashFixedSort);
       const cards = list.filter(f => f.payType !== 'cash');
       const cash = list.filter(f => f.payType === 'cash');
-      let html = dtHero(monthLabelKo(nextYm) + ' 나갈 비용', fmt(plan.allTotal + extra),
-        '고정지출 ' + plan.allCnt + '건 ' + fmt(plan.allTotal) + (extra ? ' + 추가 예상 ' + fmt(extra) : ''), 'amber');
-      html += dtSec('카드 고정', cards.length ? dtRows(cards.map(f => dtRow({
-        name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true, nextYm))
-      }))) : dtEmpty('없음'), cards.length + '건 · ' + fmt(plan.cardTotal));
-      html += dtSec('현금·계좌 고정', cash.length ? dtRows(cash.map(f => dtRow({
+      let html = dtHero(monthLabelKo(nextYm) + ' 나갈 비용', fmt(nc.total),
+        '현금 고정 ' + plan.cashCnt + '건 ' + fmt(plan.cashTotal) + ' + ' + nextMo + '월 중순 카드값 ' + fmt(bill.total) + (extra ? ' + 추가 예상 ' + fmt(extra) : ''), 'amber');
+      html += dtSec('현금·계좌 고정 (' + nextMo + '월)', cash.length ? dtRows(cash.map(f => dtRow({
         name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true, nextYm))
       }))) : dtEmpty('없음'), cash.length + '건 · ' + fmt(plan.cashTotal));
+      html += dtSec(nextMo + '월 중순 카드값 (' + thisMo + '월 신용카드 지출)', dtRows(
+        [dtRow({
+          name: '전체 카드값', sub: thisMo + '월 신용카드 ' + bill.cnt + '건 · 카드 고정 ' + bill.listedFixedCnt + '건 ' + fmt(bill.listedFixedSum) + ' 포함 · ' + nextMo + '월 15일경 출금 예정',
+          val: fmt(bill.total), act: dtAct(() => dNextCardBill(true))
+        })].concat(bill.byMethod.map(([name, o]) => dtRow({
+          name, sub: o.n + '건', val: fmt(o.sum), act: dtAct(() => dCardGroup('issuer', name, true))
+        })))
+      ), bill.byMethod.length + '개 결제수단 · ' + bill.cnt + '건');
+      html += dtSec(nextMo + '월 카드 고정 (' + afterNextMo + '월 중순 카드값으로 나감 · 이번 계산에서 제외)', cards.length ? dtRows(cards.map(f => dtRow({
+        name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true, nextYm))
+      }))) : dtEmpty('없음'), cards.length + '건 · ' + fmt(plan.cardTotal));
       html += dtSec('계산', dtCalc([
-        { k: '고정지출 ' + plan.allCnt + '건', v: fmt(plan.allTotal) },
+        { k: nextMo + '월 현금·계좌 고정 ' + plan.cashCnt + '건', v: fmt(plan.cashTotal) },
+        { k: nextMo + '월 중순 카드값 (' + thisMo + '월 신용카드 ' + bill.cnt + '건)', v: fmt(bill.total) },
         { k: '추가 예상 지출', v: extra ? '+ ' + fmt(extra) : '0원', cls: extra ? '' : 'sub' },
-        { k: '다음 달 나갈 비용', v: fmt(plan.allTotal + extra), cls: 'total' }
+        { k: nextMo + '월 나갈 비용', v: fmt(nc.total), cls: 'total' }
       ]));
-      html += dtNote('다음 달에 나갈 고정지출 전체를 지금 잔액에서 미리 빼요. 다음 달에 새로 긁을 변동 지출(식비·교통 등)은 들어 있지 않아요.');
+      html += dtNote(nextMo + '월에 나갈 현금·계좌 고정지출과 ' + nextMo + '월 중순에 나갈 카드값(' + thisMo + '월 신용카드 지출)을 더했어요. 카드로 긁은 고정지출 ' + bill.listedFixedCnt + '건 ' + fmt(bill.listedFixedSum) + '은 이미 ' + thisMo + '월 카드지출에 들어 있어서, ' + nextMo + '월 고정 ' + plan.allCnt + '건 중 카드 고정 ' + cards.length + '건 ' + fmt(plan.cardTotal) + '은 겹치지 않게 빼고 계산했어요. 체크카드(즉시 출금)'
+        + (bill.checkCnt ? ' ' + bill.checkCnt + '건 ' + fmt(bill.checkSum) + '은' : '는')
+        + ' 카드값에서 빠지고, 계좌이체·합계 제외 내역도 빼요.'
+        + (bill.unbilled.length ? ' 아직 ' + thisMo + '월 카드 내역에 안 찍힌 카드 고정 ' + bill.unbilled.length + '건 ' + fmt(bill.unbilledSum) + '(' + bill.unbilled.map(f => esc(f.name || '항목')).join(', ') + ')은 카드값에 아직 안 들어가 있어요.' : '')
+        + ' 다음 달에 새로 긁을 변동 지출은 들어 있지 않아요.');
       html += dtActions([
         { label: '고정지출 탭', cls: 'btn-primary', act: dtAct(() => detailGo('fixed')) },
+        { label: nextMo + '월 중순 카드값 내역', act: dtAct(() => dNextCardBill(true)) },
+        { label: '급여 반영 계산 보기', act: dtAct(() => dCashNextSalary(true)) }
+      ]);
+      return html;
+    }, keep);
+  }
+
+  /* v27 · 다음 달 중순 카드값 = 이번 달 신용카드 지출 (체크카드·계좌이체·합계 제외 뺌) */
+  function dNextCardBill(keep) {
+    const nowYm = currentYmKey();
+    const nextYm = shiftYm(nowYm, 1);
+    const thisMo = Number(nowYm.slice(5, 7));
+    const nextMo = Number(nextYm.slice(5, 7));
+    openDetail(monthLabelKo(nextYm) + ' 중순 카드값', () => {
+      const dup = getDupInfo();
+      const bill = nextMonthCardBill(nowYm);
+      let html = dtHero(monthLabelKo(nextYm) + ' 중순 카드값', fmt(bill.total),
+        thisMo + '월 신용카드 지출 ' + bill.cnt + '건 · ' + nextMo + '월 15일경 통장 출금 예정', 'amber');
+      html += dtSec('계산', dtCalc([
+        { k: thisMo + '월 신용카드 지출 ' + bill.cnt + '건', v: fmt(bill.total) },
+        { k: '그중 카드 고정 ' + bill.listedFixedCnt + '건 (다음 달 고정과 중복 제외)', v: fmt(bill.listedFixedSum), cls: 'sub' },
+        { k: '그중 일회성 카드지출 ' + (bill.cnt - bill.listedFixedCnt) + '건', v: fmt(bill.total - bill.listedFixedSum), cls: 'sub' },
+        { k: nextMo + '월 중순 카드값 (예상)', v: fmt(bill.total), cls: 'total' }
+      ]));
+      if (bill.byMethod.length) {
+        html += dtSec('결제수단별', dtRows(bill.byMethod.map(([name, o]) => dtRow({
+          name, sub: o.n + '건', val: fmt(o.sum), act: dtAct(() => dCardGroup('issuer', name, true))
+        }))), bill.byMethod.length + '개 · ' + bill.cnt + '건');
+      }
+      html += dtSec(thisMo + '월 신용카드 지출 내역', dtTxBlock(bill.list, dup, '이번 달 신용카드 지출이 없어요.'), bill.cnt + '건');
+      html += dtNote('이번 달 신용카드로 긁은 금액이 다음 달 중순(15일경)에 통장에서 빠진다고 보고 계산했어요. 실제 청구액은 카드사 결제일·청구 기간에 따라 조금 달라질 수 있어요. 체크카드'
+        + (bill.checkCnt ? ' ' + bill.checkCnt + '건 ' + fmt(bill.checkSum) : '')
+        + '은 통장에서 바로 빠지므로 카드값에서 뺐고, 합계 제외로 표시한 내역'
+        + (bill.exclCnt ? ' ' + bill.exclCnt + '건 ' + fmt(bill.exclSum) : '') + '도 뺐어요.');
+      if (bill.unbilled.length) {
+        html += dtSec('아직 ' + thisMo + '월 카드 내역에 안 찍힌 카드 고정', dtRows(bill.unbilled.map(f => dtRow({
+          name: f.name || '항목', sub: dtFixedLabel(f) + ' · 아직 카드값에 안 들어감', val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true, nowYm))
+        }))) + dtNote('이 항목들은 이번 달에 카드로 찍히면 카드값에 자동으로 더해져요.'), bill.unbilled.length + '건 · ' + fmt(bill.unbilledSum));
+      }
+      html += dtActions([
+        { label: nextMo + '월 나갈 비용 보기', cls: 'btn-primary', act: dtAct(() => dCashNextExpense(true)) },
         { label: '급여 반영 계산 보기', act: dtAct(() => dCashNextSalary(true)) }
       ]);
       return html;
@@ -7198,13 +7347,15 @@ function asc(a, b) { return a - b; }
     const nextMo = Number(nextYm.slice(5, 7));
     openDetail(monthLabelKo(nextYm) + ' 급여 반영 계산', () => {
       const c = cashNumbers();
-      const plan = fixedPlan(nextYm);
-      const extra = extraExpected(nextYm);
-      const nextCost = plan.allTotal + extra;
+      const nc = nextMonthCostPlan(nowYm);
+      const plan = nc.plan;
+      const extra = nc.extra;
+      const bill = nc.bill;
+      const nextCost = nc.total;
       const dep = depositIncome(nextYm);
       const inc = dep.inc;
       const entry = expectedIncomeEntry(nowYm);
-      const availNext = c.balance === null ? null : c.balance - c.fixedRemain - nextCost;
+      const availNext = c.balance === null ? null : c.balance - nc.remainNow.sum - nextCost;
       const after = availNext === null ? null : availNext + dep.amount;
       const short = availNext !== null && availNext < 0;
       let html = dtHero(nextMo + '월 급여 반영 후', after === null ? '—' : fmt(after),
@@ -7217,6 +7368,12 @@ function asc(a, b) { return a - b; }
         { k: short ? '급여 전 부족분' : '급여 전 남는 돈', v: availNext === null ? '—' : fmt(availNext) },
         { k: nextMo + '월 급여 (입금 예상)', v: dep.amount ? '+ ' + fmt(dep.amount) : '0원', cls: dep.amount ? '' : 'sub' },
         { k: nextMo + '월 급여 반영 후', v: after === null ? '—' : fmt(after), cls: 'total' + (after !== null && after < 0 ? ' neg' : '') }
+      ]));
+      html += dtSec('다음 달 나갈 비용', dtCalc([
+        { k: nextMo + '월 현금·계좌 고정 ' + plan.cashCnt + '건', v: fmt(plan.cashTotal) },
+        { k: nextMo + '월 중순 카드값 (' + thisMo + '월 신용카드 ' + bill.cnt + '건)', v: fmt(bill.total) },
+        { k: '이번 달 남은 현금 고정 ' + nc.remainNow.cnt + '건', v: fmt(nc.remainNow.sum), cls: 'sub' },
+        { k: '추가 예상 지출', v: extra ? '+ ' + fmt(extra) : '0원', cls: extra ? '' : 'sub' }
       ]));
       html += dtSec('급여 계산', dtCalc([
         { k: monthLabelKo(nowYm) + ' 출근 ' + fmtDays(inc.days) + '일 × ' + fmtNum(inc.wage) + '원', v: fmt(inc.base) },
