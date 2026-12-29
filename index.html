@@ -1438,6 +1438,62 @@
   .work-pay-line .wps-amt { color: var(--green); }
   .work-pay-line .wps-cnt { color: var(--muted); font-weight: 700; }
   .work-pay-line[aria-pressed="true"] { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+
+  /* ---------- v26 · 급여 정산요약 ---------- */
+  .work-pss-card { padding-top: 13px; }
+  .work-pss-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 2px; }
+  .work-pss-head .card-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+  .work-pss-seg { background: var(--surface-2); }
+  .work-pss-seg button { font-size: 11.5px; padding: 5px 10px; }
+  .work-pss-cap { font-size: 11px; font-weight: 600; color: var(--muted); margin: 0 2px 8px; line-height: 1.4; }
+  .work-pss-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .work-pss-tile { position: relative; display: block; width: 100%; text-align: left; min-width: 0; padding: 11px 12px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; cursor: pointer; }
+  .work-pss-tile:active { background: var(--surface-2); }
+  .work-pss-tile.got { border-color: transparent; background: var(--green-bg); }
+  .work-pss-tile.wait { border-color: transparent; background: var(--amber-bg); }
+  .work-pss-tile .wpt-label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+  .work-pss-tile.got .wpt-label { color: var(--green); }
+  .work-pss-tile.wait .wpt-label { color: var(--amber); }
+  .work-pss-tile .wpt-val { font-size: 17.5px; font-weight: 800; letter-spacing: -0.03em; margin-top: 3px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .work-pss-tile.got .wpt-val { color: var(--green); }
+  .work-pss-tile.wait .wpt-val { color: var(--amber); }
+  .work-pss-tile .wpt-sub { font-size: 10.5px; font-weight: 700; color: var(--text-2); margin-top: 3px; line-height: 1.35; }
+  .work-pss-tile .wpt-go { position: absolute; top: 10px; right: 9px; font-size: 13px; font-weight: 700; color: var(--muted); opacity: 0.7; }
+  .work-pss-prog { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 8px; padding: 10px 12px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; font-family: inherit; cursor: pointer; }
+  .work-pss-prog:active { background: var(--surface-2); }
+  .work-pss-prog-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .wppg-k { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .wppg-v { font-size: 14px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; }
+  .work-pss-bar { display: block; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .work-pss-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--green); transition: width 0.35s ease; }
+  .work-pss-prog-sub { font-size: 10.5px; font-weight: 600; color: var(--text-2); line-height: 1.35; }
+  .work-pss-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .work-pss-kpi { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+  .wpk-label { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .wpk-val { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wpk-sub { font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 2px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .work-pss-note { margin-top: 7px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); color: var(--text-2); font-size: 10.5px; font-weight: 600; line-height: 1.45; word-break: keep-all; }
+  .work-pss-note[hidden] { display: none; }
+  .work-pss-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 13px 2px 6px; font-size: 12px; font-weight: 800; color: var(--text); }
+  .work-pss-sec-hint { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .work-pss-unpaid { display: flex; flex-direction: column; gap: 5px; }
+  .work-pss-urow { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
+  .work-pss-urow:active { background: var(--surface-3); }
+  .work-pss-urow .ws-dot { flex: 0 0 8px; }
+  .wpur-name { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wpur-days { flex: 0 0 auto; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+  .wpur-amt { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; }
+  .wpur-go { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .work-pss-empty { padding: 10px; border-radius: 12px; background: var(--green-bg); color: var(--green); font-size: 12px; font-weight: 700; text-align: center; }
+  .work-pss-bank { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 9px; padding: 10px 11px; border-radius: 12px; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
+  .work-pss-bank:active { background: var(--surface-2); }
+  .wpssb-ico { flex: 0 0 auto; font-size: 14px; line-height: 1; }
+  .wpssb-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wpssb-amt { font-size: 12px; font-weight: 800; color: var(--text); }
+  .wpssb-sub { font-size: 10.5px; font-weight: 600; color: var(--text-2); line-height: 1.35; word-break: keep-all; }
+  .wpssb-sub .wpssb-warn { color: var(--amber); font-weight: 700; }
+  .wpssb-sub .wpssb-ok { color: var(--green); font-weight: 700; }
+  .wpssb-go { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--muted); }
   .work-pay-card {
     margin: 0 0 12px; padding: 11px 12px 12px; border-radius: 14px;
     border: 1px solid var(--green); background: var(--green-bg);
@@ -2024,6 +2080,32 @@
         </div>
         <button type="button" class="work-settle-line" id="workSettleSummary" aria-label="정산·미정산 요약 — 눌러서 미정산만 보기"></button>
         <button type="button" class="work-settle-line work-pay-line" id="workPaySummary" aria-label="급여 입금 합계 — 눌러서 입금일만 강조" aria-pressed="false" hidden></button>
+      </div>
+
+      <!-- v26 · 급여 정산요약 (누적 받은 급여 · 미정산 급여 · 정산 진행률 · 현장별/업체별 미정산 · 통장 입금 대조) -->
+      <div class="card work-pss-card" id="workPaySettle" aria-label="급여 정산요약">
+        <div class="work-pss-head">
+          <h2 class="card-title">급여 정산요약</h2>
+          <div class="seg-mini work-pss-seg" id="workPssScope" role="group" aria-label="급여 정산요약 기간">
+            <button type="button" data-wpss-scope="all" class="active" aria-pressed="true">전체 누적</button>
+            <button type="button" data-wpss-scope="month" aria-pressed="false">이번 달</button>
+          </div>
+        </div>
+        <div class="work-pss-cap" id="workPssCap"></div>
+        <div class="work-pss-tiles" id="workPssTiles"></div>
+        <button type="button" class="work-pss-prog" id="workPssProg" aria-label="정산 진행률 — 눌러서 정산 완료 내역 보기">
+          <span class="work-pss-prog-top"><span class="wppg-k">정산 진행률</span><span class="wppg-v num" id="workPssProgPct">0%</span></span>
+          <span class="work-pss-bar" aria-hidden="true"><i id="workPssBarFill"></i></span>
+          <span class="work-pss-prog-sub num" id="workPssProgSub"></span>
+        </button>
+        <div class="work-pss-kpis" id="workPssKpis"></div>
+        <div class="work-pss-note" id="workPssNote" hidden></div>
+        <div class="work-pss-sec-head">
+          <span id="workPssUnpaidTitle">현장별 미정산</span>
+          <span class="work-pss-sec-hint">눌러서 상세 · 정산</span>
+        </div>
+        <div class="work-pss-unpaid" id="workPssUnpaid"></div>
+        <button type="button" class="work-pss-bank" id="workPssBank" aria-label="통장 급여 입금 누적 — 눌러서 입금 대조 보기"></button>
       </div>
 
       <div class="card">
@@ -4055,6 +4137,152 @@ function asc(a, b) { return a - b; }
     return { ym: `${m[1]}-${m[2]}`, events, byDate, dates: Object.keys(byDate).sort(), total, count: events.length };
   }
   /* ---------- v20 · 급여 입금일 감지 헬퍼 끝 ---------- */
+
+  /* ---------- v26 · 급여 정산요약 헬퍼 ----------
+     근무 기록의 정산 필드(paid·paidAmount·paidGroupId·paidDailyWage)와 일당 이력,
+     통장 급여 입금 감지(workPayDepositEvents)를 합쳐 누적 정산 현황을 계산한다.
+     - 받은 급여: 같은 paidGroupId(묶음)의 paidAmount는 그 묶음의 여러 날이 똑같이 공유하므로
+       묶음당 한 번만 합산한다(이중 합산 금지). 금액이 비어 있는 묶음은 그 날짜들의 일당
+       (정산 스냅샷 → 일당 이력) 기준 예상액으로 채우고 fallback으로 따로 센다.
+     - 미정산 급여: 오늘(todayStr())까지 날짜의 미정산 근무·반차만. 미래 예정일은 빼고 따로 센다.
+     - 기본은 전체 누적('all'). 'month'는 달력에서 보고 있는 달(ym)의 근무일 기준이며,
+       묶음이 달을 걸치면 그 달의 일수 비율만큼만 금액을 안분한다. */
+  function workPayWeight(r) { return (r && r.status === 'half') ? 0.5 : 1; }
+  /* 그 날짜 기록의 세전 기준 일당 (정산 스냅샷 우선 → 일당 이력) */
+  function workPayRecordWage(ymd, r) {
+    if (r && typeof r.paidDailyWage === 'number' && isFinite(r.paidDailyWage) && r.paidDailyWage >= 10000) return Math.round(r.paidDailyWage);
+    return getWorkDailyWageForDate(ymd);
+  }
+  function workPayRecordGross(ymd, r) {
+    return workPayRecordWage(ymd, r) * workPayWeight(r);
+  }
+  /* 정산 완료된 묶음(paidGroupId, 없으면 하루 단위) 목록 — 금액은 묶음당 한 번만 */
+  function workPaidGroups() {
+    const map = new Map();
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!workIsPayable(r) || r.paid !== true) return;
+      const gid = r.paidGroupId ? ('g:' + r.paidGroupId) : ('s:' + ymd);
+      if (!map.has(gid)) {
+        map.set(gid, {
+          gid, groupId: r.paidGroupId || '', dates: [], days: 0, gross: 0,
+          amount: null, paidDate: '', paidTxId: '', sites: [], companies: []
+        });
+      }
+      const g = map.get(gid);
+      g.dates.push(ymd);
+      g.days += workPayWeight(r);
+      g.gross += workPayRecordGross(ymd, r);
+      if (g.amount === null && typeof r.paidAmount === 'number' && isFinite(r.paidAmount) && r.paidAmount > 0) g.amount = Math.round(r.paidAmount);
+      if (!g.paidDate && r.paidDate) g.paidDate = r.paidDate;
+      if (!g.paidTxId && r.paidTxId) g.paidTxId = r.paidTxId;
+      const s = r.site || '';
+      if (g.sites.indexOf(s) === -1) g.sites.push(s);
+      const co = workRecordCompany(r);
+      if (g.companies.indexOf(co) === -1) g.companies.push(co);
+    });
+    return Array.from(map.values())
+      .map(g => Object.assign(g, { days: halfRound(g.days) }))
+      .sort((a, b) => (a.dates[0] || '').localeCompare(b.dates[0] || ''));
+  }
+  /* 기간(scope: 'all' | 'month') 안의 정산 묶음 — 묶음이 달을 걸치면 그 달 일수 비율로 금액 안분 */
+  function workPaidGroupsScoped(scope, ym) {
+    const all = workPaidGroups();
+    if (scope !== 'month') return all;
+    const out = [];
+    all.forEach(g => {
+      const dates = g.dates.filter(d => d.startsWith(ym + '-'));
+      if (!dates.length) return;
+      let days = 0, gross = 0;
+      dates.forEach(d => { const r = workRecords[d]; days += workPayWeight(r); gross += workPayRecordGross(d, r); });
+      days = halfRound(days);
+      const amount = (g.amount !== null && g.days > 0) ? Math.round(g.amount * days / g.days) : null;
+      out.push(Object.assign({}, g, { dates, days, gross, amount, fullDays: g.days, fullAmount: g.amount, allocated: dates.length !== g.dates.length }));
+    });
+    return out;
+  }
+  function workPaySettleSummary(scope, ymArg) {
+    const monthMode = scope === 'month';
+    const ym = monthMode ? (ymArg || ymKey()) : '';
+    const today = todayStr();
+    const inScope = ymd => !monthMode || ymd.startsWith(ym + '-');
+    const groups = workPaidGroupsScoped(monthMode ? 'month' : 'all', ym);
+    let paidDays = 0, paidGross = 0, received = 0, receivedExplicit = 0, receivedFallback = 0, fallbackDays = 0, fallbackGroups = 0;
+    let explicitDays = 0, explicitGross = 0;
+    groups.forEach(g => {
+      paidDays += g.days;
+      paidGross += g.gross;
+      if (g.amount !== null) {
+        received += g.amount; receivedExplicit += g.amount;
+        explicitDays += g.days; explicitGross += g.gross;
+      } else {
+        received += g.gross; receivedFallback += g.gross; fallbackDays += g.days; fallbackGroups++;
+      }
+    });
+    paidDays = halfRound(paidDays);
+    const bySite = new Map(), byCompany = new Map();
+    let unpaidDays = 0, unpaidGross = 0, unpaidCount = 0;
+    let futureDays = 0, futureCount = 0;
+    const unpaidDates = [];
+    Object.keys(workRecords).sort().forEach(ymd => {
+      const r = workRecords[ymd];
+      if (!workIsPayable(r) || r.paid === true) return;
+      if (!inScope(ymd)) return;
+      const w = workPayWeight(r);
+      if (ymd > today) { futureDays += w; futureCount++; return; }
+      const gross = workPayRecordGross(ymd, r);
+      unpaidDays += w; unpaidGross += gross; unpaidCount++;
+      unpaidDates.push(ymd);
+      const add = (map, key, color) => {
+        if (!map.has(key)) map.set(key, { name: key, days: 0, amount: 0, count: 0, color });
+        const e = map.get(key); e.days += w; e.amount += gross; e.count++;
+      };
+      add(bySite, r.site || '', r.site ? workSiteColor(r.site) : 'var(--muted)');
+      const co = workRecordCompany(r);
+      add(byCompany, co, workCompanyColor(co));
+    });
+    unpaidDays = halfRound(unpaidDays);
+    futureDays = halfRound(futureDays);
+    const sortMap = m => Array.from(m.values())
+      .map(e => Object.assign(e, { days: halfRound(e.days) }))
+      .sort((a, b) => b.amount - a.amount || b.days - a.days || String(a.name).localeCompare(String(b.name)));
+    const totalDays = halfRound(paidDays + unpaidDays);
+    const grossTotal = paidGross + unpaidGross;
+    const progressPct = totalDays > 0 ? Math.min(100, paidDays / totalDays * 100) : 0;
+    const avgDaily = paidDays > 0 ? Math.round(received / paidDays) : null;
+    const grossAvgDaily = (explicitDays > 0) ? Math.round(explicitGross / explicitDays) : (paidDays > 0 ? Math.round(paidGross / paidDays) : null);
+    const dedRate = explicitGross > 0 ? Math.max(0, (explicitGross - receivedExplicit) / explicitGross * 100) : null;
+    return {
+      scope: monthMode ? 'month' : 'all', ym, today,
+      groups, paidDays, paidGross, received, receivedExplicit, receivedFallback, fallbackDays, fallbackGroups,
+      explicitDays, explicitGross, avgDaily, grossAvgDaily, dedRate,
+      unpaidDays, unpaidGross, unpaidCount, unpaidDates, futureDays, futureCount,
+      totalDays, grossTotal, progressPct,
+      unpaidBySite: sortMap(bySite), unpaidByCompany: sortMap(byCompany)
+    };
+  }
+  /* 통장 급여 입금(전체) 참고용 집계 — 달력 정산 연결분과 비교
+     source 'tx' = 통장(거래) 내역에서 감지한 입금, source 'manual' = 통장 내역 없이 달력에만 입력한 정산 묶음.
+     둘을 섞어 '통장 입금'으로 부르지 않도록 나눠서 담는다. */
+  function workPayBankSummary() {
+    const events = workPayDepositEvents('', '');
+    const txEvents = events.filter(e => e.source === 'tx');
+    const manualEvents = events.filter(e => e.source !== 'tx');
+    let total = 0, linkedTotal = 0, unlinkedTotal = 0, linkedCount = 0, unlinkedCount = 0;
+    txEvents.forEach(e => {
+      total += e.amount;
+      if (e.linked) { linkedTotal += e.amount; linkedCount++; }
+      else { unlinkedTotal += e.amount; unlinkedCount++; }
+    });
+    let manualTotal = 0;
+    manualEvents.forEach(e => { manualTotal += e.amount; });
+    return {
+      events: txEvents, manualEvents, allEvents: events,
+      count: txEvents.length, total, linkedTotal, unlinkedTotal, linkedCount, unlinkedCount,
+      manualCount: manualEvents.length, manualTotal
+    };
+  }
+  /* ---------- v26 · 급여 정산요약 헬퍼 끝 ---------- */
 
   /* ---------- v21 · 달력 직접 선택 정산 헬퍼 ----------
      급여 입금 배지를 눌러 진입하는 '달력 직접 멀티선택 정산 모드'의 상태와 규칙.
@@ -9016,6 +9244,7 @@ function asc(a, b) { return a - b; }
   let workChipMode = 'site';       // v19 · 지역별('site') / 업체별('company') 전환
   let workUnpaidFilter = false;    // v16 · 미정산 칩 필터
   let workPayFilter = false;       // v20 · 급여 입금일 강조 필터
+  let workPssScope = 'all';        // v26 · 급여 정산요약 기간 ('all' 전체 누적 | 'month' 보고 있는 달)
   let workDayCtx = null;           // 열려 있는 날짜 편집 시트 상태
   let workSettleCtx = null;        // v16 · 열려 있는 근무 정산 시트 상태
   let workColorPick = '';          // 새 현장에 고른 색(비어 있으면 자동)
@@ -9249,7 +9478,250 @@ function asc(a, b) { return a - b; }
     }
     renderWorkSyncUi(ym, st);
     setWorkImportStatus(workImportMsg);
+    renderWorkPaySettle();
     workPickUiUpdate();
+  }
+
+  /* ---------- v26 · 급여 정산요약 UI ---------- */
+  function workPssPctTxt(pct) {
+    const v = Number(pct);
+    if (!isFinite(v) || v <= 0) return '0%';
+    const r = Math.round(v * 10) / 10;
+    return (Number.isInteger(r) ? String(r) : r.toFixed(1)) + '%';
+  }
+  function workPssScopeName(scope) {
+    return scope === 'month' ? `${curYear}년 ${curMonth}월 근무분` : '전체 누적';
+  }
+  function renderWorkPaySettle() {
+    const box = $('#workPaySettle');
+    if (!box) return;
+    const scope = workPssScope === 'month' ? 'month' : 'all';
+    const s = workPaySettleSummary(scope, ymKey());
+    const bank = workPayBankSummary();
+    $$('#workPssScope button').forEach(b => {
+      const on = (b.dataset.wpssScope === 'month') === (scope === 'month');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const now = new Date();
+    const isCurMonth = (curYear === now.getFullYear() && curMonth === now.getMonth() + 1);
+    const monthBtn = $('#workPssScope [data-wpss-scope="month"]');
+    if (monthBtn) monthBtn.textContent = isCurMonth ? '이번 달' : `${curMonth}월`;
+    const cap = $('#workPssCap');
+    if (cap) cap.textContent = scope === 'month'
+      ? `${curYear}년 ${curMonth}월 근무분 · 오늘(${fmtDateDot(s.today)})까지 출근분`
+      : `지금까지 누적 · 오늘(${fmtDateDot(s.today)})까지 출근분`;
+    /* ① 누적 받은 급여(정산일수) · ② 미정산 누적급여(미정산일수) */
+    $('#workPssTiles').innerHTML =
+      `<button type="button" class="work-pss-tile got" data-wpss-open="paid" aria-label="받은 급여 ${esc(fmt(s.received))} · 정산 ${fmtDays(s.paidDays)}일 — 눌러서 정산 완료 내역 보기">`
+      + `<span class="wpt-go" aria-hidden="true">›</span>`
+      + `<div class="wpt-label">${scope === 'month' ? '이 달 받은 급여' : '누적 받은 급여'}</div>`
+      + `<div class="wpt-val num">${esc(fmt(s.received))}</div>`
+      + `<div class="wpt-sub">✓ 정산 ${fmtDays(s.paidDays)}일</div>`
+      + `</button>`
+      + `<button type="button" class="work-pss-tile wait" data-wpss-open="unpaid" aria-label="미정산 급여 ${esc(fmt(s.unpaidGross))} · 미정산 ${fmtDays(s.unpaidDays)}일 — 눌러서 미정산 내역 보기">`
+      + `<span class="wpt-go" aria-hidden="true">›</span>`
+      + `<div class="wpt-label">${scope === 'month' ? '이 달 미정산' : '미정산 누적급여'}</div>`
+      + `<div class="wpt-val num">${esc(fmt(s.unpaidGross))}</div>`
+      + `<div class="wpt-sub">미정산 ${fmtDays(s.unpaidDays)}일 · 세전</div>`
+      + `</button>`;
+    /* ③ 정산 진행률 */
+    const pctEl = $('#workPssProgPct');
+    if (pctEl) pctEl.textContent = workPssPctTxt(s.progressPct);
+    const fill = $('#workPssBarFill');
+    if (fill) fill.style.width = Math.max(0, Math.min(100, s.progressPct)).toFixed(1) + '%';
+    const progSub = $('#workPssProgSub');
+    if (progSub) {
+      let txt = s.totalDays > 0
+        ? `${fmtDays(s.paidDays)}일 / 전체 ${fmtDays(s.totalDays)}일 정산`
+        : '아직 출근 기록이 없어요';
+      if (s.futureCount > 0) txt += ` · 예정 ${fmtDays(s.futureDays)}일 제외`;
+      progSub.textContent = txt;
+    }
+    const progBtn = $('#workPssProg');
+    if (progBtn) progBtn.setAttribute('aria-label', `정산 진행률 ${workPssPctTxt(s.progressPct)} (${fmtDays(s.paidDays)}일 / ${fmtDays(s.totalDays)}일) — 눌러서 정산 완료 내역 보기`);
+    /* 핵심 지표 4칸 */
+    const kpis = [
+      { k: scope === 'month' ? '이 달 세전 예상' : '세전 누적 예상', v: fmt(s.grossTotal), sub: `일당 이력 기준 · ${fmtDays(s.totalDays)}일` },
+      { k: '실수령 평균 일당', v: s.avgDaily !== null ? fmt(s.avgDaily) : '—', sub: s.grossAvgDaily !== null ? `세전 평균 ${fmt(s.grossAvgDaily)}` : '받은 급여 ÷ 정산일' },
+      { k: '추정 공제율', v: s.dedRate !== null ? workPssPctTxt(s.dedRate) : '—', sub: s.dedRate !== null ? '받은 급여 vs 세전' : '정산 금액 입력 시 계산' },
+      { k: scope === 'month' ? '이 달 근무' : '총 누적 근무', v: `${fmtDays(s.totalDays)}일`, sub: `정산 ${fmtDays(s.paidDays)}일 · 미정산 ${fmtDays(s.unpaidDays)}일` }
+    ];
+    const kpiBox = $('#workPssKpis');
+    if (kpiBox) {
+      kpiBox.innerHTML = kpis.map(x => `<div class="work-pss-kpi"><div class="wpk-label">${esc(x.k)}</div><div class="wpk-val num">${esc(x.v)}</div><div class="wpk-sub num">${esc(x.sub)}</div></div>`).join('');
+    }
+    /* 구분 안내(폴백·예정 제외) */
+    const noteEl = $('#workPssNote');
+    if (noteEl) {
+      const notes = [];
+      if (s.fallbackGroups > 0) notes.push(`정산 금액이 비어 있는 ${s.fallbackGroups}묶음(${fmtDays(s.fallbackDays)}일)은 그 날짜 일당 기준 예상액(${fmt(s.receivedFallback)})으로 받은 급여에 포함했어요.`);
+      if (s.futureCount > 0) notes.push(s.futureCount === s.futureDays
+        ? `오늘 이후 예정 근무 ${fmtDays(s.futureDays)}일은 미정산에서 뺐어요.`
+        : `오늘 이후 예정 근무 ${s.futureCount}일(${fmtDays(s.futureDays)}일)은 미정산에서 뺐어요.`);
+      noteEl.textContent = notes.join(' ');
+      noteEl.hidden = !notes.length;
+    }
+    /* ④ 현장별·업체별 미정산 요약 (위 지역별|업체별 전환을 따라간다) */
+    const coMode = workChipMode === 'company';
+    const rows = coMode ? s.unpaidByCompany : s.unpaidBySite;
+    const uTitle = $('#workPssUnpaidTitle');
+    if (uTitle) uTitle.textContent = coMode ? '업체별 미정산' : '현장별 미정산';
+    const uBox = $('#workPssUnpaid');
+    if (uBox) {
+      if (!rows.length) {
+        uBox.innerHTML = `<div class="work-pss-empty">🎉 미정산 급여가 없어요${scope === 'month' ? ' (이 달)' : ''}</div>`;
+      } else {
+        uBox.innerHTML = rows.map(e => {
+          const nm = e.name || (coMode ? '업체 미지정' : '현장 미지정');
+          const dot = `<i class="ws-dot" style="background:${e.color || 'var(--muted)'}"></i>`;
+          return `<button type="button" class="work-pss-urow" data-wpss-unpaid="${coMode ? 'company' : 'site'}" data-wpss-key="${esc(e.name)}" aria-label="${esc(nm)} 미정산 ${fmtDays(e.days)}일 ${esc(fmt(e.amount))} — 눌러서 상세 보기">`
+            + dot + `<span class="wpur-name">${esc(nm)}</span>`
+            + `<span class="wpur-days num">${fmtDays(e.days)}일</span>`
+            + `<span class="wpur-amt num">${esc(fmt(e.amount))}</span>`
+            + `<span class="wpur-go" aria-hidden="true">›</span></button>`;
+        }).join('');
+      }
+    }
+    /* ⑤ 통장 급여 입금(전체) 참고 줄 */
+    const bankEl = $('#workPssBank');
+    if (bankEl) {
+      let sub;
+      const manualExtra = bank.manualCount > 0 ? ` · 통장 없이 달력에만 입력한 정산 ${bank.manualCount}건 ${esc(fmt(bank.manualTotal))}` : '';
+      if (bank.count === 0) sub = '통장 내역에서 감지된 급여 입금이 없어요' + manualExtra;
+      else if (bank.unlinkedCount > 0) sub = `달력 정산 연결 ${esc(fmt(bank.linkedTotal))} · <span class="wpssb-warn">${bank.unlinkedCount}건 ${esc(fmt(bank.unlinkedTotal))} 아직 미연결</span>` + manualExtra;
+      else sub = '<span class="wpssb-ok">통장 입금 모두 달력 정산에 연결됐어요</span>' + manualExtra;
+      bankEl.innerHTML = `<span class="wpssb-ico" aria-hidden="true">💰</span>`
+        + `<span class="wpssb-main"><span class="wpssb-amt">통장 급여 입금(전체) ${bank.count}건 · ${esc(fmt(bank.total))}</span>`
+        + `<span class="wpssb-sub">${sub}</span></span>`
+        + `<span class="wpssb-go" aria-hidden="true">›</span>`;
+      bankEl.setAttribute('aria-label', `통장 급여 입금(전체) ${bank.count}건 ${fmt(bank.total)} · 눌러서 입금 대조 보기`);
+    }
+  }
+  /* 정산 완료 묶음·미정산·통장 입금 대조 상세 (드릴다운) */
+  function openWorkPayDetail(kind) {
+    const scope = workPssScope === 'month' ? 'month' : 'all';
+    const s = workPaySettleSummary(scope, ymKey());
+    if (kind === 'paid') {
+      openDetail(`받은 급여 상세 · ${workPssScopeName(scope)}`, () => {
+        let html = dtHero('받은 급여 (정산 완료)', esc(fmt(s.received)),
+          `정산 ${fmtDays(s.paidDays)}일 · ${s.groups.length}묶음${s.fallbackGroups ? ' · 금액 미기재 ' + s.fallbackGroups + '묶음은 예상' : ''}`, 'green');
+        html += dtSec('정산 완료 묶음', s.groups.length ? dtRows(s.groups.slice().reverse().map(g => {
+          const first = g.dates[0], last = g.dates[g.dates.length - 1];
+          const span = first === last ? fmtDateDot(first) : `${fmtDateShort(first)}~${fmtDateShort(last)}`;
+          const siteTxt = g.sites.filter(Boolean).join(' · ') || '현장 미지정';
+          const compTxt = g.companies.filter(Boolean).join(' · ');
+          const sub = `${g.paidDate ? '입금 ' + fmtDateDot(g.paidDate) + ' · ' : ''}${fmtDays(g.days)}일 · 세전 ${fmt(g.gross)}${g.allocated ? ' (이 달 안분)' : ''}${g.amount === null ? ' · 금액 미기재(예상)' : ''}`;
+          const val = g.amount !== null ? esc(fmt(g.amount)) : `<span style="color:var(--amber)">${esc(fmt(g.gross))}*</span>`;
+          return dtRow({ name: `${span} · ${siteTxt}${compTxt ? ' (' + compTxt + ')' : ''}`, sub: esc(sub), val });
+        })) : dtEmpty('정산 완료된 근무일이 없어요.'), s.groups.length + '묶음');
+        html += dtSec('계산', dtCalc([
+          { k: `세전 기준 (${fmtDays(s.paidDays)}일)`, v: esc(fmt(s.paidGross)) },
+          { k: '실수령 (받은 급여)', v: esc(fmt(s.received)) },
+          { k: '차이 (추정 공제)', v: esc(fmt(Math.max(0, s.paidGross - s.received))) },
+          { k: '실수령 평균 일당', v: s.avgDaily !== null ? esc(fmt(s.avgDaily)) : '—', cls: 'total' }
+        ]));
+        html += dtNote('같은 입금으로 묶인 날짜(paidGroupId)는 금액을 한 번만 더해요. 금액이 비어 있는 묶음*은 그 날짜들의 일당(정산 스냅샷 → 일당 이력) 기준 예상액으로 넣었어요.');
+        return html;
+      });
+      return;
+    }
+    if (kind === 'unpaid') {
+      openDetail(`미정산 급여 상세 · ${workPssScopeName(scope)}`, () => {
+        let html = dtHero('미정산 급여 (세전 예상)', esc(fmt(s.unpaidGross)),
+          `미정산 ${fmtDays(s.unpaidDays)}일 · 오늘(${fmtDateDot(s.today)})까지 출근분${s.futureCount ? ' · 예정 ' + fmtDays(s.futureDays) + '일 제외' : ''}`, 'amber');
+        const siteRows = s.unpaidBySite.map(e => dtRow({
+          name: e.name || '현장 미지정',
+          sub: `${fmtDays(e.days)}일 · ${esc(fmt(e.amount))}`,
+          val: `${fmtDays(e.days)}일`,
+          act: dtAct(() => openWorkUnpaidGroupDetail('site', e.name, true))
+        }));
+        html += dtSec('현장별 미정산', siteRows.length ? dtRows(siteRows) : dtEmpty('미정산 급여가 없어요.'), s.unpaidBySite.length + '곳');
+        html += dtNote('미정산 금액은 각 날짜의 일당 이력 기준 세전 예상액이에요. 오늘 이후 예정 근무일은 빼고 셌어요.');
+        html += dtActions([{ label: '미정산 전체 정산 처리', cls: 'btn-primary', act: dtAct(() => { openWorkSettleSheet({ range: 'all' }); }) }]);
+        return html;
+      });
+      return;
+    }
+    /* kind === 'bank' — 통장 급여 입금 누적과 달력 정산 연결 대조 */
+    const bank = workPayBankSummary();
+    openDetail('급여 입금 대조 (통장 기준)', () => {
+      let html = dtHero('통장 급여 입금 (전체)', esc(fmt(bank.total)), `${bank.count}건 · 등록 업체명·급여 키워드·정산 연결로 감지한 입금`, 'green');
+      const calcLines = [
+        { k: '통장 급여 입금', v: esc(fmt(bank.total)) },
+        { k: `달력 정산에 연결된 입금 (${bank.linkedCount}건)`, v: esc(fmt(bank.linkedTotal)) },
+        { k: `아직 연결 안 된 입금 (${bank.unlinkedCount}건)`, v: esc(fmt(bank.unlinkedTotal)), cls: bank.unlinkedTotal > 0 ? 'total neg' : 'total' }
+      ];
+      if (bank.manualCount > 0) calcLines.push({ k: `통장 내역 없이 달력에만 입력한 정산 (${bank.manualCount}건)`, v: esc(fmt(bank.manualTotal)), cls: 'sub' });
+      html += dtSec('대조', dtCalc(calcLines));
+      html += dtSec('급여 입금 내역', bank.count ? dtRows(bank.events.map(ev => {
+        const nDates = ev.linkedDates ? ev.linkedDates.length : 0;
+        let linkedDays = 0;
+        (ev.linkedDates || []).forEach(d => { const r = workRecords[d]; if (workIsPayable(r)) linkedDays += workPayWeight(r); });
+        const est = workPayEventEst(ev);
+        const sub = `${fmtDateDot(ev.date)} · ${ev.linked ? '정산 연결됨' + (nDates ? ' · ' + fmtDays(halfRound(linkedDays)) + '일' : '') : '아직 미연결'}${est.est ? ' · ' + workEstSub(est.est, est.wage) : ''}`;
+        return dtRow({
+          name: ev.label || '급여 입금',
+          badge: ev.linked ? '<span class="pill pill-green">연결됨</span>' : '<span class="pill pill-gray">미연결</span>',
+          sub: esc(sub),
+          val: esc(fmt(ev.amount)),
+          act: dtAct(() => { closeSheetsThen(() => { workPickEnter(ev); }); })
+        });
+      })) : dtEmpty('통장 내역에서 감지된 급여 입금이 없어요.'), bank.count + '건');
+      if (bank.manualCount > 0) {
+        html += dtSec('통장 내역 없이 달력에만 입력한 정산', dtRows(bank.manualEvents.map(ev => {
+          let linkedDays = 0;
+          (ev.linkedDates || []).forEach(d => { const r = workRecords[d]; if (workIsPayable(r)) linkedDays += workPayWeight(r); });
+          return dtRow({
+            name: ev.label || '근무 급여',
+            badge: '<span class="pill pill-blue">달력 입력</span>',
+            sub: esc(`${fmtDateDot(ev.date)} · 정산 ${fmtDays(halfRound(linkedDays))}일${(ev.linkedDates || []).length ? ' · ' + ev.linkedDates.map(d => fmtDateShort(d)).join(' · ') : ''}`),
+            val: esc(fmt(ev.amount)),
+            act: dtAct(() => { closeSheetsThen(() => { workPickEnter(ev); }); })
+          });
+        })), bank.manualCount + '건');
+      }
+      html += dtNote('통장 입금은 실제로 들어온 돈, 달력 정산은 어느 근무일에 대한 급여인지 표시한 것이에요. 입금 건을 누르면 달력에서 그 입금에 연결할 근무일을 골라 정산할 수 있어요.');
+      return html;
+    });
+  }
+  /* 현장별·업체별 미정산 상세 → 정산 시트(#workSettleSheet)로 연결 */
+  function openWorkUnpaidGroupDetail(mode, key, keep) {
+    const isCo = mode === 'company';
+    const scope = workPssScope === 'month' ? 'month' : 'all';
+    const ym = ymKey();
+    const today = todayStr();
+    const s = workPaySettleSummary(scope, ym);
+    const entry = (isCo ? s.unpaidByCompany : s.unpaidBySite).find(e => e.name === key) || null;
+    const label = key || (isCo ? '업체 미지정' : '현장 미지정');
+    openDetail(`${label} 미정산 급여`, () => {
+      if (!entry) return dtEmpty('미정산 내역이 없어요.');
+      const dates = [];
+      Object.keys(workRecords).sort().forEach(ymd => {
+        const r = workRecords[ymd];
+        if (!workIsPayable(r) || r.paid === true || ymd > today) return;
+        if (scope === 'month' && !ymd.startsWith(ym + '-')) return;
+        if (isCo ? workRecordCompany(r) !== key : (r.site || '') !== key) return;
+        dates.push({ ymd, r });
+      });
+      let html = dtHero(`${label} 미정산`, esc(fmt(entry.amount)), `${fmtDays(entry.days)}일 · ${entry.count}건 · 세전 예상`, 'amber');
+      html += dtSec('날짜별 미정산', dtRows(dates.map(({ ymd, r }) => {
+        const d = new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)));
+        const other = isCo ? (r.site || '현장 미지정') : (workRecordCompany(r) || '업체 미지정');
+        return dtRow({
+          name: `${fmtDateDot(ymd)} (${WEEKDAYS[d.getDay()]})${r.status === 'half' ? ' · 반차' : ''}`,
+          sub: esc(other + (r.note ? ' · ' + r.note : '')),
+          val: esc(fmt(workPayRecordGross(ymd, r)))
+        });
+      })), `${dates.length}건`);
+      html += dtNote('금액은 그 날짜의 일당 이력 기준 세전 예상액이에요. 정산 완료 처리하면 실제 입금액을 적을 수 있어요.');
+      html += dtActions([{
+        label: isCo ? '이 업체 미정산 정산 처리' : '이 현장 미정산 정산 처리',
+        cls: 'btn-primary',
+        act: dtAct(() => { openWorkSettleSheet(isCo ? { company: key, range: 'all' } : { site: key, range: 'all' }); })
+      }]);
+      return html;
+    }, keep);
   }
 
   /* ---------- v21 · 달력 직접 선택 정산 모드 UI ---------- */
@@ -9949,6 +10421,27 @@ function asc(a, b) { return a - b; }
     workPayFilter = !workPayFilter;
     renderWork();
   });
+  /* v26 · 급여 정산요약 — 기간 전환 · 타일/진행률/목록/통장 줄 드릴다운 */
+  $('#workPssScope').addEventListener('click', e => {
+    const b = e.target.closest('[data-wpss-scope]');
+    if (!b) return;
+    const v = b.dataset.wpssScope === 'month' ? 'month' : 'all';
+    if (v === workPssScope) return;
+    workPssScope = v;
+    renderWorkPaySettle();
+  });
+  $('#workPssTiles').addEventListener('click', e => {
+    const b = e.target.closest('[data-wpss-open]');
+    if (!b) return;
+    openWorkPayDetail(b.dataset.wpssOpen);
+  });
+  $('#workPssProg').addEventListener('click', () => openWorkPayDetail('paid'));
+  $('#workPssUnpaid').addEventListener('click', e => {
+    const b = e.target.closest('[data-wpss-unpaid]');
+    if (!b) return;
+    openWorkUnpaidGroupDetail(b.dataset.wpssUnpaid === 'company' ? 'company' : 'site', b.dataset.wpssKey || '', false);
+  });
+  $('#workPssBank').addEventListener('click', () => openWorkPayDetail('bank'));
   $('#workSettleOpenBtn').addEventListener('click', () => {
     if (workChipMode === 'company' && workCompanyFilter !== null) openWorkSettleSheet({ company: workCompanyFilter, range: 'month' });
     else openWorkSettleSheet({ site: workSiteFilter, range: 'month' });
