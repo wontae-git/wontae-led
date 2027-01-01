@@ -1183,6 +1183,59 @@
   .dt-row-val.pos { color: var(--green); }
   .dt-row-go { flex: 0 0 auto; font-size: 13px; font-weight: 800; color: var(--muted); opacity: 0.85; }
 
+  /* ---------- v31 · 고정지출 원탭 체크 버튼 + 완료 쾌감 효과 (외부 라이브러리 없음) ---------- */
+  .dt-row-wrap { position: relative; }
+  .dt-row.ck-row { padding-left: 48px; }
+  .dt-row-wrap .ck-btn { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); z-index: 2; }
+  .ck-btn {
+    flex: 0 0 44px; width: 44px; height: 44px; margin: 0; padding: 0; border: none; background: transparent;
+    display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .ck-btn .ck-circle {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface);
+    display: grid; place-items: center; box-sizing: border-box;
+    transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .ck-btn .ck-svg { width: 16px; height: 16px; display: block; }
+  .ck-btn .ck-svg path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; }
+  .ck-btn[aria-checked="true"] .ck-circle { background: var(--green); border-color: var(--green); box-shadow: 0 2px 8px rgba(11, 163, 127, 0.35); }
+  .ck-btn[aria-checked="true"] .ck-svg path { stroke-dashoffset: 0; }
+  .ck-btn:focus-visible { outline: none; }
+  .ck-btn:focus-visible .ck-circle { box-shadow: 0 0 0 2px var(--blue); }
+  .ck-btn.ck-pop .ck-circle { animation: ckPop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .ck-btn.ck-pop .ck-svg path { animation: ckDraw 260ms ease-out 50ms both; }
+  .ck-btn.ck-unpop .ck-circle { animation: ckUnpop 300ms ease-out; }
+  .ck-btn.ck-unpop .ck-svg path { animation: ckUndraw 200ms ease-in both; }
+  @keyframes ckPop { 0% { transform: scale(1); } 40% { transform: scale(1.26); } 72% { transform: scale(0.94); } 100% { transform: scale(1); } }
+  @keyframes ckDraw { 0% { stroke-dashoffset: 22; } 100% { stroke-dashoffset: 0; } }
+  @keyframes ckUnpop { 0% { transform: scale(1); } 35% { transform: scale(0.8); } 100% { transform: scale(1); } }
+  @keyframes ckUndraw { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 22; } }
+  .dt-row-wrap.done .dt-row-name span.nm { text-decoration: line-through; text-decoration-color: rgba(11, 163, 127, 0.55); }
+  .dt-row-wrap.fx-glow .dt-row { animation: fxRowGlow 560ms ease-out; }
+  .dt-row-wrap.fx-strike .dt-row-name span.nm { text-decoration: line-through; text-decoration-color: var(--green); text-decoration-thickness: 2px; }
+  .dt-row-wrap.fx-leave { opacity: 0; transform: translateY(-6px); overflow: hidden; pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease, max-height 0.18s ease 0.1s, margin-top 0.18s ease 0.1s; }
+  .dt-row-wrap.fx-arrive .dt-row { animation: fxArriveRow 700ms ease-out; }
+  @keyframes fxRowGlow { 0% { background: rgba(16, 185, 129, 0.30); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.38), 0 0 18px rgba(16, 185, 129, 0.35); } 100% { background: var(--surface-2); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+  @keyframes fxArriveRow { 0% { background: rgba(16, 185, 129, 0.30); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.42), 0 0 18px rgba(16, 185, 129, 0.35); } 100% { background: var(--surface-2); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+  #fxBurstLayer { position: fixed; inset: 0; z-index: 110; pointer-events: none; overflow: hidden; }
+  .fx-ring { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(16, 185, 129, 0.62); animation: fxRing 540ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards; }
+  .fx-ring.off { border-color: rgba(139, 149, 161, 0.5); animation-duration: 380ms; }
+  @keyframes fxRing { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(2.7); opacity: 0; } }
+  .fx-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--c, #10B981); opacity: 0; animation: fxDot 640ms cubic-bezier(0.16, 0.84, 0.44, 1) forwards; }
+  @keyframes fxDot { 0% { opacity: 1; transform: translate(0, 0) scale(0.5); } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.28); } }
+  .dt-hero .dt-h-val { display: inline-block; transform-origin: left center; will-change: transform; }
+  .dt-hero .dt-h-val.fx-pulse { animation: fxHeroPulse 640ms ease-out; }
+  .dt-hero .dt-h-val.fx-pulse-up { animation: fxHeroPulseUp 640ms ease-out; }
+  @keyframes fxHeroPulse { 0% { transform: scale(1); color: var(--green); text-shadow: 0 0 16px rgba(16, 185, 129, 0.55); } 32% { transform: scale(1.05); color: var(--green); text-shadow: 0 0 16px rgba(16, 185, 129, 0.55); } 64% { transform: scale(0.995); } 100% { transform: scale(1); } }
+  @keyframes fxHeroPulseUp { 0% { transform: scale(1); color: var(--amber); } 32% { transform: scale(1.03); color: var(--amber); } 100% { transform: scale(1); } }
+  .fx-row.fx-arrive { animation: fxArriveRow 700ms ease-out; }
+  .toast.has-act { pointer-events: auto; display: inline-flex; align-items: center; gap: 10px; width: max-content; max-width: 92vw; }
+  .toast .toast-msg { min-width: 0; }
+  .toast .toast-act { flex: 0 0 auto; border: none; border-radius: 999px; padding: 5px 10px; background: rgba(255, 255, 255, 0.18); color: #7CF3C4; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .toast .toast-act:active { transform: scale(0.95); }
+  @media (prefers-color-scheme: dark) { .toast .toast-act { background: rgba(11, 122, 95, 0.14); color: #0B7A5F; } }
+
   .dt-calc { border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; background: var(--surface); }
   .dt-calc-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 5px 0; font-weight: 700; }
   .dt-calc-line .dt-cl-k { color: var(--text-2); min-width: 0; }
@@ -3197,12 +3250,231 @@ function asc(a, b) { return a - b; }
   }
 
   let toastTimer = null;
-  function showToast(msg) {
-    const t = $('#toast');
-    t.textContent = msg;
-    t.classList.add('show');
+  let toastActFn = null;
+  function hideToast() {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
+    toastActFn = null;
+    const t = $('#toast');
+    if (t) t.classList.remove('show', 'has-act');
+  }
+  /* v31 · opts.action = { label, fn } 을 넘기면 토스트 안에 되돌리기 같은 버튼이 붙는다 */
+  function showToast(msg, opts) {
+    const t = $('#toast');
+    opts = opts || {};
+    clearTimeout(toastTimer);
+    toastActFn = opts.action ? opts.action.fn : null;
+    t.textContent = '';
+    const s = document.createElement('span');
+    s.className = 'toast-msg';
+    s.textContent = msg;
+    t.appendChild(s);
+    if (opts.action) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-act';
+      b.textContent = opts.action.label || '되돌리기';
+      b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const fn = toastActFn;
+        hideToast();
+        if (fn) fn();
+      });
+      t.appendChild(b);
+    }
+    t.classList.toggle('has-act', !!opts.action);
+    t.classList.add('show');
+    toastTimer = setTimeout(hideToast, opts.duration || (opts.action ? 4500 : 2300));
+  }
+
+  /* =====================================================
+     v31 · 고정지출 원탭 체크 버튼 + 완료 쾌감 효과
+     - 상세 시트의 현금·계좌 고정 행 왼쪽 동그라미를 누르면 바로 완료/해제
+     - 체크: 스프링 팝 + SVG 스트로크 드로우 + 리플 링 + 미니 파티클 10개 + 행 글로우·취소선·페이드아웃
+             + 히어로 금액 카운트다운·에메랄드 펄스 + 햅틱 + 되돌리기 토스트
+     - prefers-reduced-motion: reduce 에서는 효과를 최소화하고 즉시 반영한다
+     ===================================================== */
+  let fxCheckedLock = false;
+  function fxReduceMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (err) { return false; }
+  }
+  function fxHaptic(pattern) {
+    try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (err) {}
+  }
+  function fxBurstLayer() {
+    let layer = document.getElementById('fxBurstLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'fxBurstLayer';
+      layer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(layer);
+    }
+    return layer;
+  }
+  /* 체크 버튼 중심에서 리플 링 + 미니 파티클(초록·민트·골드 10개)이 터지고 스스로 DOM에서 빠진다 */
+  function fxBurstAt(btn, on) {
+    if (!btn || fxReduceMotion()) return;
+    const r = btn.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const layer = fxBurstLayer();
+    const ring = document.createElement('span');
+    ring.className = 'fx-ring' + (on ? '' : ' off');
+    ring.style.left = cx + 'px'; ring.style.top = cy + 'px';
+    layer.appendChild(ring);
+    setTimeout(() => { if (ring.parentNode) ring.parentNode.removeChild(ring); }, 640);
+    const colors = on ? ['#0BA37F', '#10B981', '#34D399', '#6EE7B7', '#FBBF24', '#F59E0B'] : ['#B0B8C1', '#8B95A1'];
+    const n = on ? 10 : 5;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      p.className = 'fx-dot';
+      const ang = ((-90 + (360 / n) * i + (Math.random() * 16 - 8)) * Math.PI) / 180;
+      const dist = (on ? 26 : 16) + Math.random() * 22;
+      p.style.left = cx + 'px'; p.style.top = cy + 'px';
+      p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+      p.style.setProperty('--c', colors[i % colors.length]);
+      p.style.animationDelay = (i * 7) + 'ms';
+      layer.appendChild(p);
+      setTimeout(() => { if (p.parentNode) p.parentNode.removeChild(p); }, 840);
+    }
+  }
+  function fxNow() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function fxTweenNumber(el, from, to, dur) {
+    if (!el || from === to) return;
+    const t0 = fxNow();
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    const step = () => {
+      const t = Math.min(1, (fxNow() - t0) / dur);
+      el.textContent = fmt(Math.round(from + (to - from) * ease(t)));
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = fmt(to);
+    };
+    el.textContent = fmt(from);
+    requestAnimationFrame(step);
+  }
+  function fxNumFromText(txt) {
+    const m = String(txt === null || txt === undefined ? '' : txt).replace(/[^0-9.\-]/g, '');
+    if (!m || m === '-' || m === '.') return null;
+    const v = Number(m);
+    return isFinite(v) ? v : null;
+  }
+  function detailHeroNum() {
+    const el = document.querySelector('#detailBody .dt-hero .dt-h-val');
+    return el ? { el: el, num: fxNumFromText(el.textContent) } : null;
+  }
+  /* 상세 시트를 닫지 않고 같은 단계·같은 스크롤 위치에서 다시 그린다 */
+  function repaintDetailKeepScroll() {
+    if (activeSheet !== 'detail' || !detailStack.length) return false;
+    const cur = detailStack[detailStack.length - 1];
+    const body = $('#detailBody');
+    const sheet = $('#detailSheet');
+    if (!cur || !body) return false;
+    const top = sheet ? sheet.scrollTop : 0;
+    detailActs = new Map();
+    const titleEl = $('#detailTitle');
+    if (titleEl) titleEl.textContent = cur.title || '상세';
+    const back = $('#detailBack');
+    if (back) back.classList.toggle('hidden', detailStack.length < 2);
+    body.innerHTML = cur.build();
+    if (sheet) sheet.scrollTop = top;
+    return true;
+  }
+  /* 다시 그린 뒤: 히어로 금액이 바뀌었으면 카운트다운 + 펄스, 그 항목 행에 도착 하이라이트 */
+  function fxAfterDetailRepaint(beforeHero, fid, dur) {
+    const reduce = fxReduceMotion();
+    const newHero = document.querySelector('#detailBody .dt-hero .dt-h-val');
+    if (newHero && beforeHero && beforeHero.num !== null) {
+      const newNum = fxNumFromText(newHero.textContent);
+      if (newNum !== null && newNum !== beforeHero.num) {
+        if (!reduce) {
+          fxTweenNumber(newHero, beforeHero.num, newNum, dur || 380);
+          newHero.classList.remove('fx-pulse', 'fx-pulse-up');
+          newHero.classList.add(newNum < beforeHero.num ? 'fx-pulse' : 'fx-pulse-up');
+          setTimeout(() => newHero.classList.remove('fx-pulse', 'fx-pulse-up'), 760);
+        }
+      }
+    }
+    const arr = document.querySelector('#detailBody .dt-row-wrap[data-fxrow="' + fid + '"]');
+    if (arr && !reduce) {
+      arr.classList.add('fx-arrive');
+      setTimeout(() => arr.classList.remove('fx-arrive'), 780);
+    }
+  }
+  function v31Undo(ym, fid, prevVal) {
+    const f = (cfg.fixedCosts || []).find(x => x.id === fid);
+    if (!f) return;
+    const beforeHero = detailHeroNum();
+    setFixedDone(ym, fid, !!prevVal);
+    renderAll();
+    if (activeSheet === 'detail' && detailStack.length) {
+      repaintDetailKeepScroll();
+      fxAfterDetailRepaint(beforeHero, fid, 340);
+    }
+    const fr = document.querySelector('.fx-row[data-fx-row="' + fid + '"]');
+    if (fr && !fxReduceMotion()) {
+      fr.classList.add('fx-arrive');
+      setTimeout(() => fr.classList.remove('fx-arrive'), 780);
+    }
+    fxHaptic([10, 20, 10]);
+    const nm = f.name || '고정지출';
+    showToast(prevVal ? (nm + ' 완료로 되돌렸어요') : (nm + ' 완료를 되돌렸어요'));
+  }
+  /* 원탭 체크 버튼 클릭 — cfg를 바로 바꾸고, 효과를 재생한 뒤 시트를 제자리에서 다시 그린다 */
+  function v31CheckTap(btn) {
+    if (!btn) return;
+    const fid = btn.getAttribute('data-v31-check');
+    const ym = btn.getAttribute('data-v31-ym') || ymKey();
+    const f = (cfg.fixedCosts || []).find(x => x.id === fid);
+    if (!f) return;
+    if (fxCheckedLock) return;
+    const cur = fixedDoneState(f, ym);
+    const next = !cur;
+    const name = f.name || '고정지출';
+    const amt = Number(f.amount) || 0;
+    const reduce = fxReduceMotion();
+    const row = btn.closest('.dt-row-wrap');
+    const beforeHero = detailHeroNum();
+    const inDetail = activeSheet === 'detail' && detailStack.length > 0;
+
+    const apply = () => {
+      try {
+        setFixedDone(ym, fid, next);
+        renderAll();
+        if (inDetail && activeSheet === 'detail' && detailStack.length) {
+          repaintDetailKeepScroll();
+          fxAfterDetailRepaint(beforeHero, fid, 380);
+        } else if (activeSheet === 'detail' && detailStack.length) {
+          repaintDetailKeepScroll();
+        }
+        showToast(next ? (name + ' 완료 · ' + fmt(amt) + ' 빠졌어요') : (name + ' 해제 · ' + fmt(amt) + ' 다시 예정에 넣었어요'), {
+          action: { label: '되돌리기', fn: () => v31Undo(ym, fid, cur) },
+          duration: next ? 4800 : 4000
+        });
+      } finally {
+        fxCheckedLock = false;
+      }
+    };
+
+    if (reduce) { apply(); return; }
+    fxCheckedLock = true;
+    fxHaptic(next ? [12, 24, 18] : [8, 20, 8]);
+    btn.setAttribute('aria-checked', next ? 'true' : 'false');
+    btn.classList.remove('ck-pop', 'ck-unpop');
+    void btn.offsetWidth;
+    btn.classList.add(next ? 'ck-pop' : 'ck-unpop');
+    fxBurstAt(btn, next);
+    if (row && inDetail) {
+      row.classList.add('fx-glow');
+      if (next) row.classList.add('fx-strike');
+      row.style.maxHeight = row.offsetHeight + 'px';
+      setTimeout(() => {
+        row.classList.add('fx-leave');
+        row.style.maxHeight = '0px';
+        row.style.marginTop = '-6px';
+      }, next ? 130 : 100);
+      setTimeout(apply, next ? 430 : 340);
+    } else {
+      setTimeout(apply, 0);
+    }
   }
 
   /* =====================================================
@@ -6743,12 +7015,21 @@ function asc(a, b) { return a - b; }
     const isBtn = !!o.act;
     const tag = isBtn ? 'button' : 'div';
     const attrs = (isBtn ? 'type="button" ' : '') + (o.act || '');
-    return '<' + tag + ' class="dt-row' + (o.done ? ' done' : '') + (isBtn ? '' : ' static') + '" ' + attrs + '>'
-      + '<div class="dt-row-main"><div class="dt-row-name"><span class="nm">' + esc(o.name || '') + '</span>' + (o.badge || '') + '</div>'
+    const inner = '<div class="dt-row-main"><div class="dt-row-name"><span class="nm">' + esc(o.name || '') + '</span>' + (o.badge || '') + '</div>'
       + (o.sub ? '<div class="dt-row-sub">' + o.sub + '</div>' : '') + '</div>'
       + (o.val !== undefined && o.val !== null ? '<div class="dt-row-val num ' + (o.valCls || '') + '">' + o.val + '</div>' : '')
-      + (isBtn ? '<span class="dt-row-go" aria-hidden="true">›</span>' : '')
-      + '</' + tag + '>';
+      + (isBtn ? '<span class="dt-row-go" aria-hidden="true">›</span>' : '');
+    if (o.check) {
+      /* v31 · 왼쪽 원탭 체크 버튼이 붙은 행 — 버튼은 행 옆(위)에 따로 두어 누르면 완료/해제, 행 본문(이름·금액·›)을 누르면 기존처럼 상세로 들어간다 */
+      const on = o.checked !== undefined ? !!o.checked : !!o.done;
+      const ckId = o.check.id, ckYm = o.check.ym || '';
+      return '<div class="dt-row-wrap' + (o.done ? ' done' : '') + '" data-fxrow="' + esc(ckId) + '">'
+        + '<' + tag + ' class="dt-row ck-row' + (o.done ? ' done' : '') + (isBtn ? '' : ' static') + '" ' + attrs + '>' + inner + '</' + tag + '>'
+        + '<button type="button" class="ck-btn" data-v31-check="' + esc(ckId) + '" data-v31-ym="' + esc(ckYm) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(o.name || '고정지출') + (on ? ' 완료 해제' : ' 완료 체크') + '">'
+        + '<span class="ck-circle"><svg class="ck-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.6l4.2 4.2 8.8-9.6"/></svg></span>'
+        + '</button></div>';
+    }
+    return '<' + tag + ' class="dt-row' + (o.done ? ' done' : '') + (isBtn ? '' : ' static') + '" ' + attrs + '>' + inner + '</' + tag + '>';
   }
   function dtRows(rows) { return '<div class="dt-list">' + rows.join('') + '</div>'; }
   function dtCalc(lines) {
@@ -7016,11 +7297,13 @@ function asc(a, b) { return a - b; }
       html += dtSec('현금·계좌 고정 (' + thisMo + '월) — 남은·미확인', remainList.length ? dtRows(remainList.map(f => dtRow({
         name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount),
         badge: fixedDisplayStatus(f, ym) === 'unchecked' ? '<span class="tag tag-amber">미확인</span>' : '',
+        check: { id: f.id, ym: ym }, checked: false,
         act: dtAct(() => dFixedItem(f.id, true, ym))
       }))) : dtEmpty('남은 현금·계좌 고정지출이 없어요.'), remainList.length + '건 · ' + fmt(c.cash.sum));
       if (doneList.length) {
         html += dtSec('거래 확인·완료 체크된 현금·계좌 고정', dtRows(doneList.map(f => dtRow({
           name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>',
+          check: { id: f.id, ym: ym }, checked: true,
           act: dtAct(() => dFixedItem(f.id, true, ym))
         }))), doneList.length + '건');
       }
@@ -7039,7 +7322,7 @@ function asc(a, b) { return a - b; }
         + (bill.unbilled.length ? ' 아직 ' + prevMo + '월 카드 내역에 안 찍힌 카드 고정 ' + bill.unbilled.length + '건 ' + fmt(bill.unbilledSum) + '(' + bill.unbilled.map(f => esc(f.name || '항목')).join(', ') + ')은 카드값에 아직 안 들어가 있어요.' : '')
         + ' 이번 달에 새로 긁는 카드 지출은 이번 달 실제 지출에 잡혀요.'
         + ' 고정지출은 사용자가 완료 체크했거나 그 달 실제 지출·이체 거래로 빠져나간 게 확인된 항목만 완료로 빼요 — 결제일이 지났어도 거래가 확인되지 않으면 미확인으로 남아 확정 지출액에 포함돼요.'
-        + (uncheckedCnt ? ' 지금 결제일이 지났지만 거래가 확인되지 않은 현금·계좌 고정이 ' + uncheckedCnt + '건 있어요(실제로 나갔는지 확인해서 맞으면 완료 체크).' : ''));
+        + (uncheckedCnt ? ' 지금 결제일이 지났지만 거래가 확인되지 않은 현금·계좌 고정이 ' + uncheckedCnt + '건 있어요(실제로 나갔는지 확인해서 맞으면 왼쪽 동그라미를 눌러 완료 체크).' : '') + ' 현금·계좌 고정 행 왼쪽 동그라미를 누르면 바로 완료/해제할 수 있어요.');
       html += dtActions([
         { label: '추가 예상 지출 조정', cls: 'btn-primary', act: dtAct(() => openExpectSheet()) },
         { label: thisMo + '월 중순 카드값 내역', act: dtAct(() => dMonthCardBill(ym, true)) },
@@ -7315,7 +7598,7 @@ function asc(a, b) { return a - b; }
         { k: '이번 달 남은 고정지출 ' + c.fixedRemainCount + '건', v: '− ' + fmt(c.fixedRemain) },
         { k: '지금 쓸 수 있는 돈', v: c.avail === null ? '—' : fmt(c.avail), cls: 'total' + (c.avail !== null && c.avail < 0 ? ' neg' : '') }
       ]));
-      if (cash.length) html += dtSec('통장에서 바로 빠지는 몫', dtRows(cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }))), cash.length + '건 · ' + fmt(cash.reduce((s, f) => s + (Number(f.amount) || 0), 0)));
+      if (cash.length) html += dtSec('통장에서 바로 빠지는 몫', dtRows(cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), check: { id: f.id, ym: currentYmKey() }, checked: false, act: dtAct(() => dFixedItem(f.id, true)) }))), cash.length + '건 · ' + fmt(cash.reduce((s, f) => s + (Number(f.amount) || 0), 0)));
       if (cards.length) html += dtSec('카드로 나가지만 계산에 넣은 몫', dtRows(cards.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }))), cards.length + '건 · ' + fmt(cards.reduce((s, f) => s + (Number(f.amount) || 0), 0)));
       html += dtNote('카드 고정지출도 결제일에 통장에서 빠져나가므로 남은 금액에서 함께 뺐어요. 완료 체크했거나 실제 거래로 확인된 항목은 빼지 않아요.');
       html += dtActions([
@@ -7368,10 +7651,10 @@ function asc(a, b) { return a - b; }
       const cash = remainList.filter(f => f.payType === 'cash');
       let html = dtHero('이번 달 남은 고정지출', fmt(plan.remain),
         '카드 ' + fmt(plan.cardRemain) + ' · 현금 ' + fmt(plan.cashRemain) + ' · ' + plan.remainCnt + '건', 'amber');
-      if (cash.length) html += dtSec('현금·계좌이체', dtRows(cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }))), cash.length + '건 · ' + fmt(plan.cashRemain));
+      if (cash.length) html += dtSec('현금·계좌이체', dtRows(cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), check: { id: f.id, ym: currentYmKey() }, checked: false, act: dtAct(() => dFixedItem(f.id, true)) }))), cash.length + '건 · ' + fmt(plan.cashRemain));
       if (cards.length) html += dtSec('카드 결제', dtRows(cards.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }))), cards.length + '건 · ' + fmt(plan.cardRemain));
-      if (doneList.length) html += dtSec('완료·지난 항목', dtRows(doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, act: dtAct(() => dFixedItem(f.id, true)) }))), doneList.length + '건');
-      html += dtNote('완료 체크는 고정지출 탭에서 항목 왼쪽 동그라미를 눌러요. 체크하면 이 목록과 “지금 쓸 수 있는 돈”에서 바로 빠져요.');
+      if (doneList.length) html += dtSec('완료·지난 항목', dtRows(doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, check: (f.payType === 'cash' ? { id: f.id, ym: currentYmKey() } : null), checked: true, act: dtAct(() => dFixedItem(f.id, true)) }))), doneList.length + '건');
+      html += dtNote('현금·계좌이체 행 왼쪽 동그라미를 누르면 바로 완료/해제할 수 있어요. 체크하면 이 목록과 “지금 쓸 수 있는 돈”에서 바로 빠져요. 고정지출 탭의 항목 왼쪽 동그라미로도 체크할 수 있어요.');
       html += dtActions([{ label: '고정지출 탭에서 보기', cls: 'btn-primary', act: dtAct(() => detailGo('fixed')) }]);
       return html;
     }, keep);
@@ -7828,45 +8111,47 @@ function asc(a, b) { return a - b; }
 
   /* ---------- 고정지출 ---------- */
   function dFxGroup(kind, keep) {
-    const ym = ymKey();
-    const plan = fixedPlan(ym);
-    const all = cfg.fixedCosts || [];
-    const remainList = all.filter(f => !fixedDoneState(f, ym));
-    const doneList = all.filter(f => fixedDoneState(f, ym));
-    const cards = all.filter(f => f.payType !== 'cash');
-    const cash = all.filter(f => f.payType === 'cash');
-    let title = '고정지출 구성';
-    let heroLabel = '';
-    let heroVal = '';
-    let heroSub = '';
-    let rows = [];
-    let extra = '';
-    if (kind === 'card') {
-      title = '카드 고정지출 구성'; heroLabel = '카드 고정 합계'; heroVal = fmt(plan.cardTotal);
-      heroSub = plan.cardCnt + '건 · 남은 ' + plan.cardRemainCnt + '건 ' + fmt(plan.cardRemain);
-      rows = cards.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: fixedDoneState(f, ym), act: dtAct(() => dFixedItem(f.id, true)) }));
-    } else if (kind === 'cash') {
-      title = '현금 고정지출 구성'; heroLabel = '현금·계좌 고정 합계'; heroVal = fmt(plan.cashTotal);
-      heroSub = plan.cashCnt + '건 · 남은 ' + plan.cashRemainCnt + '건 ' + fmt(plan.cashRemain);
-      rows = cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: fixedDoneState(f, ym), act: dtAct(() => dFixedItem(f.id, true)) }));
-    } else if (kind === 'remain') {
-      title = '이번 달 남은 예정액 구성'; heroLabel = '남은 예정액'; heroVal = fmt(plan.remain);
-      heroSub = '카드 ' + fmt(plan.cardRemain) + ' · 현금 ' + fmt(plan.cashRemain) + ' · ' + plan.remainCnt + '건';
-      rows = remainList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), act: dtAct(() => dFixedItem(f.id, true)) }));
-    } else if (kind === 'done') {
-      title = '완료·지난 고정지출'; heroLabel = '완료 금액'; heroVal = fmt(plan.allTotal - plan.remain);
-      heroSub = (plan.allCnt - plan.remainCnt) + '건 완료 · 남은 ' + plan.remainCnt + '건';
-      rows = doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>', act: dtAct(() => dFixedItem(f.id, true)) }));
-    } else {
-      title = '고정지출 전체'; heroLabel = '전체 고정지출'; heroVal = fmt(plan.allTotal);
-      heroSub = plan.allCnt + '건 · 완료 ' + plan.doneCnt + '건 · 남은 ' + plan.remainCnt + '건';
-      rows = all.slice().sort((a, b) => {
-        const da = (a.day === null || a.day === undefined) ? 99 : Number(a.day) || 99;
-        const db = (b.day === null || b.day === undefined) ? 99 : Number(b.day) || 99;
-        return da - db;
-      }).map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: fixedDoneState(f, ym), act: dtAct(() => dFixedItem(f.id, true)) }));
-    }
+    const titles = { card: '카드 고정지출 구성', cash: '현금 고정지출 구성', remain: '이번 달 남은 예정액 구성', done: '완료·지난 고정지출', all: '고정지출 전체' };
+    const title = titles[kind] || '고정지출 구성';
     openDetail(title, () => {
+      /* v31 · 원탭 체크로 상태가 바뀌면 시트를 제자리에서 다시 그려야 해서, 계산은 모두 build 안에서 한다 */
+      const ym = ymKey();
+      const plan = fixedPlan(ym);
+      const all = cfg.fixedCosts || [];
+      const remainList = all.filter(f => !fixedDoneState(f, ym));
+      const doneList = all.filter(f => fixedDoneState(f, ym));
+      const cards = all.filter(f => f.payType !== 'cash');
+      const cash = all.filter(f => f.payType === 'cash');
+      const ck = f => (f.payType === 'cash' ? { id: f.id, ym: ym } : null);   /* v31 · 현금·계좌 고정 행만 왼쪽 원탭 체크 버튼 */
+      let heroLabel = '고정지출';
+      let heroVal = fmt(plan.allTotal);
+      let heroSub = '';
+      let rows = [];
+      if (kind === 'card') {
+        heroLabel = '카드 고정 합계'; heroVal = fmt(plan.cardTotal);
+        heroSub = plan.cardCnt + '건 · 남은 ' + plan.cardRemainCnt + '건 ' + fmt(plan.cardRemain);
+        rows = cards.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: fixedDoneState(f, ym), act: dtAct(() => dFixedItem(f.id, true)) }));
+      } else if (kind === 'cash') {
+        heroLabel = '현금·계좌 고정 합계'; heroVal = fmt(plan.cashTotal);
+        heroSub = plan.cashCnt + '건 · 남은 ' + plan.cashRemainCnt + '건 ' + fmt(plan.cashRemain);
+        rows = cash.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: fixedDoneState(f, ym), check: ck(f), checked: fixedDoneState(f, ym), act: dtAct(() => dFixedItem(f.id, true)) }));
+      } else if (kind === 'remain') {
+        heroLabel = '남은 예정액'; heroVal = fmt(plan.remain);
+        heroSub = '카드 ' + fmt(plan.cardRemain) + ' · 현금 ' + fmt(plan.cashRemain) + ' · ' + plan.remainCnt + '건';
+        rows = remainList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), check: ck(f), checked: false, act: dtAct(() => dFixedItem(f.id, true)) }));
+      } else if (kind === 'done') {
+        heroLabel = '완료 금액'; heroVal = fmt(plan.allTotal - plan.remain);
+        heroSub = (plan.allCnt - plan.remainCnt) + '건 완료 · 남은 ' + plan.remainCnt + '건';
+        rows = doneList.map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: true, badge: '<span class="tag tag-gray">완료</span>', check: ck(f), checked: true, act: dtAct(() => dFixedItem(f.id, true)) }));
+      } else {
+        heroLabel = '전체 고정지출'; heroVal = fmt(plan.allTotal);
+        heroSub = plan.allCnt + '건 · 완료 ' + plan.doneCnt + '건 · 남은 ' + plan.remainCnt + '건';
+        rows = all.slice().sort((a, b) => {
+          const da = (a.day === null || a.day === undefined) ? 99 : Number(a.day) || 99;
+          const db = (b.day === null || b.day === undefined) ? 99 : Number(b.day) || 99;
+          return da - db;
+        }).map(f => dtRow({ name: f.name || '항목', sub: dtFixedLabel(f), val: fmt(f.amount), done: fixedDoneState(f, ym), check: ck(f), checked: fixedDoneState(f, ym), act: dtAct(() => dFixedItem(f.id, true)) }));
+      }
       let html = dtHero(heroLabel, heroVal, heroSub, kind === 'remain' ? 'amber' : (kind === 'done' ? 'green' : 'plain'));
       html += dtSec(kind === 'done' ? '완료 항목' : '항목', rows.length ? dtRows(rows) : dtEmpty('해당하는 항목이 없어요.'), rows.length + '건');
       if (kind === 'all' || kind === 'remain') {
@@ -7876,7 +8161,7 @@ function asc(a, b) { return a - b; }
           { k: '전체 고정지출', v: fmt(plan.allTotal), cls: 'total' }
         ]));
       }
-      html += dtNote('완료 체크했거나 실제 지출·이체 거래로 확인된 항목만 남은 예정액에서 빠져요 — 결제일이 지나도 거래가 확인되지 않으면 미확인으로 남아요. 항목을 누르면 금액·결제일·이번 달 매칭 거래까지 볼 수 있어요.');
+      html += dtNote('완료 체크했거나 실제 지출·이체 거래로 확인된 항목만 남은 예정액에서 빠져요 — 결제일이 지나도 거래가 확인되지 않으면 미확인으로 남아요. 항목을 누르면 금액·결제일·이번 달 매칭 거래까지 볼 수 있어요. 현금·계좌 고정 행 왼쪽 동그라미를 누르면 바로 완료/해제할 수 있어요.');
       html += dtActions([{ label: '고정지출 탭에서 보기', cls: 'btn-primary', act: dtAct(() => detailGo('fixed')) }]);
       return html;
     }, keep);
@@ -12383,6 +12668,10 @@ function asc(a, b) { return a - b; }
 
     if (t.closest('[data-close-sheet]')) { closeSheets(); return; }
 
+    /* ---------- v31 · 고정지출 원탭 체크 버튼 — 행 상세 진입과 분리한다 ---------- */
+    const ckBtn = t.closest('[data-v31-check]');
+    if (ckBtn) { e.stopPropagation(); e.preventDefault(); v31CheckTap(ckBtn); return; }
+
     /* ---------- v7 · 누른 항목의 관련 내용(드릴다운) ---------- */
     const dtA = t.closest('[data-dt-act]');
     if (dtA) { const fn = detailActs.get(dtA.dataset.dtAct); if (fn) { fn(); return; } }
@@ -12443,11 +12732,29 @@ function asc(a, b) { return a - b; }
       const fid = fxt.dataset.fxToggle;
       const f = (cfg.fixedCosts || []).find(x => x.id === fid);
       if (f) {
+        /* v31 · 고정지출 탭 체크도 같은 완료 효과(팝·리플·파티클·햅틱·되돌리기)로 */
         const ym = ymKey();
         const cur = fixedDoneState(f, ym);
-        setFixedDone(ym, fid, !cur);
+        const next = !cur;
+        const reduce = fxReduceMotion();
+        e.stopPropagation();
+        fxt.setAttribute('aria-checked', next ? 'true' : 'false');
+        fxt.classList.remove('ck-pop', 'ck-unpop');
+        void fxt.offsetWidth;
+        fxt.classList.add(next ? 'ck-pop' : 'ck-unpop');
+        fxBurstAt(fxt, next);
+        fxHaptic(next ? [12, 24, 18] : [8, 20, 8]);
+        setFixedDone(ym, fid, next);
         renderAll();
-        showToast(!cur ? `${f.name || '고정지출'} 완료로 표시했어요` : `${f.name || '고정지출'} 예정으로 되돌렸어요`);
+        if (!reduce) {
+          const nr = document.querySelector('.fx-row[data-fx-row="' + fid + '"]');
+          if (nr) { nr.classList.add('fx-arrive'); setTimeout(() => nr.classList.remove('fx-arrive'), 780); }
+        }
+        const nm = f.name || '고정지출';
+        showToast(next ? (nm + ' 완료 · ' + fmt(f.amount) + ' 빠졌어요') : (nm + ' 해제 · ' + fmt(f.amount) + ' 다시 예정에 넣었어요'), {
+          action: { label: '되돌리기', fn: () => v31Undo(ym, fid, cur) },
+          duration: next ? 4800 : 4000
+        });
       }
       return;
     }
