@@ -822,6 +822,14 @@
   }
   .mb-row > div:first-child { min-width: 0; }
   .mb-row.mb-bal { background: rgba(255, 255, 255, 0.22); }
+  /* v32 · 하단 입금 블록 — 예정액 입금 시 잔존자산 강조 행 */
+  .mb-row.mb-remain { background: rgba(6, 78, 59, 0.42); box-shadow: inset 0 0 0 1.5px rgba(167, 243, 208, 0.65); }
+  .mb-row.mb-remain .mb-label { opacity: 1; font-weight: 800; }
+  .mb-row.mb-remain .mb-val { font-size: 16px; color: #B7F7DD; }
+  .mb-row.mb-remain.neg { background: rgba(127, 29, 29, 0.42); box-shadow: inset 0 0 0 1.5px rgba(254, 202, 202, 0.65); }
+  .mb-row.mb-remain.neg .mb-val { color: #FFD9DC; }
+  .mb-row.mb-remain[hidden] { display: none; }
+  .month-income-block { margin-top: 8px; }
   .mb-row[hidden] { display: none; }
   .mb-label { font-size: 11.5px; font-weight: 700; opacity: 0.9; }
   .mb-sub { font-size: 10.5px; opacity: 0.75; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1156,7 +1164,9 @@
   .dt-sec { margin-top: 18px; }
   .dt-sec:first-child { margin-top: 0; }
   .dt-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--text-2); margin-bottom: 8px; }
-  .dt-sec-head .dt-cnt { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .dt-sec-head > span:first-child { min-width: 0; }
+  /* v32 · 섹션 헤더 오른쪽 건수·금액은 어떤 너비에서도 줄바꿈되지 않게(예: “4,900\n원” 방지) */
+  .dt-sec-head .dt-cnt { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
   .dt-list { display: flex; flex-direction: column; gap: 6px; }
   .dt-row {
     display: flex; align-items: center; gap: 10px; width: 100%;
@@ -1723,10 +1733,6 @@
                     <div><div class="mb-label">현재 메인통장 잔액</div><div class="mb-sub" id="monthBalSub"></div></div>
                     <div class="mb-val num" id="monthBal">0원</div><span class="mb-go" aria-hidden="true">›</span>
                   </button>
-                  <button type="button" class="mb-row" data-dt-home="income">
-                    <div><div class="mb-label" id="monthIncomeLabel">지난달 수입</div><div class="mb-sub" id="monthIncomeSub"></div></div>
-                    <div class="mb-val num" id="monthIncome">0원</div><span class="mb-go" aria-hidden="true">›</span>
-                  </button>
                   <button type="button" class="mb-row" data-dt-home="expense">
                     <div><div class="mb-label">이번 달 지출액 (실제 지출)</div><div class="mb-sub" id="monthExpenseSub"></div></div>
                     <div class="mb-val num" id="monthExpense">0원</div><span class="mb-go" aria-hidden="true">›</span>
@@ -1734,6 +1740,17 @@
                   <button type="button" class="mb-row" data-dt-home="expected">
                     <div><div class="mb-label">이번 달 확정 지출액</div><div class="mb-sub multi" id="monthExpectedSub"></div></div>
                     <div class="mb-val num" id="monthExpected">0원</div><span class="mb-go" aria-hidden="true">›</span>
+                  </button>
+                </div>
+                <!-- v32 · 하단 입금 블록: 입금 예정액과 예정액 입금 시 잔존자산을 실제 입금 박스 바로 위에 모은다 -->
+                <div class="month-breakdown month-income-block" id="monthIncomeBlock">
+                  <button type="button" class="mb-row mb-remain" id="monthRemainRow" data-dt-home="remain" aria-label="예정액 입금 시 잔존자산 계산 보기">
+                    <div><div class="mb-label">예정액 입금 시 잔존자산</div><div class="mb-sub multi" id="monthRemainSub"></div></div>
+                    <div class="mb-val num" id="monthRemain">0원</div><span class="mb-go" aria-hidden="true">›</span>
+                  </button>
+                  <button type="button" class="mb-row" id="monthIncomeRow" data-dt-home="income">
+                    <div><div class="mb-label" id="monthIncomeLabel">지난달 입금 예정</div><div class="mb-sub" id="monthIncomeSub"></div></div>
+                    <div class="mb-val num" id="monthIncome">0원</div><span class="mb-go" aria-hidden="true">›</span>
                   </button>
                 </div>
                 <div class="ref-box prev" id="monthRefBox" data-dt-home="ref">
@@ -3056,6 +3073,13 @@ function asc(a, b) { return a - b; }
   }
   function fmtNum(n) {
     return Math.round(Number(n) || 0).toLocaleString('ko-KR');
+  }
+  /* v32 · 부호 있는 금액 표시: 양수는 '+ 000,000원', 음수는 홈 큰 숫자와 같은 '−000,000원' 모양, 0은 '0원' */
+  function fmtSigned(n) {
+    const v = Math.round(Number(n) || 0);
+    if (v > 0) return '+ ' + fmt(v);
+    if (v < 0) return '−' + fmt(-v);
+    return '0원';
   }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({
@@ -4826,6 +4850,16 @@ function asc(a, b) { return a - b; }
     if (!isCardMethod(method)) return false;
     return !CHECK_CARD_RE.test(String(method || ''));
   }
+  /* v32 · 포인트 결제 — 현금(자산)이 아니라 포인트로 빠져나간 결제.
+     결제수단에 '(포인트)'·'페이포인트'·'포인트 결제'가 들어간 문자열만 포인트 결제로 본다.
+     '롯데 포인트플러스 카드'·'○○ 포인트카드'처럼 '카드'가 들어간 실제 신용카드 이름은 절대 포인트 결제가 아니다. */
+  const POINT_METHOD_RE = /\(포인트\)|페이\s*포인트|포인트\s*결제/;
+  function isPointPayment(t) {
+    const m = String((t && typeof t === 'object' ? (t.method || '') : (t || '')) || '').trim();
+    if (!m) return false;
+    if (/카드/.test(m)) return false;
+    return POINT_METHOD_RE.test(m);
+  }
   const FIXED_KEYWORD_BY_ID = {
     f_grok: /grok|그록/i,
     f_wow: /와우\s*멤버십|와우멤버십|쿠팡\(와우/i,
@@ -5348,10 +5382,14 @@ function asc(a, b) { return a - b; }
       }
       if (baseIds.has(id)) { skipped++; continue; }
 
-      localStorage.setItem(id, JSON.stringify({
+      const recNew = {
         id, date, time: timeDisplay(rawTime), type: finalType, cat: finalCat, sub: finalSub,
         content, amount: finalAmt, method, memo, signed: rawNum, updatedAt: Date.now()
-      }));
+      };
+      /* v32 · 포인트 결제는 불러올 때부터 합계 제외 + 메모를 붙여 둔다 (카드 결제가 아니라 포인트로 빠져나간 돈) */
+      const pPatch = pointExcludedPatch(recNew);
+      if (pPatch) Object.assign(recNew, pPatch);
+      localStorage.setItem(id, JSON.stringify(recNew));
       added++;
       const ym = date.slice(0, 7);
       if (!latestYm || ym > latestYm) latestYm = ym;
@@ -5508,6 +5546,52 @@ function asc(a, b) { return a - b; }
     return changed;
   }
 
+  /* =====================================================
+     v32 · 포인트 결제 자동 제외 규칙
+     - 결제수단이 포인트 결제(예: 네이버페이 간편결제(포인트))인 지출은 현금·자산이 줄지 않으므로 합계에서 자동으로 뺸다.
+     - 이미 사용자가 '합계에서 제외'를 직접 꺼 둔 건(pointKeep)은 건드리지 않는다(수동 해제 존중).
+     - '롯데 포인트플러스 카드'처럼 '카드'가 들어간 실제 신용카드 결제수단은 포인트 결제가 아니다(isPointPayment).
+     - 앱 시작·뱅크샐러드 가져오기·드라이브 동기화·백업 복원 뒤에 적용된다.
+     ===================================================== */
+  const POINT_MEMO = '포인트 결제 (합계 제외)';
+  function pointMemoWith(memo) {
+    const m = String(memo || '').trim();
+    if (m.indexOf('포인트 결제') !== -1) return m;
+    return m ? m + ' / ' + POINT_MEMO : POINT_MEMO;
+  }
+  /* 포인트 결제라서 바꿔야 할 내용이 있으면 바뀐 거래를, 없으면 null을 돌려준다 */
+  function pointExcludedPatch(t) {
+    if (!t || t.type !== '지출' || !isPointPayment(t)) return null;
+    if (t.pointKeep) return null;
+    const memo = pointMemoWith(t.memo);
+    if (t.excluded === true && memo === String(t.memo || '')) return null;
+    return Object.assign({}, t, { excluded: true, memo, updatedAt: Date.now() });
+  }
+  function normalizePointInStore() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('tx_') && !k.startsWith('tx_del_')) keys.push(k);
+    }
+    let changed = 0;
+    for (const k of keys) {
+      let t = null;
+      try { t = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+      const next = pointExcludedPatch(t);
+      if (!next) continue;
+      try { localStorage.setItem(k, JSON.stringify(next)); changed++; } catch (e) {}
+    }
+    return changed;
+  }
+  function applyPointRule() {
+    const changed = normalizePointInStore();
+    if (!changed) return 0;
+    invalidate();
+    if (syncStateReady) syncOnLocalChange('tx');
+    else { try { syncSetDirtyFlag(); } catch (e) {} }
+    return changed;
+  }
+
   $('#bsFile').addEventListener('change', async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -5531,6 +5615,7 @@ function asc(a, b) { return a - b; }
       const { added, skipped, latestYm } = importTxRows(parsed.txRows);
       applyCheongssoRule();
       applyInsuranceRule();
+      applyPointRule();
 
       let balMsg = '';
       let hasBal = false;
@@ -5770,17 +5855,20 @@ function asc(a, b) { return a - b; }
     const confirmed = monthConfirmedPlan(key);
     const expected = confirmed.total;   /* v28 · 이번 달 확정 지출액 = 남은 현금·계좌 고정 + 이번 달 중순 카드값 + 추가 예상 */
     const basis = basisIncome(key);
-    /* v30 · 지금 가용한 금액 = 현재 메인통장 잔액 + 지난달 입금 중 아직 안 들어온 예정분 − 이번 달 실제 지출 − 이번 달 확정 지출액
+    /* v32 · 지금 가용한 금액 = 현재 자산 기준 — 현재 메인통장 잔액 − 이번 달 실제 지출 − 이번 달 확정 지출액
+       (아직 안 들어온 지난달 입금 예정액은 여기에 넣지 않는다 · 미입금 예정은 별도 금액으로 보여 준다)
+       · 예정액 입금 시 잔존자산 = 지금 가용한 금액 + 아직 안 들어온 지난달 입금 예정액(incomeAdd)
        · 실제 입금이 이미 들어온 달(basis.source === 'actual')은 그 돈이 통장 잔액에 들어 있으므로 더하지 않는다(+0원 · 중복 합산 방지)
-       · 아직 안 들어온 예정분(estimate)만 잔액에 없으므로 더한다
-       · 메인통장 잔액이 없으면(v29 폴백) 지난달 입금 − 이번 달 지출 − 확정 지출액 */
+       · 아직 안 들어온 예정분(estimate)만 incomeAdd로 잡는다
+       · 메인통장 잔액이 없으면(v29 폴백) 지난달 입금 − 이번 달 지출 − 확정 지출액 (예정액 입금 시 잔존자산 = 같은 금액) */
     const bal = (key === currentYmKey()) ? mainBalanceValue() : null;   /* v30 · 잔액 기준은 지금 보는 이번 달 카드에만 적용 (다른 달은 그 달 수입 기준 요약) */
     const balMode = bal !== null;
-    const incomeAdd = balMode ? (basis.source === 'estimate' ? basis.amount : 0) : basis.amount;
-    const avail = (balMode ? bal : 0) + incomeAdd - st.exp - expected;
+    const incomeAdd = balMode ? (basis.source === 'estimate' ? basis.amount : 0) : 0;
+    const avail = (balMode ? bal : basis.amount) - st.exp - expected;
+    const availAfterIncome = avail + incomeAdd;
     return Object.assign({}, plan, {
       extra, expected, confirmed, basis, income: basis.amount, actualIncome: st.inc, expense: st.exp,
-      bal, balMode, incomeAdd, avail
+      bal, balMode, incomeAdd, avail, availAfterIncome
     });
   }
   /* v30 · cfg.mainBalance(숫자 또는 null)를 계산용 금액으로 */
@@ -5880,6 +5968,8 @@ function asc(a, b) { return a - b; }
     const unmapped = [];
     for (const t of all) {
       if (t.type !== '지출' || isExcluded(t, dup) || !isCreditCardMethod(t.method)) continue;
+      /* v32 · 포인트 결제 — 어느 카드 청구액에도 넣지 않고 미매핑 간편결제 목록에도 넣지 않는다 */
+      if (isPointPayment(t)) continue;
       const date = String(t.date || '');
       const direct = cardRuleForMethod(t.method, rules);
       let target = null, viaEasy = false;
@@ -5943,11 +6033,14 @@ function asc(a, b) { return a - b; }
       return out;
     }).filter(c => c.cnt > 0 || c.total > 0);
     allList.sort(txSort);
-    /* 청구에서 빠진 결제(전월 기준): 체크카드(통장에서 바로 출금) · 합계 제외 */
+    /* 청구에서 빠진 결제(전월 기준): 체크카드(통장에서 바로 출금) · 합계 제외 · 포인트 결제
+       v32 · 포인트 결제(isPointPayment)는 어느 카드로도 청구되지 않고 자산도 줄지 않으므로 '합계 제외'와 따로 모은다 */
     const prevAll = all.filter(t => String(t.date || '').slice(0, 7) === prevYm);
-    const checkList = prevAll.filter(t => t.type === '지출' && !isExcluded(t, dup) && isCardMethod(t.method) && !isCreditCardMethod(t.method));
+    const pointList = prevAll.filter(t => t.type === '지출' && isPointPayment(t)).sort(txSort);
+    const pointSum = pointList.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+    const checkList = prevAll.filter(t => t.type === '지출' && !isExcluded(t, dup) && !isPointPayment(t) && isCardMethod(t.method) && !isCreditCardMethod(t.method)).sort(txSort);
     const checkSum = checkList.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
-    const exclList = prevAll.filter(t => t.type === '지출' && t.excluded && isCardMethod(t.method));
+    const exclList = prevAll.filter(t => t.type === '지출' && t.excluded && !isPointPayment(t) && isCardMethod(t.method)).sort(txSort);
     const exclSum = exclList.reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
     /* 카드값에 이미 찍힌 카드 고정과, 아직 이 청구 기간 내역에 안 찍힌 카드 고정(안내용 · 이 청구서가 나갈 카드만) */
     let listedFixedCnt = 0, listedFixedSum = 0;
@@ -5976,6 +6069,7 @@ function asc(a, b) { return a - b; }
       /* 결제수단(카드)별 — 이름, { sum: 청구 예상액(할인·수수료 반영), n: 건수, card: 결제수단 이름 } */
       byMethod: outCards.map(c => [c.label || c.card, { sum: c.total, n: c.cnt, card: c.card }]),
       checkSum, checkCnt: checkList.length, exclSum, exclCnt: exclList.length,
+      checkList, exclList, pointList, pointSum, pointCnt: pointList.length,
       listedFixedCnt, listedFixedSum,
       unbilled, unbilledSum: unbilled.reduce((s, f) => s + (Number(f.amount) || 0), 0),
       unmapped, unmappedSum, unmappedCnt: unmapped.length,
@@ -6082,8 +6176,9 @@ function asc(a, b) { return a - b; }
 
     /* v8 · Monthly available card: 지난달(M-1) 입금 − 이번 달(M) 지출 − 이번 달 확정 지출액 = 이번 달 가용 금액
        v28 · 확정 지출액 = 이번 달 남은 현금·계좌 고정 + 이번 달 중순 카드값(전달 신용카드 지출) + 추가 예상
-       v30 · 지금 가용한 금액 = 현재 메인통장 잔액 + 아직 안 들어온 지난달 입금 예정분 − 이번 달 실제 지출 − 이번 달 확정 지출액
-             (실제 입금이 들어온 달은 잔액에 포함돼 있으므로 +0원 · 잔액이 없으면 지난달 입금 기준 폴백) */
+       v32 · 지금 가용한 금액 = 현재 자산 기준 — 현재 메인통장 잔액 − 이번 달 실제 지출 − 이번 달 확정 지출액 (아직 안 들어온 입금 예정액은 제외)
+             · 예정액 입금 시 잔존자산 = 지금 가용한 금액 + 아직 안 들어온 지난달 입금 예정액 — 하단 입금 블록에 실제 입금 박스 바로 위로 배치
+             · 실제 입금이 들어온 달은 잔액에 포함돼 있으므로 +0원(중복 합산 방지) · 잔액이 없으면 지난달 입금 기준 폴백 */
     const mp = monthlyPlan(ym, st);
     const basis = mp.basis;
     const prevYm = basis.prevYm;
@@ -6097,13 +6192,14 @@ function asc(a, b) { return a - b; }
     $('#monthDate').textContent = isNowMonth
       ? `${curYear}년 ${curMonth}월 기준 · 오늘 ${nowD.getMonth() + 1}월 ${nowD.getDate()}일`
       : `${curYear}년 ${curMonth}월 내역 기준`;
-    setAnimatedNumber($('#monthAvail'), 'monthAvail', mp.avail, fmt);
+    /* v32 · 큰 숫자는 현재 자산 기준 잔존금액 — 음수는 ‘−’ 부호로 보여 준다 */
+    setAnimatedNumber($('#monthAvail'), 'monthAvail', mp.avail, v => (v < 0 ? '−' + fmt(-v) : fmt(v)));
     const badgeEl = $('#monthBadge');
     if (badgeEl) badgeEl.textContent = balMode ? '메인통장 잔액 기준' : '지난달 입금 기준';
     $('#monthCaption').textContent = mp.avail < 0
-      ? (balMode ? '메인 통장 잔액과 아직 안 들어온 입금으로도 이번 달에 나갈 돈이 더 많아요'
+      ? (balMode ? '현재 메인 통장 잔액만으로는 이번 달 쓴 돈과 확정 지출액을 다 감당하지 못해요'
         : '지난달에 입금된 돈보다 이번 달에 나갈 돈이 더 많아요')
-      : (balMode ? '현재 메인 통장 잔액에 아직 안 들어온 입금을 더하고, 이번 달 쓴 돈과 확정 지출액을 빼고 남은 금액이에요'
+      : (balMode ? '현재 메인 통장 잔액에서 이번 달 쓴 돈과 확정 지출액을 빼고 남은 금액이에요'
         : '지난달에 입금된 돈에서 이번 달 쓴 돈과 확정 지출액을 빼고 남은 금액이에요');
     /* v30 · 현재 메인통장 잔액 행 — 이번 달 카드일 때만 보이고, 탭하면 잔액 수정 시트(openCashSheet) */
     const balRowEl = $('#monthBalRow');
@@ -6151,6 +6247,20 @@ function asc(a, b) { return a - b; }
         incSubEl.textContent = `${prevMo}월 입금 ${basis.actualN}건 · 이번 달 가용 금액 기준`;
       }
     }
+    /* v32 · 예정액 입금 시 잔존자산 = 지금 가용한 금액(현재 자산 기준) + 아직 안 들어온 지난달 입금 예정액
+       — 입금 예정액이 0(없거나 이미 입금됨)이면 행을 숨깁니다 */
+    const remainRowEl = $('#monthRemainRow');
+    const showRemain = balMode && mp.incomeAdd > 0;
+    if (remainRowEl) {
+      remainRowEl.hidden = !showRemain;
+      remainRowEl.classList.toggle('neg', mp.availAfterIncome < 0);
+      if (showRemain) {
+        $('#monthRemain').textContent = fmtSigned(mp.availAfterIncome);
+        $('#monthRemainSub').innerHTML =
+          `<span class="mbs-l">현재 자산 기준 ${fmtSigned(mp.avail)} + 지난달(${prevMo}월) 입금 예정 ${fmtSigned(mp.incomeAdd)}</span>`
+          + `<span class="mbs-l">예정액까지 들어오면 남는 금액</span>`;
+      }
+    }
     $('#monthExpense').textContent = `− ${fmt(st.exp)}`;
     $('#monthExpenseSub').textContent = `${st.expN}건 · 합계 제외 내역 빼고`;
     const mpConf = mp.confirmed;
@@ -6161,7 +6271,7 @@ function asc(a, b) { return a - b; }
       + (mp.extra ? `<span class="mbs-l">+ 추가 예상 ${fmt(mp.extra)}</span>` : '');
     if (balMode) {
       $('#monthNote').textContent = incEst
-        ? `= 현재 메인통장 잔액 + 지난달(${prevMo}월) 입금 예정(아직 안 들어온 돈) − 이번 달 지출액 − 확정 지출액 · 확정 지출액은 남은 현금 고정과 ${thisMo}월 중순 카드값(${prevMo}월 카드 지출)을 더한 금액이에요. 실제 입금이 들어오면 그 돈은 잔액에 들어 있으므로 더하지 않고 +0원으로 계산해요(중복 합산 방지).`
+        ? `= 현재 메인통장 잔액 − 이번 달 지출액 − 확정 지출액 = 지금 가용한 금액(현재 자산 기준). 여기에 지난달(${prevMo}월) 입금 예정(아직 안 들어온 돈)을 더하면 예정액 입금 시 잔존자산이 돼요. 확정 지출액은 남은 현금 고정과 ${thisMo}월 중순 카드값(${prevMo}월 카드 지출)을 더한 금액이에요. 실제 입금이 들어오면 그 돈은 잔액에 들어 있으므로 더하지 않고 +0원으로 계산해요(중복 합산 방지).`
         : `= 현재 메인통장 잔액 − 이번 달 지출액 − 확정 지출액 · 지난달(${prevMo}월) 입금은 이미 통장 잔액에 들어 있어 따로 더하지 않았어요(+0원). 확정 지출액은 남은 현금 고정과 ${thisMo}월 중순 카드값(${prevMo}월 카드 지출)을 더한 금액이에요.`;
     } else {
       $('#monthNote').textContent = (basis.source === 'actual' || basis.source === 'estimate')
@@ -6174,7 +6284,7 @@ function asc(a, b) { return a - b; }
     const dep = depositIncome(ym);
     const depHas = dep.actual > 0 || dep.expected > 0;
     $('#monthRefBox').classList.toggle('is-empty', !depHas);
-    $('#monthRefTitle').innerHTML = `이번 달(${thisMo}월) 입금 <span class="ref-go" aria-hidden="true">›</span>`;
+    $('#monthRefTitle').innerHTML = `이번 달(${thisMo}월) 실제 입금 <span class="ref-go" aria-hidden="true">›</span>`;
     $('#monthRefFlag').textContent = `다음 달 기준`;
     $('#monthRefAmount').textContent = dep.actual > 0 ? '+' + fmt(dep.actual) : '아직 0원';
     $('#monthRefSub').textContent = depHas
@@ -6440,11 +6550,14 @@ function asc(a, b) { return a - b; }
     } else if (t.csAuto) {
       tags += '<span class="tag tag-gray">청소싹싹 240만 출금</span>';
     }
-    if (eff) tags += '<span class="tag tag-gray">합계 제외</span>';
+    if (eff) tags += isPointPayment(t) ? '<span class="tag tag-gray">🪙 포인트 결제 · 제외</span>' : '<span class="tag tag-gray">합계 제외</span>';
+    else if (isPointPayment(t)) tags += '<span class="tag tag-gray">🪙 포인트 결제</span>';
+    /* v32 · 포인트 결제는 배지(“🪙 포인트 결제 · 제외”)가 긴 결제수단 글자에 밀려 잘리지 않게 맨 앞에 둔다 */
+    const metaHtml = isPointPayment(t) ? (tags + ' ' + esc(metaText)) : (esc(metaText) + tags);
     return `<div class="tx-row${eff ? ' is-excluded' : ''}" role="button" tabindex="0" data-id="${esc(t.id)}">
       <div class="tx-main">
         <div class="tx-title">${esc(t.content || t.cat || '내역')}</div>
-        <div class="tx-meta">${esc(metaText)}${tags}</div>
+        <div class="tx-meta">${metaHtml}</div>
       </div>
       <div class="tx-right"><div class="tx-amt num ${amtCls}">${sign}${fmt(t.amount)}</div></div>
     </div>`;
@@ -6787,8 +6900,13 @@ function asc(a, b) { return a - b; }
       </div>
       <div class="mc-row total">
         <div class="mc-label">지금 가용한 금액</div>
-        <div class="mc-val num${mpManage.avail < 0 ? ' neg' : ''}">${fmt(mpManage.avail)}</div>
+        <div class="mc-val num${mpManage.avail < 0 ? ' neg' : ''}">${fmtSigned(mpManage.avail)}</div>
       </div>
+      ${mpManage.incomeAdd > 0 ? `
+      <div class="mc-row">
+        <div><div class="mc-label">예정액 입금 시 잔존자산</div><div class="mc-sub">지금 가용한 금액 ${fmtSigned(mpManage.avail)} + 지난달 입금 예정 ${fmtSigned(mpManage.incomeAdd)}</div></div>
+        <div class="mc-val num${mpManage.availAfterIncome < 0 ? ' neg' : ''}">${fmtSigned(mpManage.availAfterIncome)}</div>
+      </div>` : ''}
       <div class="mc-row">
         <div><div class="mc-label">용돈 통장${cfg.allowAccount ? ` · ${esc(cfg.allowAccount)}` : ''}</div><div class="mc-sub">${allowance === null ? '아직 불러온 잔액이 없어요' : (cfg.allowDate ? fmtDateDot(cfg.allowDate) + ' 기준' : '')}</div></div>
         <div class="mc-val num">${allowance === null ? '—' : fmt(allowance)}</div>
@@ -7121,6 +7239,7 @@ function asc(a, b) { return a - b; }
     if (kind === 'expense') return dHomeExpense(ym);
     if (kind === 'expected') return dHomeExpected(ym);
     if (kind === 'avail') return dHomeAvail(ym);
+    if (kind === 'remain') return dHomeRemain(ym);
     if (kind === 'ref') return dRef(ym);
     if (kind === 'nextIncome') return dNextIncome(ym);
     if (kind === 'nextExpense') return dNextExpense(ym);
@@ -7332,7 +7451,48 @@ function asc(a, b) { return a - b; }
     }, keep);
   }
 
-  /* v30 · 지금 가용한 금액 계산 근거 — 현재 메인통장 잔액 + 아직 안 들어온 지난달 입금 예정 − 이번 달 실제 지출 − 확정 지출액
+  /* v32 · 예정액 입금 시 잔존자산 계산 근거 — 지금 가용한 금액(현재 자산 기준) + 아직 안 들어온 지난달 입금 예정액 */
+  function dHomeRemain(ym, keep) {
+    const key = ym || ymKey();
+    openDetail('예정액 입금 시 잔존자산', () => {
+      const dup = getDupInfo();
+      const st = monthStats(dtTxIn(key), dup);
+      const mp = monthlyPlan(key, st);
+      const b = mp.basis;
+      const thisMo = Number(key.slice(5, 7));
+      const prevMo = Number(b.prevYm.slice(5, 7));
+      const incEst = b.source === 'estimate';
+      const pos = mp.availAfterIncome >= 0;
+      let html = dtHero('예정액 입금 시 잔존자산', fmtSigned(mp.availAfterIncome),
+        `지금 가용한 금액 ${fmtSigned(mp.avail)}(현재 자산 기준) + 지난달(${prevMo}월) 입금 예정 ${fmtSigned(mp.incomeAdd)}`,
+        pos ? 'green' : 'neg');
+      html += dtSec('계산', dtCalc([
+        { k: '현재 메인통장 잔액', v: mp.bal === null ? '—' : '+ ' + fmt(mp.bal) },
+        { k: '이번 달 실제 지출', v: '− ' + fmt(st.exp) },
+        { k: '이번 달 확정 지출액', v: '− ' + fmt(mp.expected) },
+        { k: '지금 가용한 금액 (현재 자산 기준)', v: fmtSigned(mp.avail), cls: 'total' + (mp.avail < 0 ? ' neg' : '') },
+        { k: mp.incomeAdd > 0 ? `지난달(${prevMo}월) 입금 예정 (아직 안 들어온 돈)` : `지난달(${prevMo}월) 입금 (이미 잔액에 포함 · 미입금 예정 없음)`, v: mp.incomeAdd > 0 ? fmtSigned(mp.incomeAdd) : '+ 0원', cls: mp.incomeAdd > 0 ? '' : 'sub' },
+        { k: '예정액 입금 시 잔존자산', v: fmtSigned(mp.availAfterIncome), cls: 'total' + (pos ? '' : ' neg') }
+      ]));
+      const rows = [
+        dtRow({ name: '지금 가용한 금액 (현재 자산 기준)', sub: '현재 메인통장 잔액 − 이번 달 실제 지출 − 확정 지출액', val: fmtSigned(mp.avail), act: dtAct(() => dHomeAvail(key, true)) }),
+        dtRow({ name: incEst ? `지난달(${prevMo}월) 입금 예정` : `지난달(${prevMo}월) 입금 (잔액 포함)`, sub: incEst ? `${b.inc.days}일 출근 기준 · 아직 안 들어온 예정분` : '이미 통장 잔액에 들어 있어 더하지 않음', val: mp.incomeAdd > 0 ? fmtSigned(mp.incomeAdd) : '+ 0원', act: dtAct(() => dBasisIncome(key, true)) }),
+        dtRow({ name: '이번 달 확정 지출액', sub: '현금 고정 ' + mp.confirmed.cash.cnt + '건 + ' + thisMo + '월 중순 카드값' + (mp.extra ? ' + 추가 예상' : ''), val: '− ' + fmt(mp.expected), act: dtAct(() => dHomeExpected(key, true)) })
+      ];
+      html += dtSec('구성', dtRows(rows));
+      html += dtNote(mp.incomeAdd > 0
+        ? `현재 메인통장 잔액에서 이번 달 쓴 돈과 확정 지출액을 빼면 ${fmtSigned(mp.avail)}이에요(현재 자산 기준). 여기에 아직 안 들어온 지난달(${prevMo}월) 입금 예정 ${fmtSigned(mp.incomeAdd)}이 들어오면 ${fmtSigned(mp.availAfterIncome)}이 남아요. ${incEst ? '실제 입금이 들어오면 그 돈은 통장 잔액에 포함되므로 다시 더하지 않고 +0원으로 계산해요(중복 합산 방지).' : '지난달 입금은 이미 통장 잔액에 들어 있어 따로 더하지 않았어요(+0원).'}`
+        : `아직 안 들어온 입금 예정이 없어서 지금 가용한 금액(현재 자산 기준 ${fmtSigned(mp.avail)})이 곧 예정액 입금 시 잔존자산이에요.`);
+      html += dtActions([
+        { label: '가용 금액 계산 보기', cls: 'btn-primary', act: dtAct(() => dHomeAvail(key, true)) },
+        { label: '잔액 수정', act: dtAct(() => openCashSheet()) }
+      ]);
+      return html;
+    }, keep);
+  }
+
+  /* v32 · 지금 가용한 금액 계산 근거 — 현재 자산 기준: 현재 메인통장 잔액 − 이번 달 실제 지출 − 확정 지출액
+     (아직 안 들어온 지난달 입금 예정액은 넣지 않고, '예정액 입금 시 잔존자산'으로 따로 보여 준다)
      잔액에는 이미 입금된 돈이 들어 있어 실제 입금된 달은 +0원, 잔액이 없으면 v29 지난달 입금 기준으로 계산한다 */
   function dHomeAvail(ym, keep) {
     openDetail(monthLabelKo(ym) + ' 가용 금액 계산', () => {
@@ -7347,18 +7507,14 @@ function asc(a, b) { return a - b; }
       const cf = mp.confirmed;
       const incName = b.source === 'cur' ? `이번 달(${thisMo}월) 입금` : `지난달(${prevMo}월) 입금`;
       const incLabel = incName + (incEst ? ' 예정' : '');
-      let html = dtHero('지금 가용한 금액', fmt(mp.avail),
+      let html = dtHero('지금 가용한 금액', fmtSigned(mp.avail),
         balMode
-          ? (incEst
-            ? '현재 메인통장 잔액 + 지난달 입금 예정 − 이번 달 실제 지출 − 확정 지출액'
-            : '현재 메인통장 잔액 − 이번 달 실제 지출 − 확정 지출액 · 입금은 잔액에 포함')
+          ? '현재 자산 기준 — 현재 메인통장 잔액 − 이번 달 실제 지출 − 확정 지출액 (미입금 예정액 제외)'
           : `${monthLabelKo(b.prevYm)} 입금 − 이번 달 실제 지출 − 확정 지출액`,
         mp.avail < 0 ? 'neg' : '');
       const calc = [];
       if (balMode) {
         calc.push({ k: '현재 메인통장 잔액' + (cfg.balanceDate ? ' (' + fmtDateDot(cfg.balanceDate) + ')' : ''), v: '+ ' + fmt(mp.bal) });
-        if (incEst) calc.push({ k: `지난달(${prevMo}월) 입금 예정 (아직 안 들어온 돈)`, v: '+ ' + fmt(b.amount) });
-        else calc.push({ k: `${incName} (이미 통장 잔액에 포함)`, v: '+ 0원', cls: 'sub' });
       } else {
         calc.push({ k: incLabel, v: '+ ' + fmt(b.amount) });
       }
@@ -7367,7 +7523,12 @@ function asc(a, b) { return a - b; }
       calc.push({ k: '현금·계좌 고정 ' + cf.cash.cnt + '건', v: fmt(cf.cash.sum), cls: 'sub' });
       calc.push({ k: thisMo + '월 중순 카드값 (카드 ' + cf.bill.cards.length + '곳 · 이용기간 내 ' + cf.bill.cnt + '건)', v: fmt(cf.bill.total), cls: 'sub' });
       calc.push({ k: '추가 예상 지출', v: fmt(mp.extra), cls: 'sub' });
-      calc.push({ k: '지금 가용한 금액', v: fmt(mp.avail), cls: 'total' + (mp.avail < 0 ? ' neg' : '') });
+      calc.push({ k: '지금 가용한 금액' + (balMode ? ' (현재 자산 기준)' : ''), v: fmtSigned(mp.avail), cls: 'total' + (mp.avail < 0 ? ' neg' : '') });
+      if (balMode) {
+        if (incEst) calc.push({ k: `지난달(${prevMo}월) 입금 예정 (아직 안 들어온 돈)`, v: '+ ' + fmt(b.amount) });
+        else calc.push({ k: `${incName} (이미 통장 잔액에 포함)`, v: '+ 0원', cls: 'sub' });
+        calc.push({ k: '예정액 입금 시 잔존자산', v: fmtSigned(mp.availAfterIncome), cls: 'total' + (mp.availAfterIncome < 0 ? ' neg' : '') });
+      }
       html += dtSec('계산', dtCalc(calc));
       const rows = [];
       if (ym === currentYmKey()) rows.push(dtRow({
@@ -7385,11 +7546,12 @@ function asc(a, b) { return a - b; }
           val: '+ ' + fmt(b.amount), act: dtAct(() => dBasisIncome(ym, true))
         }));
       }
+      if (balMode) rows.push(dtRow({ name: '예정액 입금 시 잔존자산', sub: '지금 가용한 금액 + 아직 안 들어온 입금 예정', val: fmtSigned(mp.availAfterIncome), act: dtAct(() => dHomeRemain(ym, true)) }));
       rows.push(dtRow({ name: '이번 달 실제 지출', sub: st.expN + '건', val: '− ' + fmt(st.exp), act: dtAct(() => dHomeExpense(ym, true)) }));
       rows.push(dtRow({ name: '이번 달 확정 지출액', sub: '현금 고정 ' + cf.cash.cnt + '건 + ' + thisMo + '월 중순 카드값' + (mp.extra ? ' + 추가 예상' : ''), val: '− ' + fmt(mp.expected), act: dtAct(() => dHomeExpected(ym, true)) }));
       html += dtSec('구성', dtRows(rows));
       html += dtNote(balMode
-        ? `현재 메인통장 잔액(${fmt(mp.bal)}${cfg.balanceDate ? ', ' + fmtDateDot(cfg.balanceDate) + ' 기준' : ''})에서 계산을 시작해요. 잔액에는 이미 들어온 입금이 포함돼 있어서, 지난달 입금이 실제로 들어온 달에는 그 금액을 더하지 않고 +0원으로 계산해요(중복 합산 방지). 아직 안 들어온 예정분만 더하고, 이번 달에 실제로 쓴 돈과 확정 지출액을 뺀 금액이에요. 확정 지출액은 ${thisMo}월에 남은 현금·계좌 고정에 ${thisMo}월 중순 카드값을 더한 금액이에요. 잔액을 비우면 예전처럼 지난달 입금 기준으로 계산해요.`
+        ? `지금 가용한 금액은 현재 자산 기준이에요 — 현재 메인통장 잔액(${fmt(mp.bal)}${cfg.balanceDate ? ', ' + fmtDateDot(cfg.balanceDate) + ' 기준' : ''})에서 이번 달에 실제로 쓴 돈과 확정 지출액을 뺀 금액이에요. 아직 안 들어온 지난달 입금 예정은 여기에 넣지 않고, ${incEst ? `그 예정액(${fmt(b.amount)})까지 들어오면 남는 금액을 '예정액 입금 시 잔존자산'(${fmtSigned(mp.availAfterIncome)})으로 따로 보여 줘요.` : '지난달 입금은 이미 통장 잔액에 들어 있어 +0원으로 계산해요(중복 합산 방지).'} 확정 지출액은 ${thisMo}월에 남은 현금·계좌 고정에 ${thisMo}월 중순 카드값을 더한 금액이에요. 잔액을 비우면 예전처럼 지난달 입금 기준으로 계산해요.`
         : `메인통장 잔액이 없어 지난달 입금 기준으로 계산했어요. 잔액을 입력하면 실제 통장 잔액에서 시작하는 계산으로 바뀌어요. 급여는 일한 달의 다음 달 25일에 들어와요.`);
       html += dtActions([
         { label: '잔액 수정', cls: 'btn-primary', act: dtAct(() => openCashSheet()) },
@@ -7905,12 +8067,13 @@ function asc(a, b) { return a - b; }
       html += dtSec('카드사별 청구액 (예상)', bill.cards.length
         ? dtRows(cardBillRowsHtml(bill))
         : dtEmpty('이 청구 기간에 잡히는 카드 이용 내역이 없어요.'), bill.cards.length + '곳 · ' + bill.cnt + '건');
-      /* 청구에서 뺀 것 — 체크카드(통장에서 바로 출금)·합계 제외 내역 */
-      if (bill.checkCnt || bill.exclCnt) {
+      /* 청구에서 뺀 것 — 체크카드(통장에서 바로 출금)·합계 제외 내역·포인트 결제. 각 행을 누르면 해당 거래 목록이 열린다(v32) */
+      if (bill.checkCnt || bill.exclCnt || bill.pointCnt) {
         html += dtSec('청구에서 뺀 것 (' + prevMo + '월 결제분)', dtRows([
-          dtRow({ name: '체크카드 (통장에서 바로 출금)', sub: bill.checkCnt ? '카드값이 아니라 통장에서 바로 빠져요' : '없음', val: fmt(bill.checkSum) + ' · ' + bill.checkCnt + '건' }),
-          dtRow({ name: '합계 제외 표시 내역', sub: bill.exclCnt ? '취소·반품 확인 등으로 합계에서 뺀 카드 결제' : '없음', val: fmt(bill.exclSum) + ' · ' + bill.exclCnt + '건' })
-        ]), (bill.checkCnt + bill.exclCnt) + '건');
+          dtRow({ name: '체크카드 (통장에서 바로 출금)', sub: bill.checkCnt ? '카드값이 아니라 통장에서 바로 빠져요' : '없음', val: fmt(bill.checkSum) + ' · ' + bill.checkCnt + '건', act: bill.checkCnt ? dtAct(() => dCardBillAside(billYm, 'check', true)) : '' }),
+          dtRow({ name: '합계 제외 표시 내역', sub: bill.exclCnt ? '취소·반품 확인 등으로 합계에서 뺀 카드 결제' : '없음', val: fmt(bill.exclSum) + ' · ' + bill.exclCnt + '건', act: bill.exclCnt ? dtAct(() => dCardBillAside(billYm, 'excl', true)) : '' }),
+          dtRow({ name: '포인트 결제 (합계 제외)', sub: bill.pointCnt ? '현금·카드값이 아니라 포인트로 빠진 결제' : '없음', val: fmt(bill.pointSum) + ' · ' + bill.pointCnt + '건', act: bill.pointCnt ? dtAct(() => dCardBillAside(billYm, 'point', true)) : '' })
+        ]), (bill.checkCnt + bill.exclCnt + bill.pointCnt) + '건');
       }
       /* 어느 카드로 결제됐는지 규칙에 없는 간편결제 — 청구액에 넣지 않고 따로 보여 준다 */
       if (bill.unmappedCnt) {
@@ -7930,6 +8093,28 @@ function asc(a, b) { return a - b; }
       ] : [
         { label: monthLabelKo(billYm) + ' 확정 지출액 보기', cls: 'btn-primary', act: dtAct(() => dHomeExpected(billYm, true)) },
         { label: '고정지출 탭', act: dtAct(() => detailGo('fixed')) }
+      ]);
+      return html;
+    }, keep);
+  }
+  /* v32 · 카드값 시트 '청구에서 뺀 것' 행 — 체크카드·합계 제외·포인트 결제 거래 목록 (거래를 누르면 수정·상세 시트로) */
+  function dCardBillAside(billYm, kind, keep) {
+    const prevMo = Number(shiftYm(billYm, -1).slice(5, 7));
+    const meta = {
+      check: { name: '체크카드 (통장에서 바로 출금)', sub: '카드값이 아니라 통장에서 바로 빠지는 결제', note: '체크카드로 결제한 금액은 다음 달 중순 카드값에 들어가지 않고 통장에서 바로 빠져요.' },
+      excl: { name: '합계 제외 표시 내역', sub: '취소·반품 확인 등으로 합계에서 뺀 카드 결제', note: '합계 제외로 표시한 결제는 카드값과 지출 합계에서 빠져요.' },
+      point: { name: '포인트 결제 (합계 제외)', sub: '현금·카드값이 아니라 포인트로 빠진 결제', note: '포인트 결제는 현금·자산이 줄지 않고 어느 카드로도 청구되지 않아 합계·카드값에서 빼요.' }
+    }[kind];
+    openDetail(prevMo + '월 ' + meta.name, () => {
+      const dup = getDupInfo();
+      const bill = cardBillForMonth(billYm);
+      const list = kind === 'check' ? bill.checkList : kind === 'excl' ? bill.exclList : bill.pointList;
+      const sum = kind === 'check' ? bill.checkSum : kind === 'excl' ? bill.exclSum : bill.pointSum;
+      let html = dtHero(prevMo + '월 ' + meta.name, fmt(sum), meta.sub + ' · ' + list.length + '건 · 청구액에서 제외', 'plain');
+      html += dtSec('내역 (' + list.length + '건)', dtTxBlock(list, dup, '이 달 결제분이 없어요.'), list.length + '건 · ' + fmt(sum));
+      html += dtNote(meta.note + ' 거래를 누르면 내역 수정·상세 시트가 열려요.');
+      html += dtActions([
+        { label: '카드값 시트로 돌아가기', cls: 'btn-primary', act: dtAct(() => detailBack()) }
       ]);
       return html;
     }, keep);
@@ -8613,9 +8798,10 @@ function asc(a, b) { return a - b; }
       updateTxFixUI();
       const eff = isExcluded(t, dup);
       $('#txExcluded').checked = eff;
+      const isPt = isPointPayment(t);
       $('#txExcludeDesc').textContent = dup.autoIds.has(t.id)
         ? (eff ? '가승인 중복 의심으로 합계에서 빠져 있어요' : '가승인 중복 의심이지만 합계에 포함하고 있어요')
-        : '수입·지출 합계와 차트에서 빼요';
+        : (isPt ? '포인트 결제라 자산·합계에서 빼요 (합계에 넣으려면 체크를 끄세요)' : '수입·지출 합계와 차트에서 빼요');
       const dn = $('#txDupNote');
       if (dup.dupIds.has(t.id)) {
         dn.classList.remove('hidden');
@@ -8624,7 +8810,10 @@ function asc(a, b) { return a - b; }
         dn.classList.add('hidden');
       }
       const rn = $('#txRuleNote');
-      if (t.csRule === 'v9' && csIsSource(t) && csRawAmount(t) !== Math.abs(Number(t.amount) || 0)) {
+      if (isPt) {
+        rn.classList.remove('hidden');
+        rn.textContent = '포인트 결제는 현금·자산이 줄지 않아 수입·지출 합계와 카드값에서 빼요. 합계에 넣으려면 아래 “합계에서 제외”를 끄고 저장하세요.';
+      } else if (t.csRule === 'v9' && csIsSource(t) && csRawAmount(t) !== Math.abs(Number(t.amount) || 0)) {
         rn.classList.remove('hidden');
         rn.textContent = '청소싹싹 240만 원 제외 규칙이 반영된 입금이에요. 원 입금 ' + fmt(csRawAmount(t)) + ' 중 ' + fmt(csRawAmount(t) - Math.abs(Number(t.amount) || 0)) + '을 뺀 나머지만 수입으로 잡았어요.';
       } else if (t.csAuto) {
@@ -8718,11 +8907,15 @@ function asc(a, b) { return a - b; }
         item.excluded = true;
         item.dupKeep = false;
         if (item.csAuto) delete item.csKeep;
+        delete item.pointKeep;
       } else {
         delete item.excluded;
         if (dup.autoIds.has(item.id)) item.dupKeep = true;
         else delete item.dupKeep;
         if (item.csAuto) item.csKeep = true;
+        /* v32 · 포인트 결제를 사용자가 직접 합계에 넣은 건은 자동 제외 규칙이 다시 빼지 않게 표시 */
+        if (isPointPayment(item)) item.pointKeep = true;
+        else delete item.pointKeep;
       }
     } else {
       const id = `tx_m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -8870,20 +9063,22 @@ function asc(a, b) { return a - b; }
     if (!d) return;
     const bal = d.mainBalance;
     const { fixedSum, remain, remainN, cardTotal, cashRemain, todayD, now } = draftFixedPlan(d);
-    /* v30 · 미리보기도 홈 카드와 같은 공식: 메인통장 잔액 + 아직 안 들어온 지난달 입금 예정 − 이번 달 실제 지출 − 확정 지출액
+    /* v32 · 미리보기도 홈 카드와 같은 공식: 지금 가용한 금액(현재 자산 기준) = 메인통장 잔액 − 이번 달 실제 지출 − 확정 지출액
+       예정액 입금 시 잔존자산 = 지금 가용한 금액 + 아직 안 들어온 지난달 입금 예정액
        확정 지출액 = 남은 현금·계좌 고정(초안 기준) + 이번 달 중순 카드값 + 추가 예상 */
     const ymNow = currentYmKey();
     const stNow = monthStats(getTx().filter(t => (t.date || '').startsWith(ymNow)), getDupInfo());
     const basisNow = basisIncome(ymNow);
     const unreceived = basisNow.source === 'estimate' ? basisNow.amount : 0;
     const confNow = monthConfirmedPlan(ymNow);
-    const avail = (bal === null || bal === undefined) ? null : bal + unreceived - stNow.exp - (cashRemain + confNow.bill.total + confNow.extra);
+    const avail = (bal === null || bal === undefined) ? null : bal - stNow.exp - (cashRemain + confNow.bill.total + confNow.extra);
     const el = $('#cashPreviewVal');
     el.textContent = avail === null ? '—' : fmt(avail);
     el.classList.toggle('neg', avail !== null && avail < 0);
     $('#cashPreviewSub').textContent = avail === null
       ? '메인 통장 잔액을 입력해 주세요'
-      : `메인 ${fmtNum(bal)}원${unreceived ? ` + 미입금 예정 ${fmtNum(unreceived)}원` : ''} − 이번 달 실제 지출 ${fmtNum(stNow.exp)}원 − 확정 지출 ${fmtNum(cashRemain + confNow.bill.total + confNow.extra)}원(현금 고정 ${fmtNum(cashRemain)} · 카드값 ${fmtNum(confNow.bill.total)})`;
+      : `메인 ${fmtNum(bal)}원 − 이번 달 실제 지출 ${fmtNum(stNow.exp)}원 − 확정 지출 ${fmtNum(cashRemain + confNow.bill.total + confNow.extra)}원(현금 고정 ${fmtNum(cashRemain)} · 카드값 ${fmtNum(confNow.bill.total)})`
+        + (unreceived ? ` · 예정액 입금 시 잔존자산 ${fmtSigned(avail + unreceived)}(+ 미입금 예정 ${fmtNum(unreceived)}원)` : '');
     $('#cashPreviewAllow').textContent = (d.allowBalance === null || d.allowBalance === undefined)
       ? '용돈 통장 잔액 —'
       : `용돈 통장 ${fmt(d.allowBalance)}`;
@@ -9044,7 +9239,8 @@ function asc(a, b) { return a - b; }
     return [
       `[${y}년 ${Number(m)}월 원태 가계부]`,
       `수입 ${fmt(st.inc)} / 지출 ${fmt(st.exp)} / 순수지 ${st.net >= 0 ? '+' : ''}${fmt(st.net)}`,
-      `지금 가용한 금액: ${fmt(mp.avail)} (${mp.balMode ? `메인통장 잔액 ${fmt(mp.bal)} + 미입금 예정 ${fmt(mp.incomeAdd)}` : `지난달 입금 ${fmt(mp.income)}`} − 지출 ${fmt(mp.expense)} − 확정 지출 ${fmt(mp.expected)})`,
+      `지금 가용한 금액: ${fmt(mp.avail)} (${mp.balMode ? `메인통장 잔액 ${fmt(mp.bal)}` : `지난달 입금 ${fmt(mp.income)}`} − 지출 ${fmt(mp.expense)} − 확정 지출 ${fmt(mp.expected)})`,
+      ...(mp.incomeAdd > 0 ? [`예정액 입금 시 잔존자산: ${fmtSigned(mp.availAfterIncome)} (지난달 입금 예정 + ${fmt(mp.incomeAdd)} 포함)`] : []),
       `카드 지출: 고정 ${fmt(split.fixedSum)} / 일회성 ${fmt(split.onceSum)}`,
       `통장 잔액: ${mp.bal === null ? '미설정' : fmt(mp.bal)}${mp.bal === null ? '' : ` (${cfg.mainAccount || '메인 통장'}${cfg.balanceDate ? ' · ' + fmtDateDot(cfg.balanceDate) + ' 기준' : ''})`}${allowance === null ? '' : ` · 용돈 통장 ${fmt(allowance)}`}`,
       top ? `대분류 TOP3: ${top}` : '',
@@ -11890,6 +12086,7 @@ function asc(a, b) { return a - b; }
         if (!localStorage.getItem(item.id) && !localStorage.getItem('tx_del_' + item.id)) localStorage.setItem('tx_del_' + item.id, '1');
       });
       normalizeInsuranceInStore();
+      normalizePointInStore();
       invalidate();
     }
     if (obj.workRecords && typeof obj.workRecords === 'object' && !Array.isArray(obj.workRecords)) {
@@ -12285,6 +12482,8 @@ function asc(a, b) { return a - b; }
           } catch (e) {}
           /* v25 · 서버에서 받은 내역에도 보험 대분류 분리 규칙을 적용하고, 바뀌면 서버로 다시 올린다 */
           if (normalizeInsuranceInStore() > 0) out.localNewer = true;
+          /* v32 · 서버에서 받은 내역에도 포인트 결제 자동 제외 규칙을 적용한다 */
+          if (normalizePointInStore() > 0) out.localNewer = true;
           invalidate();
           out.tx = true;
           out.changed = true;
@@ -12860,6 +13059,8 @@ function asc(a, b) { return a - b; }
   applyCheongssoRule();
   /* v25 · 예전에 '금융/보험'으로 저장된 건을 '보험' 대분류로 옮긴다 */
   applyInsuranceRule();
+  /* v32 · 포인트 결제는 현금·자산에서 빠지지 않으므로 합계에서 자동 제외한다 */
+  applyPointRule();
 
   histInit();
   renderAll();
