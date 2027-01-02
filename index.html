@@ -838,17 +838,24 @@
   .mb-val { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; flex: 0 0 auto; }
   .month-note { margin-top: 10px; font-size: 11px; opacity: 0.82; line-height: 1.45; word-break: keep-all; }
 
-  /* ---------- Monthly carousel (이번 달 / 다음 달) ---------- */
-  .carousel { position: relative; }
-  .carousel-viewport { overflow: hidden; border-radius: 24px; touch-action: pan-y; cursor: grab; transition: height 0.36s cubic-bezier(0.22, 0.61, 0.36, 1); }
-  .carousel-viewport:active { cursor: grabbing; }
-  .carousel-track {
-    display: flex; width: 200%; align-items: flex-start;
-    transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
-    will-change: transform; user-select: none;
+  /* ---------- Monthly carousel (v33 · 지난 달 / 이번 달 / 다음 달 scroll-snap) ---------- */
+  .carousel { position: relative; min-width: 0; max-width: 100%; }
+  .carousel-viewport {
+    position: relative; width: 100%; max-width: 100%; min-width: 0;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-y;
+    border-radius: 24px; cursor: grab;
+    transition: height 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
+    scrollbar-width: none; -ms-overflow-style: none;
   }
-  .carousel-track.dragging { transition: none; }
-  .carousel-slide { width: 50%; flex: 0 0 50%; min-width: 0; }
+  .carousel-viewport::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .carousel-viewport.dragging { scroll-snap-type: none; cursor: grabbing; }
+  .carousel-viewport:active { cursor: grabbing; }
+  .carousel-track { display: flex; align-items: flex-start; user-select: none; -webkit-user-select: none; }
+  .carousel-slide { flex: 0 0 100%; width: 100%; max-width: 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
   .carousel-slide > .month-card { width: 100%; }
   .carousel-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
   .car-arrow {
@@ -858,13 +865,24 @@
     display: grid; place-items: center; box-shadow: var(--shadow); padding: 0;
   }
   .car-arrow:active { background: var(--surface-2); }
+  .car-arrow:disabled { opacity: 0.32; cursor: default; }
   .car-dots { display: flex; gap: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
   .car-dot {
     border: none; background: transparent; color: var(--muted);
-    font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 999px;
     cursor: pointer; white-space: nowrap; letter-spacing: -0.01em;
   }
   .car-dot.active { background: var(--blue-bg); color: var(--blue-dark); }
+
+  /* v33 · 지난달 카드 (슬레이트 톤) + 카드 상단 월 배지 */
+  .month-card.prev-month {
+    background: linear-gradient(135deg, #5B6C8F 0%, #39445F 100%);
+    box-shadow: 0 12px 28px rgba(57, 68, 95, 0.26);
+  }
+  .month-badge.when { background: rgba(255, 255, 255, 0.34); }
+  .month-when { display: flex; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
+  .month-when .month-badge { flex: 0 0 auto; margin-right: 0; vertical-align: 0; }
+  .month-when .month-date { margin-top: 0; min-width: 0; flex: 0 1 auto; max-width: none; }
 
   .month-card.next {
     background: linear-gradient(135deg, #4C7DF0 0%, #2456C7 100%);
@@ -1713,12 +1731,56 @@
       <div class="carousel" id="monthCarousel">
         <div class="carousel-viewport" id="carViewport">
           <div class="carousel-track" id="carTrack">
-            <div class="carousel-slide" id="carSlide0" role="group" aria-roledescription="슬라이드" aria-label="이번 달 가용 금액">
+            <!-- v33 · Slide 0: 지난달 카드 -->
+            <div class="carousel-slide" id="carSlide0" role="group" aria-roledescription="슬라이드" aria-label="지난달 가용 금액">
+              <article class="month-card prev-month" id="prevMonthCard" aria-label="지난달 가용 금액">
+                <div class="month-top">
+                  <div style="min-width:0;">
+                    <div class="month-label"><span class="month-badge when" id="prevMonthBadge">지난달 · 2026.12</span> 지난달 가용 금액</div>
+                    <div class="month-date" id="prevMonthDate"></div>
+                  </div>
+                </div>
+                <button type="button" class="month-amount-hit" data-dt-home="prevAvail" aria-label="지난달 가용 금액 계산 근거 보기">
+                  <span class="month-amount num" id="prevMonthAvail">—</span><span class="month-go" aria-hidden="true">›</span>
+                </button>
+                <div class="month-caption" id="prevMonthCaption"></div>
+                <div class="month-breakdown">
+                  <button type="button" class="mb-row" data-dt-home="prevExpense">
+                    <div><div class="mb-label">지난달 실제 지출</div><div class="mb-sub" id="prevExpenseSub"></div></div>
+                    <div class="mb-val num" id="prevExpense">0원</div><span class="mb-go" aria-hidden="true">›</span>
+                  </button>
+                  <button type="button" class="mb-row" data-dt-home="prevExpected">
+                    <div><div class="mb-label">지난달 확정 지출액</div><div class="mb-sub multi" id="prevExpectedSub"></div></div>
+                    <div class="mb-val num" id="prevExpected">0원</div><span class="mb-go" aria-hidden="true">›</span>
+                  </button>
+                  <button type="button" class="mb-row" data-dt-home="prevCardBill">
+                    <div><div class="mb-label" id="prevCardBillLabel">지난달 중순 카드값</div><div class="mb-sub" id="prevCardBillSub"></div></div>
+                    <div class="mb-val num" id="prevCardBill">0원</div><span class="mb-go" aria-hidden="true">›</span>
+                  </button>
+                </div>
+                <div class="month-breakdown month-income-block">
+                  <button type="button" class="mb-row" data-dt-home="prevBasis">
+                    <div><div class="mb-label" id="prevBasisLabel">가용 금액 기준 입금</div><div class="mb-sub" id="prevBasisSub"></div></div>
+                    <div class="mb-val num" id="prevBasis">0원</div><span class="mb-go" aria-hidden="true">›</span>
+                  </button>
+                </div>
+                <div class="ref-box prev" id="prevRefBox" data-dt-home="prevRef">
+                  <div class="ref-top">
+                    <span class="ref-title" id="prevRefTitle">지난달 실제 입금 <span class="ref-go" aria-hidden="true">›</span></span>
+                    <span class="ref-flag" id="prevRefFlag">지난달 입금</span>
+                  </div>
+                  <div class="ref-amount num" id="prevRefAmount">—</div>
+                  <div class="ref-sub" id="prevRefSub"></div>
+                </div>
+                <div class="month-note" id="prevMonthNote"></div>
+              </article>
+            </div>
+            <div class="carousel-slide" id="carSlide1" role="group" aria-roledescription="슬라이드" aria-label="이번 달 가용 금액">
               <article class="month-card" id="monthCard" aria-label="이번 달 가용 금액">
                 <div class="month-top">
                   <div style="min-width:0;">
                     <div class="month-label"><span class="month-badge" id="monthBadge">지난달 입금 기준</span> 지금 가용한 금액</div>
-                    <div class="month-date" id="monthDate"></div>
+                    <div class="month-when"><span class="month-badge when" id="monthWhenBadge">이번달 · 2027.01</span><span class="month-date" id="monthDate"></span></div>
                   </div>
                   <button type="button" class="month-edit" id="monthEditBtn" aria-label="확정 지출액 조정">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -1764,12 +1826,12 @@
                 <div class="month-note" id="monthNote"></div>
               </article>
             </div>
-            <div class="carousel-slide" id="carSlide1" role="group" aria-roledescription="슬라이드" aria-label="다음 달 가용 금액">
+            <div class="carousel-slide" id="carSlide2" role="group" aria-roledescription="슬라이드" aria-label="다음 달 가용 금액">
               <article class="month-card next" id="nextMonthCard" aria-label="다음 달 가용 금액">
                 <div class="month-top">
                   <div style="min-width:0;">
                     <div class="month-label"><span class="month-badge">예상</span> 다음 달 가용 금액</div>
-                    <div class="month-date" id="nextMonthDate"></div>
+                    <div class="month-when"><span class="month-badge when" id="nextMonthWhenBadge">다음달 · 2027.02</span><span class="month-date" id="nextMonthDate"></span></div>
                   </div>
                   <button type="button" class="month-edit" id="nextMonthEditBtn" aria-label="다음 달 예상 수입·지출 설정">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -1801,8 +1863,9 @@
         <div class="carousel-nav">
           <button type="button" class="car-arrow prev" id="carPrev" aria-label="이전 카드">‹</button>
           <div class="car-dots" role="tablist" aria-label="가용 금액 카드 선택">
-            <button type="button" class="car-dot active" data-slide="0" role="tab" aria-selected="true">이번 달</button>
-            <button type="button" class="car-dot" data-slide="1" role="tab" aria-selected="false">다음 달</button>
+            <button type="button" class="car-dot" data-slide="0" role="tab" aria-selected="false" id="carDotPrev">지난달</button>
+            <button type="button" class="car-dot active" data-slide="1" role="tab" aria-selected="true" id="carDotCur">이번달</button>
+            <button type="button" class="car-dot" data-slide="2" role="tab" aria-selected="false" id="carDotNext">다음달</button>
           </div>
           <button type="button" class="car-arrow next" id="carNext" aria-label="다음 카드">›</button>
         </div>
@@ -6166,6 +6229,7 @@ function asc(a, b) { return a - b; }
       `<button type="button" class="cs-chip" data-dt-card="${esc(name)}">${esc(name)} <b>${fmt(o.sum)}</b></button>`).join('') + '</div>';
   }
 
+  let lastHomeYm = null;   /* v33 · 홈에서 마지막으로 그린 선택 월 — 월이 바뀔 때만 캐러셀을 이번 달 카드로 되돌린다 */
   function renderHome() {
     const ym = ymKey();
     const dup = getDupInfo();
@@ -6192,6 +6256,9 @@ function asc(a, b) { return a - b; }
     $('#monthDate').textContent = isNowMonth
       ? `${curYear}년 ${curMonth}월 기준 · 오늘 ${nowD.getMonth() + 1}월 ${nowD.getDate()}일`
       : `${curYear}년 ${curMonth}월 내역 기준`;
+    /* v33 · 카드 상단 월 배지 — 어느 달 카드를 보고 있는지 헷갈리지 않게 */
+    const monthWhenBadge = $('#monthWhenBadge');
+    if (monthWhenBadge) monthWhenBadge.textContent = `${isNowMonth ? '이번달' : '선택한 달'} · ${ym.replace('-', '.')}`;
     /* v32 · 큰 숫자는 현재 자산 기준 잔존금액 — 음수는 ‘−’ 부호로 보여 준다 */
     setAnimatedNumber($('#monthAvail'), 'monthAvail', mp.avail, v => (v < 0 ? '−' + fmt(-v) : fmt(v)));
     const badgeEl = $('#monthBadge');
@@ -6320,6 +6387,68 @@ function asc(a, b) { return a - b; }
         ? `${thisMo}월 실제 입금으로 계산했어요.`
         : `${thisMo}월 입금분은 ${prevMo}월 출근일 × 일당으로 예상했고, 이미 ${thisMo}월에 실제 입금이 더 들어오면 그 금액으로 바뀌어요.`)
       + ' 연필을 누르면 일수·일당·추가 예상 지출을 바꿀 수 있어요.';
+    const nextWhenBadge = $('#nextMonthWhenBadge');
+    if (nextWhenBadge) nextWhenBadge.textContent = `다음달 · ${nextYm.replace('-', '.')}`;
+
+    /* v33 · Slide 0: 지난달 가용 금액 카드 — 지난달 내역을 홈 메인카드 슬라이드로 확인한다
+       · 가용 금액 = 지난달 입금 − 지난달 실제 지출 − 지난달 확정 지출액(남은 현금 고정 + 지난달 중순 카드값)
+       · 지난달 통장 잔액은 저장돼 있지 않아 그 달 입금·지출 흐름으로 계산한다
+       · 행을 탭하면 모두 지난달 ym 기준 드릴다운 시트가 열린다(openHomeDetail prev*) */
+    const pYm = shiftYm(ym, -1);
+    const pYmDot = pYm.replace('-', '.');
+    const pMo = Number(pYm.slice(5, 7));
+    const pSt = monthStats(all.filter(t => (t.date || '').startsWith(pYm)), dup);
+    const pMp = monthlyPlan(pYm, pSt);
+    const pBasis = pMp.basis;
+    const pPrevYm = pBasis.prevYm;
+    const pPrevMo = Number(pPrevYm.slice(5, 7));
+    const pConf = pMp.confirmed;
+    const pBill = pConf.bill;
+    const pCard = $('#prevMonthCard');
+    if (pCard) {
+      $('#prevMonthBadge').textContent = `지난달 · ${pYmDot}`;
+      $('#prevMonthDate').textContent = `${monthLabelKo(pYm)} 내역 기준 · 지난달 카드`;
+      setAnimatedNumber($('#prevMonthAvail'), 'prevMonthAvail', pMp.avail, v => (v < 0 ? '−' + fmt(-v) : fmt(v)));
+      const pBalMode = !!pMp.balMode;   /* 선택한 달이 미래라 지난달이 이번 달력 달인 경우: 현재 통장 잔액 기준 */
+      $('#prevMonthCaption').textContent = pBalMode
+        ? (pMp.avail < 0 ? '현재 메인 통장 잔액만으로는 지난달에 쓴 돈과 확정 지출액을 다 감당하지 못해요' : '현재 메인 통장 잔액에서 지난달에 쓴 돈과 확정 지출액을 빼고 남은 금액이에요')
+        : (pMp.avail < 0
+          ? `${pPrevMo}월 입금보다 ${pMo}월에 나간 돈이 더 많았어요`
+          : `${pPrevMo}월 입금에서 ${pMo}월에 쓴 돈과 확정 지출액을 빼고 남은 금액이에요`);
+      $('#prevExpense').textContent = `− ${fmt(pSt.exp)}`;
+      $('#prevExpenseSub').textContent = `${pSt.expN}건 · 합계 제외 내역 빼고`;
+      $('#prevExpected').textContent = `− ${fmt(pMp.expected)}`;
+      $('#prevExpectedSub').innerHTML =
+        `<span class="mbs-l">현금 고정 ${pConf.cash.cnt}건 ${fmt(pConf.cash.sum)}</span>`
+        + `<span class="mbs-l">${pMo}월 중순 카드값 ${fmt(pBill.total)}</span>`
+        + (pMp.extra ? `<span class="mbs-l">+ 추가 예상 ${fmt(pMp.extra)}</span>` : '');
+      $('#prevCardBillLabel').textContent = `${pMo}월 중순 카드값`;
+      $('#prevCardBill').textContent = `− ${fmt(pBill.total)}`;
+      $('#prevCardBillSub').textContent = `카드 ${pBill.cards.length}곳 · 이용기간 내 ${pBill.cnt}건`;
+      $('#prevBasisLabel').textContent = `가용 금액 기준 입금 (${pPrevMo}월)`;
+      $('#prevBasis').textContent = `+ ${fmt(pBasis.amount)}`;
+      $('#prevBasisSub').textContent = pBasis.source === 'estimate'
+        ? `${pBasis.inc ? fmtDays(pBasis.inc.days) : 0}일 출근 기준 · ${pMo}월 가용 금액의 수입`
+        : `${pBasis.n}건 · ${pMo}월 가용 금액의 수입`;
+      $('#prevRefTitle').innerHTML = `${pMo}월 실제 입금 <span class="ref-go" aria-hidden="true">›</span>`;
+      $('#prevRefFlag').textContent = '지난달 입금';
+      $('#prevRefAmount').textContent = pSt.inc > 0 ? '+' + fmt(pSt.inc) : '아직 0원';
+      $('#prevRefSub').textContent = pSt.inc > 0
+        ? `${pSt.incN}건 · ${pMo}월에 통장에 들어온 돈`
+        : `${pMo}월 입금 내역이 없어요`;
+      $('#prevMonthNote').textContent = pBalMode
+        ? `= 현재 메인통장 잔액 − ${pMo}월 지출액 − 확정 지출액 = 지난달 가용 금액(현재 자산 기준). 확정 지출액은 남은 현금 고정과 ${pMo}월 중순 카드값(${pPrevMo}월 카드 지출)을 더한 금액이에요.`
+        : `= ${pPrevMo}월 입금 − ${pMo}월 실제 지출 − ${pMo}월 확정 지출액 · 확정 지출액은 남은 현금 고정과 ${pMo}월 중순 카드값(${pPrevMo}월 카드 지출)을 더한 금액이에요. 지난달 통장 잔액은 저장돼 있지 않아 그 달 입금·지출 흐름으로 계산했어요.`;
+    }
+
+    /* v33 · 캐러셀 점 라벨 — 짧은 월 표시(2026.12 / 2027.01 / 2027.02) */
+    const dotDefs = [[pYm, '지난달'], [ym, '이번달'], [nextYm, '다음달']];
+    $$('#monthCarousel .car-dot').forEach((d, i) => {
+      const def = dotDefs[i];
+      if (!def) return;
+      d.textContent = def[0].replace('-', '.');
+      d.setAttribute('aria-label', `${def[1]} ${monthLabelKo(def[0])} 카드 보기`);
+    });
 
     /* v30 · 홈의 파란 “메인 통장 · 지금 쓸 수 있는 돈” 캐러셀은 제거하고 맨 위 가용 금액 카드에 통합했다.
        (잔액·남은 고정 계산 함수와 상세 시트는 그대로 두고, 혹시 남아 있으면 #cashCard가 있을 때만 그린다) */
@@ -6519,6 +6648,11 @@ function asc(a, b) { return a - b; }
       : '<div class="empty">이번 달 내역이 없어요.<br>뱅크샐러드 파일을 불러오거나 ＋ 내역 추가로 시작해 보세요.</div>';
 
     /* v12 · 내용이 바뀌면 카드 높이가 달라지므로 캐러셀 높이를 다시 맞춘다 */
+    /* v33 · 월을 바꾸면 새 (지난달 · 이번달 · 다음달) 카드로 갱신하고 이번 달 카드(가운데)에서 시작한다 */
+    if (lastHomeYm !== ym) {
+      lastHomeYm = ym;
+      if (typeof monthCarousel !== 'undefined' && monthCarousel) monthCarousel.go(1);
+    }
     if (typeof monthCarousel !== 'undefined' && monthCarousel) monthCarousel.refresh();
     if (typeof cashCarousel !== 'undefined' && cashCarousel) cashCarousel.refresh();
   }
@@ -7235,6 +7369,14 @@ function asc(a, b) { return a - b; }
 
   function openHomeDetail(kind) {
     const ym = ymKey();
+    const pym = shiftYm(ym, -1);
+    /* v33 · 지난달 카드(슬라이드) 드릴다운 — 모두 지난달 ym 기준으로 연다 */
+    if (kind === 'prevAvail') return dHomeAvail(pym);
+    if (kind === 'prevExpense') return dHomeExpense(pym);
+    if (kind === 'prevExpected') return dHomeExpected(pym);
+    if (kind === 'prevCardBill') return dMonthCardBill(pym);
+    if (kind === 'prevBasis') return dBasisIncome(pym);
+    if (kind === 'prevRef') return dRef(pym);
     if (kind === 'income') return dBasisIncome(ym);
     if (kind === 'expense') return dHomeExpense(ym);
     if (kind === 'expected') return dHomeExpected(ym);
@@ -10151,8 +10293,10 @@ function asc(a, b) { return a - b; }
 
   /* =====================================================
      Home card carousels
-     v12 · 공용 캐러셀. 월 수입 기준 카드(이번 달 / 다음 달)와
-     메인 통장 카드(지난 달 / 이번 달 / 다음 달)가 같은 동작을 쓴다.
+     v12 · 공용 캐러셀. 월 수입 기준 카드와 메인 통장 카드가 같은 동작을 쓴다.
+     v33 · scroll-snap 가로 슬라이드(지난 달 / 이번 달 / 다음 달) —
+           scroll-snap-type: x mandatory + 터치·마우스 스와이프 + 점(dot)·화살표 이동.
+           기본 자리는 이번 달 카드(가운데)이고, 월을 바꾸면 새 카드들로 갱신해 다시 이번 달 카드에 둔다.
      ===================================================== */
   function createCarousel(rootSel, initial) {
     const root = document.querySelector(rootSel);
@@ -10164,9 +10308,10 @@ function asc(a, b) { return a - b; }
     const dots = Array.from(root.querySelectorAll('.car-dot'));
     const prevBtn = root.querySelector('.car-arrow.prev');
     const nextBtn = root.querySelector('.car-arrow.next');
-    slides.forEach(s => { s.style.flex = `0 0 ${100 / n}%`; s.style.width = `${100 / n}%`; s.style.maxWidth = `${100 / n}%`; });
     tr.style.width = `${n * 100}%`;
-    let idx = 0;
+    slides.forEach(s => { s.style.flex = `0 0 ${100 / n}%`; s.style.width = `${100 / n}%`; s.style.maxWidth = `${100 / n}%`; });
+    let idx = Math.max(0, Math.min(n - 1, initial || 0));
+    const width = () => vp.clientWidth || 1;
     /* v12 · 캐러셀 상자 높이를 지금 보이는 카드 높이에 맞춘다 (짧은 카드 아래 빈 공간 방지) */
     function applyHeight() {
       const cur = slides[idx];
@@ -10174,27 +10319,61 @@ function asc(a, b) { return a - b; }
       const h = card ? Math.round(card.getBoundingClientRect().height) : 0;
       if (h > 0) vp.style.height = h + 'px';
     }
-    function go(i) {
-      idx = ((i % n) + n) % n;
-      tr.classList.remove('dragging');
-      void tr.offsetWidth;
-      tr.style.transform = `translateX(${-idx * (100 / n)}%)`;
+    function updateNav() {
       dots.forEach((d, di) => {
         const on = di === idx;
         d.classList.toggle('active', on);
         d.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      applyHeight();
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= n - 1;
     }
-    if (prevBtn) prevBtn.addEventListener('click', () => go(idx - 1));
-    if (nextBtn) nextBtn.addEventListener('click', () => go(idx + 1));
-    dots.forEach((d, di) => d.addEventListener('click', () => go(di)));
-    let activeId = null, startX = 0, startY = 0, dx = 0, axis = null, dragging = false, dragEndedAt = 0;
-    const width = () => vp.clientWidth || 1;
+    function snapExact() {
+      const target = idx * width();
+      if (Math.abs(vp.scrollLeft - target) > 1) vp.scrollLeft = target;
+    }
+    let animTimer = null, animating = false;
+    function finishAnim() {
+      if (!animating) return;
+      animating = false;
+      vp.classList.remove('dragging');
+      snapExact();
+    }
+    function scrollToIdx(i, smooth) {
+      idx = Math.max(0, Math.min(n - 1, Math.round(i)));
+      const target = idx * width();
+      clearTimeout(animTimer);
+      updateNav();
+      applyHeight();
+      if (smooth) {
+        animating = true;
+        try { vp.scrollTo({ left: target, behavior: 'smooth' }); }
+        catch (err) { vp.scrollLeft = target; }
+        animTimer = setTimeout(finishAnim, 520);
+      } else {
+        animating = false;
+        vp.classList.remove('dragging');
+        vp.scrollLeft = target;
+      }
+    }
+    function go(i) { scrollToIdx(i, false); }
+    if (prevBtn) prevBtn.addEventListener('click', () => scrollToIdx(idx - 1, true));
+    if (nextBtn) nextBtn.addEventListener('click', () => scrollToIdx(idx + 1, true));
+    dots.forEach((d, di) => d.addEventListener('click', () => scrollToIdx(di, true)));
+
+    /* v33 · 스와이프(터치·마우스 공통) — touch-action: pan-y 라서 가로 이동은 포인터로 직접 움직인다 */
+    let activeId = null, startX = 0, startY = 0, startScroll = 0, baseIdx = 0, dx = 0, axis = null, dragging = false, dragEndedAt = 0;
+    /* 스크롤 위치 → 활성 점 동기화 (트랙패드·휠 등 네이티브 가로 스크롤과 스냅 결과 반영) */
+    vp.addEventListener('scroll', () => {
+      if (animating || dragging || activeId !== null) return;
+      const near = Math.max(0, Math.min(n - 1, Math.round(vp.scrollLeft / width())));
+      if (near !== idx) { idx = near; updateNav(); applyHeight(); }
+    }, { passive: true });
     vp.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activeId = e.pointerId;
       startX = e.clientX; startY = e.clientY;
+      startScroll = vp.scrollLeft; baseIdx = idx;
       dx = 0; axis = null; dragging = false;
     });
     vp.addEventListener('pointermove', e => {
@@ -10205,51 +10384,51 @@ function asc(a, b) { return a - b; }
         axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
         if (axis === 'x') {
           dragging = true;
-          tr.classList.add('dragging');
+          animating = false;
+          clearTimeout(animTimer);
+          vp.classList.add('dragging');
           try { vp.setPointerCapture(e.pointerId); } catch (err) {}
         }
       }
       if (axis !== 'x') return;
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       dx = mx;
-      if ((idx === 0 && dx > 0) || (idx === n - 1 && dx < 0)) dx *= 0.35;
-      tr.style.transform = `translateX(calc(${-idx * (100 / n)}% + ${dx}px))`;
+      vp.scrollLeft = startScroll - dx;
     });
-    function endDrag() {
+    function endDrag(e) {
       if (activeId === null) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== activeId) return;
       activeId = null;
-      tr.classList.remove('dragging');
-      if (!dragging) { go(idx); return; }
-      const moved = dx;
-      const threshold = Math.min(70, width() * 0.16);
-      let next = idx;
-      if (moved <= -threshold) next = idx + 1;
-      else if (moved >= threshold) next = idx - 1;
-      dx = 0;
+      if (!dragging) return;
       dragging = false;
-      dragEndedAt = Date.now();
-      go(next);
+      const moved = dx; dx = 0;
+      dragEndedAt = performance.now();
+      const threshold = Math.min(70, width() * 0.16);
+      let next = baseIdx;
+      if (moved <= -threshold) next = baseIdx + 1;
+      else if (moved >= threshold) next = baseIdx - 1;
+      else next = Math.round(vp.scrollLeft / width());
+      scrollToIdx(next, true);   /* .dragging 유지(스냅 잠시 끔) → 도착하면 finishAnim이 다시 켠다 */
     }
     vp.addEventListener('pointerup', endDrag);
     vp.addEventListener('pointercancel', endDrag);
     window.addEventListener('pointerup', endDrag);
     vp.addEventListener('click', e => {
-      if (Date.now() - dragEndedAt < 320) { e.stopPropagation(); e.preventDefault(); }
+      if (performance.now() - dragEndedAt < 320) { e.stopPropagation(); e.preventDefault(); }
     }, true);
-    window.addEventListener('resize', () => go(idx));
-    /* overflow:hidden 상자도 스크롤(포커스·scrollIntoView)로 밀릴 수 있어 되돌린다 */
-    const resetScroll = () => { if (vp.scrollLeft !== 0) vp.scrollLeft = 0; };
-    vp.addEventListener('scroll', resetScroll);
+    window.addEventListener('resize', () => scrollToIdx(idx, false));
+    if ('onscrollend' in window) vp.addEventListener('scrollend', finishAnim);
     vp.addEventListener('focusin', e => {
       const slide = e.target.closest && e.target.closest('.carousel-slide');
       if (!slide) return;
       const si = slides.indexOf(slide);
-      if (si !== -1 && si !== idx) go(si);
+      if (si !== -1 && si !== idx) scrollToIdx(si, true);
     });
-    go(initial || 0);
-    return { go, current: () => idx, refresh: applyHeight };
+    scrollToIdx(idx, false);
+    return { go, current: () => idx, refresh: () => { applyHeight(); snapExact(); } };
   }
-  const monthCarousel = createCarousel('#monthCarousel', 0);
+  /* v33 · 홈 메인카드 캐러셀은 지난 달(0) · 이번 달(1) · 다음 달(2) — 이번 달 카드에서 시작한다 */
+  const monthCarousel = createCarousel('#monthCarousel', 1);
   /* v12 · 메인 통장 카드는 가운데 ‘이번 달’에서 시작한다 */
   const cashCarousel = createCarousel('#cashCarousel', 1);
 
